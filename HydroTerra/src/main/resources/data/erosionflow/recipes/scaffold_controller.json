@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["sss", "s s", "sss"],
+  "key": { "s": { "item": "minecraft:stone" } },
+  "result": { "item": "erosionflow:scaffold_controller", "count": 1 }
+}

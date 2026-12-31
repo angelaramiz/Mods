@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "erosionflow:block/scaffold_compactor",
+    "down": "erosionflow:block/machine_top",
+    "up": "erosionflow:block/machine_top",
+    "north": "erosionflow:block/scaffold_compactor",
+    "south": "erosionflow:block/scaffold_compactor",
+    "east": "erosionflow:block/scaffold_compactor",
+    "west": "erosionflow:block/scaffold_compactor"
+  }
+}

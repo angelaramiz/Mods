@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["ccc", "cbc", "ccc"],
+  "key": {
+    "c": { "item": "minecraft:cobblestone" },
+    "b": { "item": "minecraft:bricks" }
+  },
+  "result": { "item": "erosionflow:scaffold_coke_oven", "count": 1 }
+}

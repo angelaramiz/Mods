@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "erosionflow:block/scaffold_crusher",
+    "down": "erosionflow:block/machine_top",
+    "up": "erosionflow:block/machine_top",
+    "north": "erosionflow:block/scaffold_crusher",
+    "south": "erosionflow:block/scaffold_crusher",
+    "east": "erosionflow:block/scaffold_crusher",
+    "west": "erosionflow:block/scaffold_crusher"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["ccc", "cuc", "ccc"],
+  "key": {
+    "c": { "item": "minecraft:cobblestone" },
+    "u": { "item": "minecraft:copper_ingot" }
+  },
+  "result": { "item": "erosionflow:scaffold_centrifuge", "count": 1 }
+}

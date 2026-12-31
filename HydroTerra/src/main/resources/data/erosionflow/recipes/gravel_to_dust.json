@@ -1,0 +1,6 @@
+{
+  "type": "erosionflow:scaffold",
+  "ingredient": { "item": "minecraft:gravel" },
+  "result": { "item": "erosionflow:stone_dust", "count": 1 },
+  "duration": 200
+}

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "erosionflow:block/scaffold_washer",
+    "down": "erosionflow:block/machine_top",
+    "up": "erosionflow:block/machine_top",
+    "north": "erosionflow:block/scaffold_washer",
+    "south": "erosionflow:block/scaffold_washer",
+    "east": "erosionflow:block/scaffold_washer",
+    "west": "erosionflow:block/scaffold_washer"
+  }
+}

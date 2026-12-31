@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["ccc", "cxc", "ccc"],
+  "key": {
+    "c": { "item": "minecraft:cobblestone" },
+    "x": { "item": "minecraft:iron_block" }
+  },
+  "result": { "item": "erosionflow:scaffold_air_pump", "count": 1 }
+}

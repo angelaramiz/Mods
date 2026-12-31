@@ -1,0 +1,19 @@
+# Build outputs
+/build/
+/.gradle/
+/run/
+
+# IDE/Editor
+/.classpath
+/.project
+/.settings/
+
+# Local Gradle distributions and zips
+/gradle-*/
+/gradle-*.zip
+
+# Logs and temp
+/logs/
+/*.log
+/.DS_Store
+Thumbs.db

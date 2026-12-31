@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "erosionflow:block/pump_side",
+    "down": "erosionflow:block/pump_side",
+    "up": "erosionflow:block/pump_top",
+    "north": "erosionflow:block/pump_side",
+    "south": "erosionflow:block/pump_side",
+    "east": "erosionflow:block/pump_side",
+    "west": "erosionflow:block/pump_side"
+  }
+}

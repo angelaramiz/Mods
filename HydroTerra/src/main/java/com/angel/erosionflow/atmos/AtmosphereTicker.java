@@ -1,0 +1,581 @@
+package com.angel.erosionflow.atmos;
+
+import com.angel.erosionflow.blocks.EFBlocks;
+import com.angel.erosionflow.config.EFConfig;
+import com.angel.erosionflow.lith.TickGate;
+import com.angel.erosionflow.util.ChunkTracker;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.tags.FluidTags;
+
+import java.util.Set;
+
+/**
+ * Simulación de gases por chunk: emisión → difusión → decaimiento →
+ * partículas con tope. Corre con el mismo stagger que la litificación.
+ *
+ * <p>Rendimiento: sin escaneos de bloques (los emisores se detectan por
+ * block entities del chunk, pocas por chunk), sin trabajo en aire limpio
+ * ({@code hasAny}), difusión solo entre chunks cargados, partículas con
+ * tope por tier (1/2/4/6). La "textura más oscura" la pone la niebla del
+ * cliente, no más partículas.</p>
+ */
+public class AtmosphereTicker {
+    /** Muestras de superficie para partículas (reusa heightmap). */
+    static final int[] PARTICLES_BY_TIER = {0, 1, 2, 4, 6};
+    static final double PARTICLE_RADIUS = 48.0;
+    /** Operaciones de columnas de emisión sobre hornos por chunk y tick. */
+    static final int EMIT_LAYER_OPS_PER_TICK = 4;
+    /** Altura máxima de la columna densa sobre el emisor (la pluma sube sola). */
+    static final int COLUMN_MAX_HEIGHT = 8;
+
+    public static void tickChunk(ServerLevel level, ChunkPos pos, int tickCount) {
+        tickChunk(level, pos, tickCount, EFConfig.LITH_TICK_INTERVAL.get(),
+                EFConfig.ENABLE_ATMOSPHERE.get());
+    }
+
+    static void tickChunk(ServerLevel level, ChunkPos pos, int tickCount, int interval, boolean enabled) {
+        if (!TickGate.shouldTickForChunk(tickCount, pos.x, pos.z, interval)) return;
+        if (level == null || !enabled) return;
+        if (level.getChunkSource().getChunkNow(pos.x, pos.z) == null) return;
+
+        int[] emitted = scanEmitters(level, pos);
+        int[] wild = sampleStaticSources(level, pos);
+        for (AtmosGas gas : AtmosGas.values()) {
+            emitted[gas.index] += wild[gas.index];
+        }
+        AtmosphereStorage existing = AtmosphereStorage.existing(level);
+        boolean active = false;
+        for (int i = 0; i < AtmosGas.values().length; i++) {
+            active |= emitted[i] > 0;
+        }
+        active |= existing != null && existing.hasAny(pos);
+        growEmissionLayers(level, pos);
+        if (!active) return;
+        AtmosphereStorage storage = AtmosphereStorage.get(level);
+        for (AtmosGas gas : AtmosGas.values()) {
+            if (emitted[gas.index] > 0) storage.add(pos, gas, emitted[gas.index]);
+        }
+        diffuse(level, storage, pos);
+        decay(level, storage, pos);
+
+        int[] levels = storage.copyOf(pos);
+        int tier = AtmosphereSim.chunkTier(levels);
+        if (tier > 0) {
+            spawnCappedParticles(level, pos, levels, tier);
+        }
+        boostCrops(level, pos, cropBoostAttempts(levels[AtmosGas.CO2.index], level.isRaining()));
+        acidRain(level, pos, acidRainAttempts(levels[AtmosGas.SO2.index], level.isRaining()));
+    }
+
+    /**
+     * Intentos de tick extra de cultivo por segundo según CO2 (efecto
+     * invernadero). En seco: a partir de tier 1 un empujón, en tier 2+
+     * el cuádruple. Lloviendo, el CO2 disuelto cae como lluvia carbónica
+     * y rinde más (tier 1+3 intentos, tier 2+5). Puro (decisión).
+     */
+    static int cropBoostAttempts(int co2, boolean raining) {
+        if (co2 >= AtmosphereSim.POLLUTED) return raining ? 5 : 4;
+        if (co2 >= AtmosphereSim.HAZE) return raining ? 3 : 1;
+        return 0;
+    }
+
+    /** Ticks extra de crecimiento sobre cultivos al azar del chunk. */
+    static void boostCrops(ServerLevel level, ChunkPos pos, int attempts) {
+        for (int i = 0; i < attempts; i++) {
+            int x = pos.getMinBlockX() + level.random.nextInt(16);
+            int z = pos.getMinBlockZ() + level.random.nextInt(16);
+            // El heightmap devuelve el aire: el cultivo (que no bloquea)
+            // vive en esa misma celda; en suelo pelado es aire y se ignora.
+            BlockPos crop = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING,
+                    new BlockPos(x, level.getMinBuildHeight(), z));
+            BlockState st = level.getBlockState(crop);
+            if (st.getBlock() instanceof net.minecraft.world.level.block.CropBlock
+                    || st.getBlock() instanceof net.minecraft.world.level.block.StemBlock) {
+                st.randomTick(level, crop, level.random);
+            }
+        }
+    }
+
+    /**
+     * Intentos de corrosión por lluvia ácida: lloviendo y con SO2 de
+     * erosión (tier 1+) la lluvia pica la piedra expuesta. Puro (decisión).
+     */
+    static int acidRainAttempts(int so2, boolean raining) {
+        if (!raining) return 0;
+        if (so2 >= AtmosphereSim.HAZE) return 5;
+        return 0;
+    }
+
+    /** Corroe piedra expuesta al azar (reusa la cadena geológica). Testeado headless vía selftest. */
+    public static void acidRain(ServerLevel level, ChunkPos pos, int attempts) {
+        for (int i = 0; i < attempts; i++) {
+            int x = pos.getMinBlockX() + level.random.nextInt(16);
+            int z = pos.getMinBlockZ() + level.random.nextInt(16);
+            // El heightmap devuelve el AIRE sobre el suelo: el suelo es below.
+            BlockPos groundPos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING,
+                    new BlockPos(x, level.getMinBuildHeight(), z)).below();
+            net.minecraft.world.level.block.Block result =
+                    com.angel.erosionflow.corrode.CorrosionRule.next(
+                            level.getBlockState(groundPos).getBlock());
+            if (result != null) {
+                com.angel.erosionflow.corrode.AcidChain.maybeDropDebris(
+                        level, groundPos, level.getBlockState(groundPos).getBlock(), level.random);
+                level.setBlock(groundPos, result.defaultBlockState(), 3);
+            }
+            // Charco en la celda de aire, sobre suelo deslavable por ácido
+            // (no coincide con la corrosión directa: la arena no se pica
+            // pero sí se licúa a lodo).
+            BlockPos top = groundPos.above();
+            BlockState there = level.getBlockState(top);
+            if (there.getFluidState().getType()
+                    == com.angel.erosionflow.registry.EFFluids.ACID_WATER.get()
+                    || there.getFluidState().getType()
+                    == com.angel.erosionflow.registry.EFFluids.ACID_WATER_FLOWING.get()) {
+                // Ya hay ácido: el motor vainilla lo extiende y nivela solo.
+                continue;
+            }
+            net.minecraft.world.level.block.Block ground = level.getBlockState(groundPos).getBlock();
+            boolean leachable = com.angel.erosionflow.corrode.AcidChain.next(ground) != null
+                    || com.angel.erosionflow.corrode.AcidChain.liquefies(ground);
+            if (leachable && (there.isAir() || there.canBeReplaced())
+                    && level.getFluidState(top).isEmpty() && level.random.nextInt(4) == 0) {
+                seedAcid(level, top);
+            }
+        }
+        // Estructuras: la lluvia también deslava muros y tejados con el
+        // tiempo (2 intentos por tier). Ritmo geológico, no derribo.
+        int tier = tierOf(level, pos);
+        for (int i = 0; i < 2 * tier; i++) {
+            weatherStructure(level, pos);
+        }
+    }
+
+    /** Un bloque expuesto al cielo se desgasta un paso (o nada si es inmune). */
+    static void weatherStructure(ServerLevel level, ChunkPos pos) {
+        int x = pos.getMinBlockX() + level.random.nextInt(16);
+        int z = pos.getMinBlockZ() + level.random.nextInt(16);
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        BlockPos p = new BlockPos(x,
+                Math.max(level.getMinBuildHeight(), top + 2 - level.random.nextInt(19)),
+                z);
+        BlockState st = level.getBlockState(p);
+        if (st.isAir() || st.canBeReplaced() || !level.getFluidState(p).isEmpty()) return;
+        // Cara expuesta con cielo visto (muros y tejados; el interior queda a salvo).
+        boolean exposed = false;
+        for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
+            BlockPos side = p.relative(dir);
+            BlockState there = level.getBlockState(side);
+            if ((there.isAir() || there.canBeReplaced()) && level.canSeeSky(side)) {
+                exposed = true;
+                break;
+            }
+        }
+        if (!exposed) return;
+        net.minecraft.world.level.block.Block next =
+                com.angel.erosionflow.corrode.AcidChain.structureNext(st.getBlock());
+        if (next == null) return;
+        com.angel.erosionflow.corrode.AcidChain.maybeDropDebris(
+                level, p, st.getBlock(), level.random);
+        level.setBlock(p, next.defaultBlockState(), 3);
+    }
+
+    /** Tope de núcleos (fuentes) por chunk y tormenta: lo demás es film.
+     * Sin tope, cada tormenta pavimenta el chunk con cubos enteros. */
+    static final int ACID_SOURCES_PER_CHUNK = 4;
+
+    /** Siembra ácido de lluvia: casi siempre película fina (nivel 7, que
+     * aguanta mientras llueve y la lluvia apila encima) y de vez en
+     * cuando un núcleo (fuente: lodo y daño; con tope por chunk). */
+    static void seedAcid(ServerLevel level, BlockPos pos) {
+        if (isAcidAt(level, pos)) return;
+        BlockState there = level.getBlockState(pos);
+        if (!there.isAir() && !there.canBeReplaced()) return;
+        if (!level.getFluidState(pos).isEmpty()) return;
+        var acidBlock = com.angel.erosionflow.blocks.EFBlocks.ACID_WATER.get();
+        // Núcleo de vez en cuando (lodo y daño necesitan concentración).
+        if (level.random.nextInt(6) == 0) {
+            Block ground = level.getBlockState(pos.below()).getBlock();
+            if ((com.angel.erosionflow.corrode.AcidChain.next(ground) != null
+                    || com.angel.erosionflow.corrode.AcidChain.liquefies(ground))
+                    && surfaceSourceCount(level, new ChunkPos(pos)) < ACID_SOURCES_PER_CHUNK) {
+                level.setBlock(pos, acidBlock.defaultBlockState(), 3);
+                return;
+            }
+        }
+        // Película fina (vive por la lluvia, no por los vecinos).
+        level.setBlock(pos, acidBlock.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 7), 3);
+    }
+
+    /** true si la celda lleva agua ácida (fuente o fluyendo). */
+    static boolean isAcidAt(net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        var type = level.getFluidState(pos).getType();
+        return type == com.angel.erosionflow.registry.EFFluids.ACID_WATER.get()
+                || type == com.angel.erosionflow.registry.EFFluids.ACID_WATER_FLOWING.get();
+    }
+
+    /** Fuentes cerca de la superficie del chunk (para el tope de núcleos). */
+    static int surfaceSourceCount(ServerLevel level, ChunkPos chunk) {
+        int n = 0;
+        var acid = com.angel.erosionflow.blocks.EFBlocks.ACID_WATER.get();
+        for (int dx = 0; dx < 16; dx++) {
+            for (int dz = 0; dz < 16; dz++) {
+                int x = chunk.getMinBlockX() + dx;
+                int z = chunk.getMinBlockZ() + dz;
+                int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                for (int y = top - 1; y <= top + 1; y++) {
+                    BlockPos p = new BlockPos(x, y, z);
+                    BlockState st = level.getBlockState(p);
+                    if (st.is(acid)
+                            && st.getValue(net.minecraft.world.level.block.LiquidBlock.LEVEL) == 0
+                            && ++n >= ACID_SOURCES_PER_CHUNK) return n;
+                }
+            }
+        }
+        return n;
+    }
+
+    /**
+     * Emisores del chunk por block entity (barato y fiable, incluye hornos
+     * bajo techo que el heightmap no ve). Tasas por paso ≈ por segundo con
+     * el intervalo por defecto.
+     *
+     * <p>Mapa físico: todo lo que arde suelta CO2; el carbón mineral
+     * (horno/alto horno) añade SO2 por su azufre; las hogueras de almas
+     * (azufre dimensional) y el magma también.</p>
+     */
+    static int[] scanEmitters(ServerLevel level, ChunkPos pos) {
+        int[] out = new int[AtmosGas.values().length];
+        for (BlockEntity be : level.getChunk(pos.x, pos.z).getBlockEntities().values()) {
+            java.util.EnumMap<AtmosGas, Integer> rates = emitterRates(be);
+            for (var e : rates.entrySet()) out[e.getKey().index] += e.getValue();
+        }
+        return out;
+    }
+
+    /**
+     * Tasas de emisión por block entity encendido (vacío si apagado o no
+     * emisor). Fuente única de verdad: la usan tanto los números
+     * ({@code scanEmitters}) como las columnas visibles
+     * ({@code growEmissionLayers}), así ningún gas emitido queda invisible.
+     */
+    static java.util.EnumMap<AtmosGas, Integer> emitterRates(BlockEntity be) {
+        java.util.EnumMap<AtmosGas, Integer> out = new java.util.EnumMap<>(AtmosGas.class);
+        if (be instanceof AbstractFurnaceBlockEntity) {
+            if (!be.getBlockState().getValue(BlockStateProperties.LIT)) return out;
+            String id = be.getBlockState().getBlock().getDescriptionId();
+            if (id.contains("blast_furnace")) {
+                out.put(AtmosGas.CO2, 20);
+                out.put(AtmosGas.SO2, 6);
+            } else {
+                out.put(AtmosGas.CO2, 10);
+                out.put(AtmosGas.SO2, 1);
+            }
+        } else if (be.getBlockState().getBlock() instanceof CampfireBlock) {
+            if (!be.getBlockState().getValue(CampfireBlock.LIT)) return out;
+            if (be.getBlockState().is(net.minecraft.world.level.block.Blocks.SOUL_CAMPFIRE)) {
+                out.put(AtmosGas.SO2, 4);
+            } else {
+                out.put(AtmosGas.CO2, 4);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Fuentes sin block entity: 8 muestras por chunk y procesado (~1/s).
+     * Mitad en superficie (fuego, quema de árboles, suelos de magma) y
+     * mitad a altura aleatoria (cuevas con magma). Además, contacto
+     * lava-agua: vapor (humo) + sulfuro.
+     */
+    static int[] sampleStaticSources(ServerLevel level, ChunkPos pos) {
+        int[] out = new int[AtmosGas.values().length];
+        var random = level.random;
+        for (int i = 0; i < 8; i++) {
+            int x = pos.getMinBlockX() + random.nextInt(16);
+            int z = pos.getMinBlockZ() + random.nextInt(16);
+            BlockPos p;
+            if ((i & 1) == 0) {
+                p = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING,
+                        new BlockPos(x, level.getMinBuildHeight(), z));
+            } else {
+                p = new BlockPos(x,
+                        random.nextInt(level.getMinBuildHeight(), level.getMaxBuildHeight()), z);
+            }
+            int[] e = StaticSources.emissionFor(level.getBlockState(p));
+            for (AtmosGas gas : AtmosGas.values()) {
+                out[gas.index] += e[gas.index];
+            }
+            // El magma es sólido y el heightmap lo salta: se mira debajo.
+            if (level.getBlockState(p.below())
+                    .is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK)) {
+                out[AtmosGas.SO2.index] += 2;
+            }
+            if (lavaWaterContact(level, p)) {
+                out[AtmosGas.STEAM.index] += 2;
+                out[AtmosGas.CO2.index] += 1;
+            }
+        }
+        return out;
+    }
+
+    /** true si en esta posición hay lava junto a agua (o al revés). */
+    static boolean lavaWaterContact(ServerLevel level, BlockPos p) {
+        FluidState f = level.getFluidState(p);
+        boolean lava = f.is(FluidTags.LAVA);
+        boolean water = f.is(FluidTags.WATER);
+        if (!lava && !water) return false;
+        for (Direction dir : Direction.values()) {
+            FluidState n = level.getFluidState(p.relative(dir));
+            if (lava && n.is(FluidTags.WATER)) return true;
+            if (water && n.is(FluidTags.LAVA)) return true;
+        }
+        return false;
+    }
+    /** Reparte el 3% del gradiente a cada vecino cargado (4-vecindad). */
+    static void diffuse(ServerLevel level, AtmosphereStorage storage, ChunkPos pos) {
+        Set<ChunkPos> loaded = ChunkTracker.getLoaded(level.dimension());
+        int[][] neighborLevels = new int[4][];
+        ChunkPos[] neighbors = {
+                new ChunkPos(pos.x + 1, pos.z), new ChunkPos(pos.x - 1, pos.z),
+                new ChunkPos(pos.x, pos.z + 1), new ChunkPos(pos.x, pos.z - 1)};
+        for (int i = 0; i < 4; i++) neighborLevels[i] = storage.copyOf(neighbors[i]);
+        int[] self = storage.copyOf(pos);
+        for (AtmosGas gas : AtmosGas.values()) {
+            for (int i = 0; i < 4; i++) {
+                int flow = AtmosphereSim.outflow(self[gas.index], neighborLevels[i][gas.index]);
+                if (flow <= 0) continue;
+                if (!loaded.contains(neighbors[i])) continue; // sin sumideros al vacío
+                storage.shift(pos, gas, -flow);
+                storage.shift(neighbors[i], gas, flow);
+                self[gas.index] -= flow;
+            }
+        }
+    }
+
+    static int tierOf(ServerLevel level, ChunkPos pos) {
+        AtmosphereStorage existing = AtmosphereStorage.existing(level);
+        if (existing == null) return 0;
+        int[] v = existing.copyOf(pos);
+        return AtmosphereSim.chunkTier(v);
+    }
+
+    /**
+     * Lluvia ácida que desgasta: lloviendo + SO2 de erosión + cielo visto
+     * en la sonda (techado = a salvo). Misma condición que corroe y siembra.
+     */
+    public static boolean acidRainWears(ServerLevel level, BlockPos skyProbe) {
+        if (!level.isRaining() || !level.canSeeSky(skyProbe)) return false;
+        AtmosphereStorage st = AtmosphereStorage.existing(level);
+        if (st == null) return false;
+        return st.copyOf(new ChunkPos(skyProbe))[AtmosGas.SO2.index] >= AtmosphereSim.HAZE;
+    }
+
+    /**
+     * Tier dañino del chunk (sin vapor: la niebla de la caldera no pica).
+     * Puro: testeable sin mundo.
+     */
+    static int harmTier(int[] levels) {
+        int top = 0;
+        for (AtmosGas gas : AtmosGas.values()) {
+            if (gas == AtmosGas.STEAM) continue;
+            int t = AtmosphereSim.tierOf(levels[gas.index]);
+            if (t > top) top = t;
+        }
+        return top;
+    }
+
+    /** Efectos por tier dañino (puros los umbrales, el resto es aplicar). */
+    static java.util.List<net.minecraft.world.effect.MobEffectInstance> effectsForTier(int tier) {
+        var out = new java.util.ArrayList<net.minecraft.world.effect.MobEffectInstance>();
+        if (tier >= 3) {
+            out.add(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.HUNGER, 60, 0));
+        }
+        if (tier >= 4) {
+            out.add(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.CONFUSION, 60, 0));
+        }
+        return out;
+    }
+
+    /**
+     * Lo mismo para bichos (sin hambre que quitarles: lentitud visible en
+     * tier 3 y veneno en tier 4). Puro.
+     */
+    static java.util.List<net.minecraft.world.effect.MobEffectInstance> mobEffectsForTier(int tier) {
+        var out = new java.util.ArrayList<net.minecraft.world.effect.MobEffectInstance>();
+        if (tier >= 3) {
+            out.add(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 60, 0));
+        }
+        if (tier >= 4) {
+            out.add(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.POISON, 60, 0));
+        }
+        return out;
+    }
+
+    /** Aire que pica: hambre en tier 3, más náusea en tier 4 (solo supervivencia). */
+    public static void applyAirEffects(ServerLevel level) {
+        for (ServerPlayer player : level.players()) {
+            if (player.isCreative() || player.isSpectator()) continue;
+            AtmosphereStorage existing = AtmosphereStorage.existing(level);
+            if (existing == null) return;
+            int tier = harmTier(existing.copyOf(new ChunkPos(player.blockPosition())));
+            for (var effect : effectsForTier(tier)) {
+                player.addEffect(new net.minecraft.world.effect.MobEffectInstance(effect));
+            }
+            // Bichos cercanos: mismo aire, equivalencia visible.
+            var box = player.getBoundingBox().inflate(32.0);
+            for (var mob : level.getEntitiesOfClass(
+                    net.minecraft.world.entity.LivingEntity.class, box,
+                    e -> !(e instanceof ServerPlayer))) {
+                int mobTier = harmTier(existing.copyOf(new ChunkPos(mob.blockPosition())));
+                for (var effect : mobEffectsForTier(mobTier)) {
+                    mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(effect));
+                }
+            }
+        }
+    }
+
+    static Block blockFor(AtmosGas gas) {
+        return switch (gas) {
+            case CO2 -> EFBlocks.CO2_LAYER.get();
+            case CH4 -> EFBlocks.CH4_LAYER.get();
+            case N2O -> EFBlocks.N2O_LAYER.get();
+            case SO2 -> EFBlocks.SO2_LAYER.get();
+            case HFC -> EFBlocks.HFC_LAYER.get();
+            case SF6 -> EFBlocks.SF6_LAYER.get();
+            case STEAM -> EFBlocks.STEAM_LAYER.get();
+        };
+    }
+
+    static Block concFor(AtmosGas gas) {
+        return switch (gas) {
+            case CO2 -> EFBlocks.CO2_CONC.get();
+            case CH4 -> EFBlocks.CH4_CONC.get();
+            case N2O -> EFBlocks.N2O_CONC.get();
+            case SO2 -> EFBlocks.SO2_CONC.get();
+            case HFC -> EFBlocks.HFC_CONC.get();
+            case SF6 -> EFBlocks.SF6_CONC.get();
+            case STEAM -> EFBlocks.STEAM_CONC.get();
+        };
+    }
+
+    static boolean isAnyLayer(BlockState state) {
+        return state.getBlock() instanceof com.angel.erosionflow.blocks.SmogLayerBlock;
+    }
+
+    /**
+     * Gas de la COLUMNA visible por emisor (null si apagado o no emisor):
+     * uno solo por emisor (el dominante) para no multiplicar columnas.
+     * horno/alto horno→SO2? no: horno normal→CO2, alto horno→SO2,
+     * hoguera→CO2, hoguera de almas→SO2.
+     */
+    public static AtmosGas emitterLayerGas(BlockEntity be) {
+        BlockState state = be.getBlockState();
+        if (be instanceof AbstractFurnaceBlockEntity) {
+            if (!state.getValue(BlockStateProperties.LIT)) return null;
+            return state.getBlock().getDescriptionId().contains("blast_furnace") ? AtmosGas.SO2 : AtmosGas.CO2;
+        }
+        if (state.getBlock() instanceof CampfireBlock) {
+            if (!state.getValue(CampfireBlock.LIT)) return null;
+            return state.is(net.minecraft.world.level.block.Blocks.SOUL_CAMPFIRE) ? AtmosGas.SO2 : AtmosGas.CO2;
+        }
+        return null;
+    }
+
+    /**
+     * Réplica AdPother: cada emisor encendido apila UNA columna de su gas
+     * dominante sobre sí mismo. Un techo sólido la atrapa. Tope de ops/tick.
+     */
+    static void growEmissionLayers(ServerLevel level, ChunkPos pos) {
+        int ops = 0;
+        for (BlockEntity be : level.getChunk(pos.x, pos.z).getBlockEntities().values()) {
+            if (ops >= EMIT_LAYER_OPS_PER_TICK) return;
+            AtmosGas gas = emitterLayerGas(be);
+            if (gas == null) continue;
+            if (growColumn(level, be.getBlockPos().above(), gas)) ops++;
+        }
+    }
+
+    static boolean growColumn(ServerLevel level, BlockPos start, AtmosGas gas) {
+        BlockPos cursor = start;
+        Block wanted = blockFor(gas);
+        for (int h = 0; h < COLUMN_MAX_HEIGHT; h++) {
+            if (cursor.getY() >= level.getMaxBuildHeight()) return false;
+            BlockState st = level.getBlockState(cursor);
+            if (st.is(wanted)) {
+                int layers = st.getValue(SnowLayerBlock.LAYERS);
+                if (layers < SnowLayerBlock.MAX_HEIGHT) {
+                    level.setBlock(cursor, st.setValue(SnowLayerBlock.LAYERS, layers + 1), 3);
+                    return true;
+                }
+                // 8 capas con presión (tier≥2): colapsan a concentración 1.
+                if (com.angel.erosionflow.blocks.ConcentrationRule.shouldCompact(layers,
+                        tierOf(level, new ChunkPos(cursor)))) {
+                    level.setBlock(cursor, concFor(gas).defaultBlockState(), 3);
+                    return true;
+                }
+                cursor = cursor.above();
+                continue;
+            }
+            // Capas o concentración de OTRO gas: se trepa por encima (la pluma
+            // sale mezclada, no se pisan entre gases).
+            if (isAnyLayer(st) || st.getBlock() instanceof com.angel.erosionflow.blocks.GasConcentrationBlock) {
+                cursor = cursor.above();
+                continue;
+            }
+            if ((st.isAir() || st.canBeReplaced()) && level.getFluidState(cursor).isEmpty()
+                    && wanted.defaultBlockState().canSurvive(level, cursor)) {
+                level.setBlock(cursor, wanted.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 1), 3);
+                return true;
+            }
+            return false;
+        }
+        return false;
+    }
+
+    static void decay(ServerLevel level, AtmosphereStorage storage, ChunkPos pos) {
+        boolean raining = level.isRaining();        int[] self = storage.copyOf(pos);
+        for (AtmosGas gas : AtmosGas.values()) {
+            int next = AtmosphereSim.decay(self[gas.index], AtmosphereSim.decayRateFor(gas), raining);
+            storage.shift(pos, gas, next - self[gas.index]);
+        }
+    }
+
+    /** Partículas con tope por tier alrededor de jugadores cercanos (server las envía, sin paquetes). */
+    static void spawnCappedParticles(ServerLevel level, ChunkPos pos, int[] levels, int tier) {
+        int count = PARTICLES_BY_TIER[Math.min(tier, PARTICLES_BY_TIER.length - 1)];
+        var particle = AtmosphereSim.dominant(levels) == AtmosGas.SO2
+                ? ParticleTypes.ASH : ParticleTypes.LARGE_SMOKE;
+        double cx = pos.getMinBlockX() + 8.0;
+        double cz = pos.getMinBlockZ() + 8.0;
+        for (ServerPlayer player : level.players()) {
+            double dx = player.getX() - cx;
+            double dz = player.getZ() - cz;
+            if (dx * dx + dz * dz > PARTICLE_RADIUS * PARTICLE_RADIUS) continue;
+            BlockPos surface = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, player.blockPosition());
+            for (int i = 0; i < count; i++) {
+                double x = player.getX() + (level.random.nextDouble() - 0.5) * 16.0;
+                double z = player.getZ() + (level.random.nextDouble() - 0.5) * 16.0;
+                level.sendParticles(particle, x, surface.getY() + 1.0, z, 1, 2.0, 1.0, 2.0, 0.02);
+            }
+        }
+    }
+}

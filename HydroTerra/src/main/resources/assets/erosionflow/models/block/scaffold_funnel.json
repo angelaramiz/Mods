@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "erosionflow:block/funnel_side_in",
+    "down": "erosionflow:block/funnel_bottom",
+    "up": "erosionflow:block/funnel_top_in",
+    "north": "erosionflow:block/funnel_side_in",
+    "south": "erosionflow:block/funnel_side_in",
+    "east": "erosionflow:block/funnel_side_in",
+    "west": "erosionflow:block/funnel_side_in"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["csc", "sas", "csc"],
+  "key": {
+    "c": { "item": "minecraft:mud" },
+    "s": { "item": "minecraft:stick" },
+    "a": { "item": "minecraft:clay_ball" }
+  },
+  "result": { "item": "erosionflow:primitive_support", "count": 2 }
+}

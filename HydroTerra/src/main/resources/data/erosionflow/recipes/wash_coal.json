@@ -1,0 +1,10 @@
+{
+  "type": "erosionflow:scaffold",
+  "ingredient": { "item": "erosionflow:deep_mineral_dust" },
+  "result": { "item": "erosionflow:coal_powder", "count": 1 },
+  "duration": 250,
+  "module": "erosionflow:scaffold_washer",
+  "resultChance": 3000,
+  "fluidInput": { "fluid": "minecraft:water", "amount": 250 },
+  "byproductFluid": { "fluid": "erosionflow:dirty_water", "amount": 250 }
+}

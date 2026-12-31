@@ -1,0 +1,8 @@
+{
+  "type": "erosionflow:scaffold",
+  "ingredient": { "item": "erosionflow:deep_mineral_dust" },
+  "result": { "item": "minecraft:cobbled_deepslate", "count": 1 },
+  "duration": 200,
+  "consume": 4,
+  "module": "erosionflow:scaffold_compactor"
+}

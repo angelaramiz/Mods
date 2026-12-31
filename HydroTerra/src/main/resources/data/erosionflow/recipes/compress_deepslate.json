@@ -1,0 +1,8 @@
+{
+  "type": "erosionflow:scaffold",
+  "ingredient": { "item": "minecraft:deepslate" },
+  "result": { "item": "minecraft:chiseled_deepslate", "count": 1 },
+  "duration": 200,
+  "consume": 4,
+  "module": "erosionflow:scaffold_compactor"
+}

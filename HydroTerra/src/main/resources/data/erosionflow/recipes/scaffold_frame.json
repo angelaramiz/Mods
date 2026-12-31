@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["srs", "rrr", "srs"],
+  "key": {
+    "s": { "item": "minecraft:stick" },
+    "r": { "item": "minecraft:cobblestone" }
+  },
+  "result": { "item": "erosionflow:scaffold_frame", "count": 4 }
+}

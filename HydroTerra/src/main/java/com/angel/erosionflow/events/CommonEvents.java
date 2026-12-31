@@ -1,0 +1,185 @@
+package com.angel.erosionflow.events;
+
+import com.angel.erosionflow.atmos.AtmosphereStorage;
+import com.angel.erosionflow.atmos.AtmosphereTicker;
+import com.angel.erosionflow.atmos.AtmosGas;
+import com.angel.erosionflow.atmos.AtmosphereSim;
+import com.angel.erosionflow.lith.LithificationTicker;
+import com.angel.erosionflow.net.Net;
+import com.angel.erosionflow.util.ChunkTracker;
+import com.mojang.brigadier.Command;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.ChunkEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.FORGE)
+public class CommonEvents {
+    @SubscribeEvent
+    public static void onWorldTick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        if (event.level.isClientSide()) return;
+        if (!(event.level instanceof ServerLevel sl)) return;
+        int tick = (int) (sl.getServer().getTickCount() & Integer.MAX_VALUE);
+        var loaded = ChunkTracker.getLoaded(sl.dimension());
+        for (var pos : loaded) {
+            LithificationTicker.tickChunk(sl, pos, tick);
+            AtmosphereTicker.tickChunk(sl, pos, tick);
+        }
+        if (tick % Net.GAS_SYNC_INTERVAL == 0) {
+            Net.syncAir(sl);
+        }
+        if (tick % 20 == 0) {
+            AtmosphereTicker.applyAirEffects(sl);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onChunkLoad(ChunkEvent.Load event) {
+        if (!(event.getLevel() instanceof ServerLevel sl)) return;
+        if (event.getChunk() instanceof LevelChunk lc) {
+            ChunkTracker.add(sl.dimension(), lc.getPos());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onChunkUnload(ChunkEvent.Unload event) {
+        if (!(event.getLevel() instanceof ServerLevel sl)) return;
+        if (event.getChunk() instanceof LevelChunk lc) {
+            ChunkTracker.remove(sl.dimension(), lc.getPos());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onBlockBreak(net.minecraftforge.event.level.BlockEvent.BreakEvent event) {
+        // Modelo spend de AdPother: romper un bloque de gas GASTA la polución
+        // del chunk (si no, el mantenimiento/regeneración lo haría volver).
+        var state = event.getState();
+        com.angel.erosionflow.atmos.AtmosGas gas = null;
+        int amount = 0;
+        if (state.getBlock() instanceof com.angel.erosionflow.blocks.SmogLayerBlock layer) {
+            gas = layer.gas();
+            amount = state.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS) * 100;
+        } else if (state.getBlock() instanceof com.angel.erosionflow.blocks.GasConcentrationBlock conc) {
+            gas = conc.gas();
+            amount = state.getValue(com.angel.erosionflow.blocks.GasConcentrationBlock.LEVEL) * 400;
+        }
+        if (gas == null || !(event.getLevel() instanceof ServerLevel sl)) return;
+        var storage = AtmosphereStorage.existing(sl);
+        if (storage != null) {
+            var pos = new net.minecraft.world.level.ChunkPos(event.getPos());
+            storage.shift(pos, gas, -amount);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLeftClickBlock(
+            net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickBlock event) {
+        // El charco es líquido: ni en creativo se arranca (el creativo no
+        // pasa por BreakEvent; este sí se dispara antes del destroyAndAck).
+        // Se reenvía el bloque para que el cliente no se quede con aire fantasma.
+        if (!(event.getLevel() instanceof ServerLevel sl)) return;
+        net.minecraft.core.BlockPos pos = event.getPos();
+        if (!sl.getBlockState(pos).is(com.angel.erosionflow.blocks.EFBlocks.ACID_PUDDLE.get())) return;
+        event.setCanceled(true);
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
+            sp.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(
+                    pos, sl.getBlockState(pos)));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onFillBucket(
+            net.minecraftforge.event.entity.player.FillBucketEvent event) {
+        // La cubeta vacía vainilla solo apunta a fuentes (raycast
+        // SOURCE_ONLY): el film ni lo ve. Este evento se dispara antes,
+        // así la cubeta del mod recoge ácido de CUALQUIER nivel con su
+        // propio raycast ANY. Solo servidor (el cliente predice el fallo
+        // vainilla y el servidor lo corrige con el bloque + inventario).
+        if (!(event.getLevel() instanceof ServerLevel sl)) return;
+        if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
+        if (!event.getEmptyBucket().is(net.minecraft.world.item.Items.BUCKET)) return;
+        net.minecraft.world.phys.Vec3 eye = sp.getEyePosition(1.0F);
+        net.minecraft.world.phys.Vec3 look = sp.getViewVector(1.0F);
+        double reach = sp.getBlockReach();
+        net.minecraft.world.phys.Vec3 end =
+                eye.add(look.x * reach, look.y * reach, look.z * reach);
+        net.minecraft.world.phys.BlockHitResult hit = sl.clip(
+                new net.minecraft.world.level.ClipContext(eye, end,
+                        net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                        net.minecraft.world.level.ClipContext.Fluid.ANY, sp));
+        if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return;
+        net.minecraft.core.BlockPos target = hit.getBlockPos();
+        var type = sl.getFluidState(target).getType();
+        if (type != com.angel.erosionflow.registry.EFFluids.ACID_WATER.get()
+                && type != com.angel.erosionflow.registry.EFFluids.ACID_WATER_FLOWING.get()) return;
+        if (!sl.mayInteract(sp, target)) return;
+        sl.setBlock(target, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 11);
+        event.setFilledBucket(new net.minecraft.world.item.ItemStack(
+                com.angel.erosionflow.registry.EFItems.ACID_WATER_BUCKET.get()));
+        event.setResult(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
+        sl.playSound(null, target, net.minecraft.sounds.SoundEvents.BUCKET_FILL,
+                net.minecraft.sounds.SoundSource.NEUTRAL, 1.0F, 1.0F);
+    }
+
+    @SubscribeEvent
+    public static void onRegisterCommands(net.minecraftforge.event.RegisterCommandsEvent event) {
+        // 7 gases: co2 ch4 n2o so2 hfc sf6 vapor (orden del enum, índice = gas).
+        String[] names = {"co2", "ch4", "n2o", "so2", "hfc", "sf6", "vapor"};
+        var executor = com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 10000);
+        com.mojang.brigadier.builder.ArgumentBuilder<net.minecraft.commands.CommandSourceStack, ?> node =
+                Commands.argument(names[6], executor).executes(ctx -> {
+                    var player = ctx.getSource().getPlayerOrException();
+                    var level = player.serverLevel();
+                    var pos = new net.minecraft.world.level.ChunkPos(player.blockPosition());
+                    AtmosphereStorage storage = AtmosphereStorage.get(level);
+                    for (com.angel.erosionflow.atmos.AtmosGas gas : com.angel.erosionflow.atmos.AtmosGas.values()) {
+                        storage.set(pos, gas, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, names[gas.index]));
+                    }
+                    return showAir(ctx.getSource());
+                });
+        for (int i = names.length - 2; i >= 0; i--) {
+            node = Commands.argument(names[i], executor).then(node);
+        }
+        var set = Commands.literal("set").requires(src -> src.hasPermission(2)).then(node);
+        event.getDispatcher().register(Commands.literal("erosionflow")
+                .then(Commands.literal("air")
+                        .requires(src -> src.hasPermission(0))
+                        .executes(ctx -> showAir(ctx.getSource()))
+                        .then(set))
+                .then(Commands.literal("recipes")
+                        .requires(src -> src.hasPermission(0))
+                        .executes(ctx -> showRecipes(ctx.getSource()))));
+    }
+
+    /** Lista las recetas scaffold cargadas (diagnóstico: si sale 0, el datapack no cargó). */
+    private static int showRecipes(net.minecraft.commands.CommandSourceStack src) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var player = src.getPlayerOrException();
+        var level = player.serverLevel();
+        var recipes = level.getRecipeManager().getAllRecipesFor(
+                com.angel.erosionflow.recipe.EFRecipes.SCAFFOLD_TYPE.get());
+        String ids = recipes.stream().map(r -> r.getId().toString())
+                .collect(java.util.stream.Collectors.joining(", "));
+        String msg = "Recetas scaffold (" + recipes.size() + "): " + (ids.isEmpty() ? "(ninguna)" : ids);
+        src.sendSuccess(() -> Component.literal(msg), false);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int showAir(net.minecraft.commands.CommandSourceStack src) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var player = src.getPlayerOrException();
+        var level = player.serverLevel();
+        var pos = new net.minecraft.world.level.ChunkPos(player.blockPosition());
+        int[] v = AtmosphereStorage.peek(level, pos);
+        int tier = AtmosphereSim.chunkTier(v);
+        StringBuilder sb = new StringBuilder("Aire chunk [" + pos.x + "," + pos.z + "]:");
+        String[] names = {"CO2", "CH4", "N2O", "SO2", "HFC", "SF6", "vapor"};
+        for (int i = 0; i < names.length && i < v.length; i++) sb.append(' ').append(names[i]).append('=').append(v[i]);
+        sb.append(" (tier ").append(tier).append(", domina ").append(AtmosphereSim.dominant(v)).append(')');
+        src.sendSuccess(() -> Component.literal(sb.toString()), false);
+        return Command.SINGLE_SUCCESS;
+    }
+}

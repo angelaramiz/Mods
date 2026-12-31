@@ -1,0 +1,29 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+showAsResourcePack=false
+
+[[mods]]
+modId="erosionflow"
+version="${version}"
+displayName="ErosionFlow"
+authors="angel"
+description='''
+Standalone erosion and flow integration base.
+'''
+
+# Config: SERVER (erosionflow-server.toml) se autogenera al primer arranque por Forge.
+
+[[dependencies.erosionflow]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.erosionflow]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"

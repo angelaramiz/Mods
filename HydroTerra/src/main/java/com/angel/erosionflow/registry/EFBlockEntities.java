@@ -1,0 +1,113 @@
+package com.angel.erosionflow.registry;
+
+import com.angel.erosionflow.ErosionFlow;
+import com.angel.erosionflow.blocks.EFBlocks;
+import com.angel.erosionflow.multiblock.ScaffoldControllerBlockEntity;
+import com.angel.erosionflow.multiblock.ScaffoldCrusherBlockEntity;
+import com.angel.erosionflow.multiblock.ScaffoldFunnelBlockEntity;
+import com.angel.erosionflow.multiblock.ScaffoldFluidPortBlockEntity;
+import com.angel.erosionflow.multiblock.ScaffoldOutputFunnelBlockEntity;
+import com.angel.erosionflow.multiblock.BasicFluidTankBlockEntity;
+import com.angel.erosionflow.multiblock.FluidPumpBlockEntity;
+import com.angel.erosionflow.multiblock.ScaffoldCentrifugeBlockEntity;
+import com.angel.erosionflow.multiblock.ScaffoldCokeOvenBlockEntity;
+import com.angel.erosionflow.multiblock.ScaffoldCompactorBlockEntity;
+import com.angel.erosionflow.multiblock.ScaffoldBoilerBlockEntity;
+import com.angel.erosionflow.multiblock.AirPumpBlockEntity;
+import com.angel.erosionflow.multiblock.ScaffoldSmelterBlockEntity;
+import com.angel.erosionflow.multiblock.ScaffoldWasherBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+/** BlockEntities del mod (Forge puro, sin dependencias). */
+public class EFBlockEntities {
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, ErosionFlow.MODID);
+
+    public static final RegistryObject<BlockEntityType<ScaffoldControllerBlockEntity>> SCAFFOLD_CONTROLLER =
+            BLOCK_ENTITIES.register("scaffold_controller",
+                    () -> BlockEntityType.Builder
+                            .of(ScaffoldControllerBlockEntity::new, EFBlocks.SCAFFOLD_CONTROLLER.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<ScaffoldCrusherBlockEntity>> SCAFFOLD_CRUSHER =
+            BLOCK_ENTITIES.register("scaffold_crusher",
+                    () -> BlockEntityType.Builder
+                            .of(ScaffoldCrusherBlockEntity::new, EFBlocks.SCAFFOLD_CRUSHER.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<ScaffoldSmelterBlockEntity>> SCAFFOLD_SMELTER =
+            BLOCK_ENTITIES.register("scaffold_smelter",
+                    () -> BlockEntityType.Builder
+                            .of(ScaffoldSmelterBlockEntity::new, EFBlocks.SCAFFOLD_SMELTER.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<ScaffoldFunnelBlockEntity>> SCAFFOLD_FUNNEL =
+            BLOCK_ENTITIES.register("scaffold_funnel",
+                    () -> BlockEntityType.Builder
+                            .of(ScaffoldFunnelBlockEntity::new, EFBlocks.SCAFFOLD_FUNNEL.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<ScaffoldOutputFunnelBlockEntity>> SCAFFOLD_OUTPUT_FUNNEL =
+            BLOCK_ENTITIES.register("scaffold_output_funnel",
+                    () -> BlockEntityType.Builder
+                            .of(ScaffoldOutputFunnelBlockEntity::new, EFBlocks.SCAFFOLD_OUTPUT_FUNNEL.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<ScaffoldFluidPortBlockEntity>> SCAFFOLD_FLUID_PORT =
+            BLOCK_ENTITIES.register("scaffold_fluid_port",
+                    () -> BlockEntityType.Builder
+                            .of(ScaffoldFluidPortBlockEntity::new, EFBlocks.SCAFFOLD_FLUID_INPUT.get(),
+                                    EFBlocks.SCAFFOLD_FLUID_OUTPUT.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<ScaffoldWasherBlockEntity>> SCAFFOLD_WASHER =
+            BLOCK_ENTITIES.register("scaffold_washer",
+                    () -> BlockEntityType.Builder
+                            .of(ScaffoldWasherBlockEntity::new, EFBlocks.SCAFFOLD_WASHER.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<ScaffoldCentrifugeBlockEntity>> SCAFFOLD_CENTRIFUGE =
+            BLOCK_ENTITIES.register("scaffold_centrifuge",
+                    () -> BlockEntityType.Builder
+                            .of(ScaffoldCentrifugeBlockEntity::new, EFBlocks.SCAFFOLD_CENTRIFUGE.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<BasicFluidTankBlockEntity>> BASIC_FLUID_TANK =
+            BLOCK_ENTITIES.register("basic_fluid_tank",
+                    () -> BlockEntityType.Builder
+                            .of(BasicFluidTankBlockEntity::new, EFBlocks.BASIC_FLUID_TANK.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<FluidPumpBlockEntity>> FLUID_PUMP =
+            BLOCK_ENTITIES.register("fluid_pump",
+                    () -> BlockEntityType.Builder
+                            .of(FluidPumpBlockEntity::new, EFBlocks.FLUID_PUMP.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<ScaffoldCokeOvenBlockEntity>> SCAFFOLD_COKE_OVEN =
+            BLOCK_ENTITIES.register("scaffold_coke_oven",
+                    () -> BlockEntityType.Builder
+                            .of(ScaffoldCokeOvenBlockEntity::new, EFBlocks.SCAFFOLD_COKE_OVEN.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<ScaffoldCompactorBlockEntity>> SCAFFOLD_COMPACTOR =
+            BLOCK_ENTITIES.register("scaffold_compactor",
+                    () -> BlockEntityType.Builder
+                            .of(ScaffoldCompactorBlockEntity::new, EFBlocks.SCAFFOLD_COMPACTOR.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<ScaffoldBoilerBlockEntity>> SCAFFOLD_BOILER =
+            BLOCK_ENTITIES.register("scaffold_boiler",
+                    () -> BlockEntityType.Builder
+                            .of(ScaffoldBoilerBlockEntity::new, EFBlocks.SCAFFOLD_BOILER.get())
+                            .build(null));
+
+    public static final RegistryObject<BlockEntityType<AirPumpBlockEntity>> SCAFFOLD_AIR_PUMP =
+            BLOCK_ENTITIES.register("scaffold_air_pump",
+                    () -> BlockEntityType.Builder
+                            .of(AirPumpBlockEntity::new, EFBlocks.SCAFFOLD_AIR_PUMP.get())
+                            .build(null));
+}

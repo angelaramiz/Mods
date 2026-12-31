@@ -1,0 +1,8 @@
+{
+  "type": "erosionflow:scaffold",
+  "ingredient": { "item": "minecraft:gravel" },
+  "result": { "item": "minecraft:clay_ball", "count": 1 },
+  "duration": 200,
+  "module": "erosionflow:scaffold_centrifuge",
+  "resultChance": 2500
+}

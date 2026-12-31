@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["scs", "cbc", "csc"],
+  "key": {
+    "c": { "item": "minecraft:cobblestone" },
+    "s": { "item": "minecraft:stick" },
+    "b": { "item": "minecraft:bucket" }
+  },
+  "result": { "item": "erosionflow:scaffold_fluid_output", "count": 1 }
+}

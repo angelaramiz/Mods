@@ -1,0 +1,9 @@
+{
+  "type": "erosionflow:scaffold",
+  "ingredient": { "item": "minecraft:charcoal" },
+  "result": { "item": "erosionflow:stone_dust", "count": 1 },
+  "duration": 250,
+  "module": "erosionflow:scaffold_washer",
+  "fluidInput": { "fluid": "erosionflow:dirty_water", "amount": 250 },
+  "byproductFluid": { "fluid": "minecraft:water", "amount": 250 }
+}

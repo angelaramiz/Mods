@@ -1,0 +1,142 @@
+plugins {
+    id 'eclipse'
+    id 'maven-publish'
+    id 'jacoco'
+    id 'net.minecraftforge.gradle' version '6.0.+'
+}
+
+version = '0.1.0'
+group = 'com.angel.erosionflow'
+archivesBaseName = 'ErosionFlow'
+
+// Versionado automático: version.properties (modVersion.buildNumber).
+// Cada `build` empaqueta la versión actual y deja +1 listo para el siguiente.
+def versionFile = file('version.properties')
+def versionProps = new Properties()
+if (versionFile.exists()) versionFile.withInputStream { versionProps.load(it) }
+def modVersion = versionProps.getProperty('modVersion', '0.2.0')
+def buildNumber = (versionProps.getProperty('buildNumber', '0') as int)
+version = "${modVersion}.${buildNumber}"
+
+def bumpVersion(String part) {
+    def m = (modVersion =~ /(\d+)\.(\d+)\.(\d+)/)
+    if (!m.matches()) throw new GradleException("modVersion inválido: ${modVersion}")
+    int major = m.group(1) as int, minor = m.group(2) as int, patch = m.group(3) as int
+    if (part == 'major') { major++; minor = 0; patch = 0 }
+    else if (part == 'minor') { minor++; patch = 0 }
+    else { patch++ }
+    versionProps.setProperty('modVersion', "${major}.${minor}.${patch}")
+    versionProps.setProperty('buildNumber', '0')
+    versionFile.withWriter { versionProps.store(it, 'Bump manual') }
+    logger.lifecycle("Versión ahora: ${major}.${minor}.${patch}.0")
+}
+
+tasks.register('bumpMajor') { doLast { bumpVersion('major') } }
+tasks.register('bumpMinor') { doLast { bumpVersion('minor') } }
+tasks.register('bumpPatch') { doLast { bumpVersion('patch') } }
+
+tasks.named('build') {
+    doLast {
+        versionProps.setProperty('buildNumber', "${buildNumber + 1}")
+        versionFile.withWriter { versionProps.store(it, 'Autoincrementado por build') }
+    }
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+    withSourcesJar()
+}
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    runs {
+        client {
+            workingDirectory project.file('run/client')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            mods {
+                erosionflow {
+                    source sourceSets.main
+                }
+            }
+        }
+        server {
+            workingDirectory project.file('run/server')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            mods {
+                erosionflow {
+                    source sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+dependencies {
+    minecraft group: 'net.minecraftforge', name: 'forge', version: '1.20.1-47.3.0'
+    // API de Jade solo para compilar el plugin opcional (jar copiado de la
+    // instancia local; en juego Jade lo provee). Sin Jade instalado, las
+    // clases de compat.* jamás se cargan (descubrimiento por @WailaPlugin).
+    compileOnly files('libs/jade-1.20.1-forge-11.13.3.jar')
+    // API de JEI solo para compilar el plugin opcional (jar copiado de la
+    // instancia local; en juego JEI lo provee). Sin JEI instalado, las
+    // clases de compat.* jamás se cargan (descubrimiento por @JeiPlugin).
+    compileOnly files('libs/jei-1.20.1-forge-15.56.0.205.jar')
+    testImplementation 'junit:junit:4.13.2'
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.minecraftforge.net' }
+    maven { url = 'https://libraries.minecraft.net' }
+    mavenLocal()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+jacoco {
+    toolVersion = '0.8.11'
+}
+
+test {
+    finalizedBy 'jacocoTestReport'
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/mods.toml') {
+        expand 'version': project.version
+    }
+}
+
+jar {
+    manifest {
+        attributes([
+            'Specification-Title': 'ErosionFlow',
+            'Specification-Vendor': 'angel',
+            'Specification-Version': project.version,
+            'Implementation-Title': project.name,
+            'Implementation-Version': project.version,
+            'Implementation-Vendor': 'angel',
+            'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        ])
+    }
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            artifact jar
+        }
+    }
+}
+
+wrapper {
+    gradleVersion = '8.7'
+    distributionType = Wrapper.DistributionType.BIN
+}

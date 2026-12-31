@@ -1,0 +1,8 @@
+{
+  "type": "erosionflow:scaffold",
+  "ingredient": { "item": "minecraft:copper_ingot" },
+  "result": { "item": "erosionflow:copper_plate", "count": 1 },
+  "duration": 200,
+  "consume": 2,
+  "module": "erosionflow:scaffold_compactor"
+}

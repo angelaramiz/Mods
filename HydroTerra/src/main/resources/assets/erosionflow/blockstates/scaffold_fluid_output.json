@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=south": { "model": "erosionflow:block/fluid_output_port" },
+    "facing=north": { "model": "erosionflow:block/fluid_output_port", "y": 180 },
+    "facing=east": { "model": "erosionflow:block/fluid_output_port", "y": 90 },
+    "facing=west": { "model": "erosionflow:block/fluid_output_port", "y": 270 }
+  }
+}

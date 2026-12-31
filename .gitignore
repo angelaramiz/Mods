@@ -1,0 +1,19 @@
+# Proyectos locales que aun NO se publican en el repo (se anadiran despues)
+/SlimeFunLab/
+/analysis/
+/anatomy-encased-fan/
+/BuildCraftKubeJS/
+/PipePlug/
+/AGENTS.md
+
+# Salidas de build/ejecucion de cada proyecto (ademas de los .gitignore internos)
+**/build/
+**/.gradle/
+**/run/
+**/logs/
+
+# IDE / sistema
+.idea/
+*.iml
+.DS_Store
+Thumbs.db

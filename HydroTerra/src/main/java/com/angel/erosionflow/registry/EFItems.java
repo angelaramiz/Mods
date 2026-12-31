@@ -1,0 +1,70 @@
+package com.angel.erosionflow.registry;
+
+import com.angel.erosionflow.ErosionFlow;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+/**
+ * Ítems sueltos del mod (polvos minerales estilo SlimeFun). Cada id lleva su
+ * textura propia en {@code assets/erosionflow/textures/item/<id>.png},
+ * generada proceduralmente (semilla fija). El contrato de arte lo
+ * verifica {@code resources.ItemResourceTest}.
+ */
+public class EFItems {
+    private EFItems() {}
+
+    public static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(ForgeRegistries.ITEMS, ErosionFlow.MODID);
+
+    private static RegistryObject<Item> dust(String name) {
+        return ITEMS.register(name, () -> new Item(new Item.Properties()));
+    }
+
+    // Intermedios de la cadena grava→polvo→lavado.
+    public static final RegistryObject<Item> STONE_DUST = dust("stone_dust");
+    public static final RegistryObject<Item> MINERAL_DUST = dust("mineral_dust");
+    public static final RegistryObject<Item> DEEP_MINERAL_DUST = dust("deep_mineral_dust");
+    public static final RegistryObject<Item> DEEP_GRAVEL = dust("deep_gravel");
+    public static final RegistryObject<Item> COAL_POWDER = dust("coal_powder");
+
+    // Combustible del coke oven.
+    public static final RegistryObject<Item> COKE = dust("coke");
+    // Pila mediana de coque (del polvo de carbón + 300 creosota): arde como el coque.
+    public static final RegistryObject<Item> MEDIUM_COKE_PILE = dust("medium_coke_pile");
+
+    // Sal del agua evaporada (subproducto de la caldera; futura HCl).
+    public static final RegistryObject<Item> SALT = dust("salt");
+
+    // Polvos de la línea superficial (piedra labrada → polvo de piedra → lavado).
+    public static final RegistryObject<Item> IRON_POWDER = dust("iron_powder");
+    public static final RegistryObject<Item> COPPER_POWDER = dust("copper_powder");
+    public static final RegistryObject<Item> TIN_POWDER = dust("tin_powder");
+    public static final RegistryObject<Item> BAUXITE_POWDER = dust("bauxite_powder");
+    public static final RegistryObject<Item> MAGNESIUM_POWDER = dust("magnesium_powder");
+    public static final RegistryObject<Item> IMPURE_GOLD_POWDER = dust("impure_gold_powder");
+
+    // Polvos de la línea profunda (pizarra → polvo mineral → lavado).
+    public static final RegistryObject<Item> SILVER_POWDER = dust("silver_powder");
+    public static final RegistryObject<Item> LEAD_POWDER = dust("lead_powder");
+    public static final RegistryObject<Item> ZINC_POWDER = dust("zinc_powder");
+    public static final RegistryObject<Item> NICKEL_POWDER = dust("nickel_powder");
+    public static final RegistryObject<Item> COBALT_POWDER = dust("cobalt_powder");
+
+    // Láminas prensadas en la compactadora (material de máquinas de tier 2):
+    // 2 lingotes → 1 lámina, espejo del mecanizado GT/Create Metallurgy.
+    public static final RegistryObject<Item> IRON_PLATE = dust("iron_plate");
+    public static final RegistryObject<Item> COPPER_PLATE = dust("copper_plate");
+
+    // Pila pequeña de óxido de uranio (lavado profundo al 4%): se almacena
+    // sin uso, como los demás polvos sin lingote.
+    public static final RegistryObject<Item> SMALL_URANIUM_OXIDE_PILE = dust("small_uranium_oxide_pile");
+
+    /** Cubeta de ácido (recoge fuentes de agua ácida; dispensadores la sirven: es Dispensible). */
+    public static final RegistryObject<Item> ACID_WATER_BUCKET = ITEMS.register("acid_water_bucket",
+            () -> new net.minecraft.world.item.BucketItem(
+                    com.angel.erosionflow.registry.EFFluids.ACID_WATER.get(),
+                    new Item.Properties().craftRemainder(net.minecraft.world.item.Items.BUCKET)
+                            .stacksTo(1)));
+}

@@ -1,0 +1,127 @@
+package com.angel.erosionflow.blocks;
+
+import com.angel.erosionflow.ErosionFlow;
+import com.angel.erosionflow.atmos.AtmosGas;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+/**
+ * Bloques del mod. De momento solo las capas de smog (una por gas).
+ */
+public class EFBlocks {
+    public static final DeferredRegister<Block> BLOCKS =
+            DeferredRegister.create(ForgeRegistries.BLOCKS, ErosionFlow.MODID);
+    public static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(ForgeRegistries.ITEMS, ErosionFlow.MODID);
+
+    public static final RegistryObject<Block> CO2_LAYER = registerLayer("co2_layer", MapColor.COLOR_GRAY, AtmosGas.CO2);
+    public static final RegistryObject<Block> CH4_LAYER = registerLayer("ch4_layer", MapColor.COLOR_GREEN, AtmosGas.CH4);
+    public static final RegistryObject<Block> N2O_LAYER = registerLayer("n2o_layer", MapColor.COLOR_LIGHT_BLUE, AtmosGas.N2O);
+    public static final RegistryObject<Block> SO2_LAYER = registerLayer("so2_layer", MapColor.COLOR_YELLOW, AtmosGas.SO2);
+    public static final RegistryObject<Block> HFC_LAYER = registerLayer("hfc_layer", MapColor.COLOR_CYAN, AtmosGas.HFC);
+    public static final RegistryObject<Block> SF6_LAYER = registerLayer("sf6_layer", MapColor.COLOR_PURPLE, AtmosGas.SF6);
+    public static final RegistryObject<Block> STEAM_LAYER = registerLayer("steam_layer", MapColor.COLOR_LIGHT_BLUE, AtmosGas.STEAM);
+
+    public static final RegistryObject<Block> ACID_PUDDLE = registerSimple("acid_puddle",
+            () -> new AcidPuddleBlock());
+
+    public static final RegistryObject<Block> ACID_MUD = BLOCKS.register("acid_mud",
+            () -> new AcidMudFluidBlock(com.angel.erosionflow.registry.EFFluids.ACID_MUD));
+    static {
+        ITEMS.register("acid_mud",
+                () -> new BlockItem(ACID_MUD.get(), new Item.Properties()));
+    }
+
+    /** Agua ácida (sin item de bloque: los fluidos no se apilan; la cubeta va aparte). */
+    public static final RegistryObject<Block> ACID_WATER = BLOCKS.register("acid_water",
+            () -> new AcidWaterBlock(com.angel.erosionflow.registry.EFFluids.ACID_WATER));
+
+    public static final RegistryObject<Block> COARSE_GRAVEL = registerSimple("coarse_gravel",
+            () -> new Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE).strength(0.7F)
+                    .sound(net.minecraft.world.level.block.SoundType.GRAVEL)));
+
+    public static final RegistryObject<Block> CO2_CONC = registerConc("co2_concentration", MapColor.COLOR_GRAY, AtmosGas.CO2);
+    public static final RegistryObject<Block> CH4_CONC = registerConc("ch4_concentration", MapColor.COLOR_GREEN, AtmosGas.CH4);
+    public static final RegistryObject<Block> N2O_CONC = registerConc("n2o_concentration", MapColor.COLOR_LIGHT_BLUE, AtmosGas.N2O);
+    public static final RegistryObject<Block> SO2_CONC = registerConc("so2_concentration", MapColor.COLOR_YELLOW, AtmosGas.SO2);
+    public static final RegistryObject<Block> HFC_CONC = registerConc("hfc_concentration", MapColor.COLOR_CYAN, AtmosGas.HFC);
+    public static final RegistryObject<Block> SF6_CONC = registerConc("sf6_concentration", MapColor.COLOR_PURPLE, AtmosGas.SF6);
+    public static final RegistryObject<Block> STEAM_CONC = registerConc("steam_concentration", MapColor.COLOR_LIGHT_BLUE, AtmosGas.STEAM);
+
+    public static final RegistryObject<Block> SCAFFOLD_CONTROLLER = registerSimple("scaffold_controller",
+            () -> new ScaffoldControllerBlock());
+
+    public static final RegistryObject<Block> SCAFFOLD_CRUSHER = registerSimple("scaffold_crusher",
+            () -> new ScaffoldCrusherBlock());
+
+    public static final RegistryObject<Block> SCAFFOLD_SMELTER = registerSimple("scaffold_smelter",
+            () -> new ScaffoldSmelterBlock());
+
+    public static final RegistryObject<Block> SCAFFOLD_WASHER = registerSimple("scaffold_washer",
+            () -> new ScaffoldWasherBlock());
+
+    public static final RegistryObject<Block> SCAFFOLD_CENTRIFUGE = registerSimple("scaffold_centrifuge",
+            () -> new ScaffoldCentrifugeBlock());
+
+    public static final RegistryObject<Block> SCAFFOLD_COKE_OVEN = registerSimple("scaffold_coke_oven",
+            () -> new ScaffoldCokeOvenBlock());
+
+    public static final RegistryObject<Block> SCAFFOLD_COMPACTOR = registerSimple("scaffold_compactor",
+            () -> new ScaffoldCompactorBlock());
+
+    public static final RegistryObject<Block> SCAFFOLD_BOILER = registerSimple("scaffold_boiler",
+            () -> new ScaffoldBoilerBlock());
+
+    public static final RegistryObject<Block> SCAFFOLD_AIR_PUMP = registerSimple("scaffold_air_pump",
+            () -> new ScaffoldAirPumpBlock());
+
+    public static final RegistryObject<Block> SCAFFOLD_FUNNEL = registerSimple("scaffold_funnel",
+            () -> new ScaffoldFunnelBlock());
+
+    public static final RegistryObject<Block> SCAFFOLD_OUTPUT_FUNNEL = registerSimple("scaffold_output_funnel",
+            () -> new ScaffoldOutputFunnelBlock());
+
+    public static final RegistryObject<Block> PRIMITIVE_SUPPORT = registerSimple("primitive_support",
+            () -> new PrimitiveSupportBlock());
+
+    public static final RegistryObject<Block> SCAFFOLD_FRAME = registerSimple("scaffold_frame",
+            () -> new ScaffoldFrameBlock());
+
+    public static final RegistryObject<Block> SCAFFOLD_FLUID_INPUT = registerSimple("scaffold_fluid_input",
+            () -> new ScaffoldFluidPortBlock());
+
+    public static final RegistryObject<Block> SCAFFOLD_FLUID_OUTPUT = registerSimple("scaffold_fluid_output",
+            () -> new ScaffoldFluidPortBlock());
+
+    public static final RegistryObject<Block> BASIC_FLUID_TANK = registerSimple("basic_fluid_tank",
+            () -> new BasicFluidTankBlock());
+
+    public static final RegistryObject<Block> FLUID_PUMP = registerSimple("fluid_pump",
+            () -> new FluidPumpBlock());
+
+    private static RegistryObject<Block> registerSimple(String name, java.util.function.Supplier<Block> sup) {
+        RegistryObject<Block> block = BLOCKS.register(name, sup);
+        ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+        return block;
+    }
+
+    private static RegistryObject<Block> registerConc(String name, MapColor color, AtmosGas gas) {
+        RegistryObject<Block> block = BLOCKS.register(name,
+                () -> new GasConcentrationBlock(GasConcentrationBlock.props(color), gas));
+        ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+        return block;
+    }
+
+    private static RegistryObject<Block> registerLayer(String name, MapColor color, AtmosGas gas) {
+        RegistryObject<Block> block = BLOCKS.register(name,
+                () -> new SmogLayerBlock(SmogLayerBlock.props(color), gas));
+        ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+        return block;
+    }
+}

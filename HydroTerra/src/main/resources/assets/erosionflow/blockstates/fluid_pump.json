@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "erosionflow:block/fluid_pump" }
+  }
+}

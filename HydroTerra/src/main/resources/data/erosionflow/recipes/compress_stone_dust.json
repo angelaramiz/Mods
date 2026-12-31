@@ -1,0 +1,8 @@
+{
+  "type": "erosionflow:scaffold",
+  "ingredient": { "item": "erosionflow:stone_dust" },
+  "result": { "item": "minecraft:cobblestone", "count": 1 },
+  "duration": 200,
+  "consume": 4,
+  "module": "erosionflow:scaffold_compactor"
+}

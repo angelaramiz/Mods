@@ -1,0 +1,9 @@
+{
+  "type": "erosionflow:scaffold",
+  "ingredient": { "item": "minecraft:deepslate" },
+  "result": { "item": "minecraft:cobbled_deepslate", "count": 1 },
+  "byproduct": { "item": "erosionflow:stone_dust", "count": 1 },
+  "duration": 200,
+  "mainMoles": 4,
+  "byproductMoles": 1
+}

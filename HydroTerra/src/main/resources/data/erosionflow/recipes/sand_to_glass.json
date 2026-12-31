@@ -1,0 +1,10 @@
+{
+  "type": "erosionflow:scaffold",
+  "ingredient": { "item": "minecraft:sand" },
+  "result": { "item": "minecraft:glass", "count": 1 },
+  "byproduct": { "item": "erosionflow:co2_layer", "count": 1 },
+  "duration": 300,
+  "module": "erosionflow:scaffold_smelter",
+  "mainMoles": 4,
+  "byproductMoles": 1
+}

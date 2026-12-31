@@ -1,0 +1,88 @@
+package com.angel.erosionflow.compat.jade;
+
+import com.angel.erosionflow.ErosionFlow;
+import com.angel.erosionflow.blocks.GasConcentrationBlock;
+import com.angel.erosionflow.blocks.SmogLayerBlock;
+import net.minecraft.world.level.block.CampfireBlock;
+import snownee.jade.api.IWailaClientRegistration;
+import snownee.jade.api.IWailaCommonRegistration;
+import snownee.jade.api.IWailaPlugin;
+import snownee.jade.api.WailaPlugin;
+
+/**
+ * Plugin de Jade (descubierto por anotación; esta clase solo se carga si
+ * Jade está instalado, así el mod funciona sin él).
+ */
+@WailaPlugin(ErosionFlow.MODID)
+public class ErosionFlowJadePlugin implements IWailaPlugin {
+    @Override
+    public void register(IWailaCommonRegistration registration) {
+        // Dato del servidor por clase de BlockEntity (sin esto el tag llega vacío).
+        registration.registerBlockDataProvider(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.multiblock.ScaffoldControllerBlockEntity.class);
+        registration.registerBlockDataProvider(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.multiblock.ScaffoldCrusherBlockEntity.class);
+        registration.registerBlockDataProvider(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.multiblock.ScaffoldSmelterBlockEntity.class);
+        registration.registerBlockDataProvider(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.multiblock.ScaffoldWasherBlockEntity.class);
+        registration.registerBlockDataProvider(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.multiblock.ScaffoldCentrifugeBlockEntity.class);
+        registration.registerBlockDataProvider(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.multiblock.ScaffoldCokeOvenBlockEntity.class);
+        registration.registerBlockDataProvider(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.multiblock.ScaffoldCompactorBlockEntity.class);
+        registration.registerBlockDataProvider(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.multiblock.ScaffoldBoilerBlockEntity.class);
+        registration.registerBlockDataProvider(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.multiblock.AirPumpBlockEntity.class);
+        registration.registerBlockDataProvider(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.multiblock.ScaffoldFluidPortBlockEntity.class);
+        registration.registerBlockDataProvider(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.multiblock.BasicFluidTankBlockEntity.class);
+        registration.registerBlockDataProvider(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.multiblock.FluidPumpBlockEntity.class);
+    }
+
+    @Override
+    public void registerClient(IWailaClientRegistration registration) {
+        AirTooltip tooltip = new AirTooltip();
+        registration.registerBlockComponent(tooltip, SmogLayerBlock.class);
+        registration.registerBlockComponent(tooltip, GasConcentrationBlock.class);
+        registration.registerBlockComponent(tooltip,
+                com.angel.erosionflow.blocks.AcidPuddleBlock.class);
+        // Estado de la máquina (formed/tier/running vía server-data).
+        registration.registerBlockComponent(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.blocks.ScaffoldControllerBlock.class);
+        registration.registerBlockComponent(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.blocks.ScaffoldCrusherBlock.class);
+        registration.registerBlockComponent(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.blocks.ScaffoldSmelterBlock.class);
+        registration.registerBlockComponent(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.blocks.ScaffoldWasherBlock.class);
+        registration.registerBlockComponent(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.blocks.ScaffoldCentrifugeBlock.class);
+        registration.registerBlockComponent(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.blocks.ScaffoldCokeOvenBlock.class);
+        registration.registerBlockComponent(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.blocks.ScaffoldCompactorBlock.class);
+        registration.registerBlockComponent(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.blocks.ScaffoldBoilerBlock.class);
+        registration.registerBlockComponent(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.blocks.ScaffoldAirPumpBlock.class);
+        // Un registro cubre entrada y salida (misma clase de bloque).
+        registration.registerBlockComponent(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.blocks.ScaffoldFluidPortBlock.class);
+        registration.registerBlockComponent(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.blocks.BasicFluidTankBlock.class);
+        registration.registerBlockComponent(MachineTooltip.INSTANCE,
+                com.angel.erosionflow.blocks.FluidPumpBlock.class);        // Hornos vainilla por clase concreta (no confiar en superclases).
+        registration.registerBlockComponent(tooltip, net.minecraft.world.level.block.FurnaceBlock.class);
+        registration.registerBlockComponent(tooltip, net.minecraft.world.level.block.SmokerBlock.class);
+        registration.registerBlockComponent(tooltip, net.minecraft.world.level.block.BlastFurnaceBlock.class);
+        registration.registerBlockComponent(tooltip, CampfireBlock.class);
+        // Fuentes estáticas: magma, fuego y fuego de almas.
+        registration.registerBlockComponent(tooltip, net.minecraft.world.level.block.MagmaBlock.class);
+        registration.registerBlockComponent(tooltip, net.minecraft.world.level.block.BaseFireBlock.class);
+    }
+}

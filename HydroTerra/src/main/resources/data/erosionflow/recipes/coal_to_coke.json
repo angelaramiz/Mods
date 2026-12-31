@@ -1,0 +1,8 @@
+{
+  "type": "erosionflow:scaffold",
+  "ingredient": { "item": "minecraft:coal" },
+  "result": { "item": "erosionflow:coke", "count": 1 },
+  "duration": 400,
+  "module": "erosionflow:scaffold_coke_oven",
+  "byproductFluid": { "fluid": "erosionflow:creosote_oil", "amount": 500 }
+}

@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "erosionflow:block/basic_fluid_tank" }
+  }
+}

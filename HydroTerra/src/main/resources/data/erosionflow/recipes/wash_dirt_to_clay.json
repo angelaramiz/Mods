@@ -1,0 +1,9 @@
+{
+  "type": "erosionflow:scaffold",
+  "ingredient": { "item": "minecraft:dirt" },
+  "result": { "item": "minecraft:clay_ball", "count": 2 },
+  "duration": 250,
+  "module": "erosionflow:scaffold_washer",
+  "fluidInput": { "fluid": "minecraft:water", "amount": 250 },
+  "byproductFluid": { "fluid": "erosionflow:dirty_water", "amount": 250 }
+}

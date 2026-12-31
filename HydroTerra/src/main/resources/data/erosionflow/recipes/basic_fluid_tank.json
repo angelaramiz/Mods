@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["ggg", "gbg", "ggg"],
+  "key": {
+    "g": { "item": "minecraft:glass" },
+    "b": { "item": "minecraft:bucket" }
+  },
+  "result": { "item": "erosionflow:basic_fluid_tank", "count": 1 }
+}

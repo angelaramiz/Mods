@@ -1,0 +1,7 @@
+{
+  "type": "erosionflow:scaffold",
+  "ingredient": { "item": "erosionflow:impure_gold_powder" },
+  "result": { "item": "minecraft:gold_ingot", "count": 1 },
+  "duration": 300,
+  "module": "erosionflow:scaffold_smelter"
+}

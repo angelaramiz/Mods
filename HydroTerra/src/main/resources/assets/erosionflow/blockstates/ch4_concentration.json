@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "level=1": { "model": "erosionflow:block/ch4_c1" },
+    "level=2": { "model": "erosionflow:block/ch4_c2" },
+    "level=3": { "model": "erosionflow:block/ch4_c3" },
+    "level=4": { "model": "erosionflow:block/ch4_c4" }
+  }
+}

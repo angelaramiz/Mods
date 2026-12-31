@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["ccc", "cbc", "ccc"],
+  "key": {
+    "c": { "item": "minecraft:cobblestone" },
+    "b": { "item": "minecraft:water_bucket" }
+  },
+  "result": { "item": "erosionflow:scaffold_washer", "count": 1 }
+}

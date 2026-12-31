@@ -1,0 +1,8 @@
+# Config por defecto generada con el mod.
+[erosionflow]
+# Intervalo en ticks para litificación por chunk
+lithificationTickInterval = 20
+# Activa la simulación de gases atmosféricos (emisión, difusión, niebla)
+enableAtmosphere = true
+# Altura Y máxima a la que sube el humo antes de disiparse
+atmosphereRiseMaxY = 250

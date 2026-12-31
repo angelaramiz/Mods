@@ -1,0 +1,10 @@
+{
+  "type": "erosionflow:scaffold",
+  "ingredient": { "item": "erosionflow:deep_mineral_dust" },
+  "result": { "item": "erosionflow:impure_gold_powder", "count": 1 },
+  "duration": 250,
+  "module": "erosionflow:scaffold_washer",
+  "fluidInput": { "fluid": "minecraft:water", "amount": 250 },
+  "byproductFluid": { "fluid": "erosionflow:dirty_water", "amount": 250 },
+  "resultChance": 1600
+}

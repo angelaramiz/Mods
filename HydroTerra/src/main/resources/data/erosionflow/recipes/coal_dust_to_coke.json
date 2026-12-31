@@ -1,0 +1,8 @@
+{
+  "type": "erosionflow:scaffold",
+  "ingredient": { "item": "erosionflow:coal_powder" },
+  "result": { "item": "erosionflow:medium_coke_pile", "count": 1 },
+  "duration": 400,
+  "module": "erosionflow:scaffold_coke_oven",
+  "byproductFluid": { "fluid": "erosionflow:creosote_oil", "amount": 300 }
+}

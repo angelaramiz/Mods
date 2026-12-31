@@ -1,0 +1,33 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "gradle: build",
+			"type": "shell",
+			"command": "./gradlew",
+			"args": [
+				"build"
+			],
+			"problemMatcher": [
+				"$gradle-tsc"
+			],
+			"group": "build"
+		},
+		{
+			"label": "gradle: build (win)",
+			"type": "shell",
+			"command": "powershell",
+			"args": [
+				"-NoProfile",
+				"-ExecutionPolicy",
+				"Bypass",
+				"-Command",
+				"./gradlew.bat build"
+			],
+			"problemMatcher": [
+				"$gradle-tsc"
+			],
+			"group": "build"
+		}
+	]
+}

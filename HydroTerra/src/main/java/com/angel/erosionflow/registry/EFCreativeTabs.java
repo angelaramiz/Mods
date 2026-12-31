@@ -1,0 +1,85 @@
+package com.angel.erosionflow.registry;
+
+import com.angel.erosionflow.ErosionFlow;
+import com.angel.erosionflow.blocks.EFBlocks;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+
+/** Pestaña creativa propia del mod (icono = controlador). */
+public class EFCreativeTabs {
+    private EFCreativeTabs() {}
+
+    public static final DeferredRegister<CreativeModeTab> TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ErosionFlow.MODID);
+
+    public static final RegistryObject<CreativeModeTab> EROSIONFLOW = TABS.register("erosionflow",
+            () -> CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
+                    .title(Component.translatable("itemGroup.erosionflow"))
+                    .icon(() -> new ItemStack(EFBlocks.SCAFFOLD_CONTROLLER.get()))
+                    .displayItems((params, output) -> {
+                        output.accept(EFBlocks.SCAFFOLD_CONTROLLER.get());
+                        output.accept(EFBlocks.SCAFFOLD_CRUSHER.get());
+                        output.accept(EFBlocks.SCAFFOLD_SMELTER.get());
+                        output.accept(EFBlocks.SCAFFOLD_WASHER.get());
+                        output.accept(EFBlocks.SCAFFOLD_CENTRIFUGE.get());
+                        output.accept(EFBlocks.SCAFFOLD_COKE_OVEN.get());
+                        output.accept(EFBlocks.SCAFFOLD_COMPACTOR.get());
+                        output.accept(EFBlocks.SCAFFOLD_BOILER.get());
+                        output.accept(EFBlocks.SCAFFOLD_FUNNEL.get());
+                        output.accept(EFBlocks.SCAFFOLD_OUTPUT_FUNNEL.get());
+                        output.accept(EFBlocks.PRIMITIVE_SUPPORT.get());
+                        output.accept(EFBlocks.SCAFFOLD_FRAME.get());
+                        output.accept(EFBlocks.SCAFFOLD_FLUID_INPUT.get());
+                        output.accept(EFBlocks.SCAFFOLD_FLUID_OUTPUT.get());
+                        output.accept(EFBlocks.BASIC_FLUID_TANK.get());
+                        output.accept(EFBlocks.FLUID_PUMP.get());
+                        output.accept(EFBlocks.SCAFFOLD_AIR_PUMP.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.STONE_DUST.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.STONE_DUST.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.COPPER_PLATE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.IRON_PLATE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.MINERAL_DUST.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.DEEP_MINERAL_DUST.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.DEEP_GRAVEL.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.COAL_POWDER.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.COKE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.IRON_POWDER.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.COPPER_POWDER.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.TIN_POWDER.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.BAUXITE_POWDER.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.MAGNESIUM_POWDER.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.IMPURE_GOLD_POWDER.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.SILVER_POWDER.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.LEAD_POWDER.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.ZINC_POWDER.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.NICKEL_POWDER.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.COBALT_POWDER.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.SALT.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.MEDIUM_COKE_PILE.get());
+                        output.accept(
+                                com.angel.erosionflow.registry.EFItems.SMALL_URANIUM_OXIDE_PILE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.ACID_WATER_BUCKET.get());
+                        output.accept(EFBlocks.CO2_LAYER.get());
+                        output.accept(EFBlocks.CH4_LAYER.get());
+                        output.accept(EFBlocks.N2O_LAYER.get());
+                        output.accept(EFBlocks.SO2_LAYER.get());
+                        output.accept(EFBlocks.HFC_LAYER.get());
+                        output.accept(EFBlocks.SF6_LAYER.get());
+                        output.accept(EFBlocks.STEAM_LAYER.get());
+                        output.accept(EFBlocks.CO2_CONC.get());
+                        output.accept(EFBlocks.CH4_CONC.get());
+                        output.accept(EFBlocks.N2O_CONC.get());
+                        output.accept(EFBlocks.SO2_CONC.get());
+                        output.accept(EFBlocks.HFC_CONC.get());
+                        output.accept(EFBlocks.SF6_CONC.get());
+                        output.accept(EFBlocks.STEAM_CONC.get());
+                        output.accept(EFBlocks.ACID_PUDDLE.get());
+                        output.accept(EFBlocks.COARSE_GRAVEL.get());
+                        output.accept(EFBlocks.ACID_MUD.get());
+                    })
+                    .build());
+}

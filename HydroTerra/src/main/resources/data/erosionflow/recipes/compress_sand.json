@@ -1,0 +1,8 @@
+{
+  "type": "erosionflow:scaffold",
+  "ingredient": { "item": "minecraft:sand" },
+  "result": { "item": "minecraft:sandstone", "count": 1 },
+  "duration": 200,
+  "consume": 4,
+  "module": "erosionflow:scaffold_compactor"
+}

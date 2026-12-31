@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["ccc", "cxc", "ccc"],
+  "key": {
+    "c": { "item": "minecraft:cobblestone" },
+    "x": { "item": "minecraft:furnace" }
+  },
+  "result": { "item": "erosionflow:scaffold_smelter", "count": 1 }
+}

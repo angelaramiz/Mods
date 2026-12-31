@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["csc", "chc", "scs"],
+  "key": {
+    "c": { "item": "minecraft:cobblestone" },
+    "s": { "item": "minecraft:stick" },
+    "h": { "item": "minecraft:chest" }
+  },
+  "result": { "item": "erosionflow:scaffold_funnel", "count": 1 }
+}
