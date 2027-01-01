@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "valido=false": {
+      "model": "erosionflow:block/frame_controller"
+    },
+    "valido=true": {
+      "model": "erosionflow:block/frame_controller_valido"
+    }
+  }
+}

@@ -206,6 +206,17 @@ public class ClayKilnBlockEntity extends BlockEntity implements MaquinaTermica, 
         }
     }
 
+    /** Gate puro del ticker: solo los hornos encendidos hacen tick. */
+    public static boolean debeTickear(boolean encendido) {
+        return encendido;
+    }
+
+    /** {@code true} si el horno tiene datos que merecen guardarse (activo o campaña). */
+    public static boolean tieneDatosActivos(int combustible, boolean hayEntrada, int reductor,
+                                            boolean hayFundido, int desgaste, boolean produjoCobre) {
+        return combustible > 0 || hayEntrada || reductor > 0 || hayFundido || desgaste > 0 || produjoCobre;
+    }
+
     // ---- tick (solo encendido) ----
     public void tick(ServerLevel sl, BlockPos pos, BlockState state, long ahora) {
         if (combustible <= 0) {
@@ -372,8 +383,8 @@ public class ClayKilnBlockEntity extends BlockEntity implements MaquinaTermica, 
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         // Solo se escriben datos si el horno está activo o tiene campaña que recordar.
-        boolean activo = combustible > 0 || !entrada.isEmpty() || reductor > 0 || !fundido.isEmpty()
-                || desgaste > 0 || haProducidoCobre;
+        boolean activo = tieneDatosActivos(combustible, !entrada.isEmpty(), reductor,
+                !fundido.isEmpty(), desgaste, haProducidoCobre);
         if (!activo) return;
         if (tempC > ModeloTemperatura.AMBIENTE_C + 0.5) {
             tag.putDouble("TempC", tempC);

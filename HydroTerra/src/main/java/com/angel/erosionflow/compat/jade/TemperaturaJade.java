@@ -134,5 +134,13 @@ public class TemperaturaJade implements IBlockComponentProvider, IServerDataProv
             tooltip.add(FormatoTemperatura.lineaMaquina(tag.getDouble("MaxC"),
                     tag.getDouble("ObjetivoC")));
         }
+        if (state.getBlock() instanceof com.angel.erosionflow.blocks.CopperFrameBlock) {
+            tooltip.add(net.minecraft.network.chat.Component.translatable("jade.erosionflow.marco_limites",
+                    com.angel.erosionflow.cobre.MarcoCobreLogica.alturaMaxima(),
+                    com.angel.erosionflow.cobre.MarcoCobreLogica.cargaMaxima(),
+                    com.angel.erosionflow.cobre.ControladoresMarco.fmt(
+                            com.angel.erosionflow.cobre.MarcoCobreLogica.limiteTemperatura()))
+                    .withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
     }
 }

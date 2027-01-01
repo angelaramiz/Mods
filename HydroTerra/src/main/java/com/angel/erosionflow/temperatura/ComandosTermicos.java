@@ -45,6 +45,9 @@ public final class ComandosTermicos {
                                         .executes(ctx -> cargarRendimiento(ctx.getSource(),
                                                 IntegerArgumentType.getInteger(ctx, "bloques"),
                                                 IntegerArgumentType.getInteger(ctx, "pilas"))))))
+                .then(Commands.literal("cargar_h18")
+                        .requires(src -> src.hasPermission(2))
+                        .executes(ctx -> cargarRendimientoH18(ctx.getSource())))
                 .then(Commands.literal("limpiar")
                         .requires(src -> src.hasPermission(2))
                         .executes(ctx -> limpiarRendimiento(ctx.getSource())))
@@ -358,6 +361,9 @@ public final class ComandosTermicos {
                 com.angel.erosionflow.atmos.AtmosphereTicker.chunksProcesados(),
                 com.angel.erosionflow.atmos.AtmosphereTicker.chunksOmitidos()));
         envia(src, "  Ítems calientes en cofres: no se tickean (0 por tick; se calculan al consultarlos)");
+        int[] h18 = BancoCarga.resumenH18(sl);
+        enviaComponente(src, Component.translatable("comando.erosionflow.rendimiento_h18",
+                h18[0], h18[1], h18[2], h18[3], h18[4]));
         if (MetricasServidor.midiendo()) envia(src, "  Medición en curso...");
         return 1;
     }
@@ -374,6 +380,21 @@ public final class ComandosTermicos {
         envia(src, "Carga de prueba creada: " + bloques + " bloques calientes + " + pilas
                 + " pilas calientes en barriles (" + puestas + " elementos); bloque activo=" 
                 + MapaCalor.get(sl).tamano());
+        return 1;
+    }
+
+    private static int cargarRendimientoH18(CommandSourceStack src) {
+        ServerLevel sl = src.getLevel();
+        BlockPos centro;
+        try {
+            centro = src.getPlayerOrException().blockPosition();
+        } catch (CommandSyntaxException e) {
+            centro = BlockPos.ZERO;
+        }
+        int puestas = BancoCarga.cargarH18(sl, centro);
+        int[] r = BancoCarga.resumenH18(sl);
+        enviaComponente(src, Component.translatable("comando.erosionflow.rendimiento_cargar_h18",
+                r[0], r[1], r[2], r[3], r[4], puestas, MapaCalor.get(sl).tamano()));
         return 1;
     }
 

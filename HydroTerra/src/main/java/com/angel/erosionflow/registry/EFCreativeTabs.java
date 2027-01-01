@@ -171,6 +171,10 @@ public class EFCreativeTabs {
                         output.accept(EFBlocks.MALACHITE_STAIN.get());
                         output.accept(EFBlocks.FRACTURED_ROCK.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.ROCK_NOTEBOOK.get());
+                        // H18-F5: marco de cobre, remaches y controlador de marcos.
+                        output.accept(com.angel.erosionflow.registry.EFItems.COPPER_RIVET.get());
+                        output.accept(EFBlocks.COPPER_FRAME.get());
+                        output.accept(EFBlocks.FRAME_CONTROLLER.get());
                     })
                     .build());
 }

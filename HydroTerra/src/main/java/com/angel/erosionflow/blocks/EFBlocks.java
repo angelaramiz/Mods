@@ -207,6 +207,22 @@ public class EFBlocks {
                     .mapColor(MapColor.STONE).strength(1.5F, 3.0F)
                     .sound(net.minecraft.world.level.block.SoundType.STONE)
                     .requiresCorrectToolForDrops()));
+    // H18-F5: marco de cobre (bloque normal sin BE) y controlador mínimo de estructuras.
+    public static final RegistryObject<Block> COPPER_FRAME = registerFrame("copper_frame",
+            () -> new CopperFrameBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_ORANGE).strength(3.0F, 6.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.METAL)
+                    .requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> FRAME_CONTROLLER = registerSimple("frame_controller",
+            () -> new FrameControllerBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_ORANGE).strength(2.5F, 5.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.METAL)));
+
+    private static RegistryObject<Block> registerFrame(String name, java.util.function.Supplier<Block> sup) {
+        RegistryObject<Block> block = BLOCKS.register(name, sup);
+        ITEMS.register(name, () -> new com.angel.erosionflow.items.ItemMarcoCobre(block.get(), new Item.Properties()));
+        return block;
+    }
 
     // H6-F3: chimeneas apilables (4 variantes por era) y filtros (2 eras).
     public static final RegistryObject<Block> CHIMNEY_BRICK = registerSimple("chimney_brick",

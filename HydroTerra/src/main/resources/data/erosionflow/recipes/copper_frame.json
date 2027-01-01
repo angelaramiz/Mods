@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "erosionflow:copper_bar"
+    },
+    {
+      "item": "erosionflow:copper_bar"
+    },
+    {
+      "item": "erosionflow:copper_bar"
+    },
+    {
+      "item": "erosionflow:copper_rivet"
+    },
+    {
+      "item": "erosionflow:copper_rivet"
+    },
+    {
+      "item": "erosionflow:copper_rivet"
+    },
+    {
+      "item": "erosionflow:copper_rivet"
+    }
+  ],
+  "result": {
+    "item": "erosionflow:copper_frame",
+    "count": 1
+  }
+}

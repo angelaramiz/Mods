@@ -65,6 +65,9 @@ public class ErosionFlowJadePlugin implements IWailaPlugin {
         // H6-F3: estado de los filtros (solo datos si capturaron algo).
         registration.registerBlockDataProvider(HumosJade.INSTANCE,
                 com.angel.erosionflow.blocks.FiltroBlockEntity.class);
+        // H18-F5: estado del controlador de marcos (validación estructural).
+        registration.registerBlockDataProvider(EstructuraJade.INSTANCE,
+                com.angel.erosionflow.multiblock.FrameControllerBlockEntity.class);
         // H6-F1: emisiones de emisores activos (hornos, calderas, crisoles, fogatas).
         for (Class<? extends net.minecraft.world.level.block.entity.BlockEntity> cls : new Class[]{
                 net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.class,
@@ -79,6 +82,8 @@ public class ErosionFlowJadePlugin implements IWailaPlugin {
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
+        registration.registerBlockComponent(EstructuraJade.INSTANCE,
+                com.angel.erosionflow.blocks.FrameControllerBlock.class);
         AirTooltip tooltip = new AirTooltip();
         registration.registerBlockComponent(tooltip, SmogLayerBlock.class);
         registration.registerBlockComponent(tooltip, GasConcentrationBlock.class);

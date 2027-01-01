@@ -60,12 +60,16 @@ public final class TemperaturaMundo {
     public static double setTemperatura(net.minecraft.server.level.ServerLevel sl,
                                         BlockPos pos, double tempC, long ahora) {
         BlockState state = sl.getBlockState(pos);
+        double antes = getTemperatura(sl, pos, ahora);
         String mat = materialIdDe(state);
         double masa = masaDe(state);
         double efectiva = MapaCalor.get(sl).setTemperatura(pos, tempC, ahora, mat, masa);
         BlockEntity be = sl.getBlockEntity(pos);
         if (be instanceof TermicaBlockEntity) {
             Termica.escribirTemperaturaBE(be, efectiva, ahora);
+        }
+        if (state.getBlock() instanceof BloqueTermicoVigilado vigilado) {
+            vigilado.alCambiarTemperatura(sl, pos, state, antes, efectiva, ahora);
         }
         return efectiva;
     }

@@ -12,6 +12,8 @@
     "erosionflow:limestone",
     "erosionflow:malachite_ore",
     "erosionflow:native_copper_ore",
-    "erosionflow:fractured_rock"
+    "erosionflow:fractured_rock",
+    "erosionflow:copper_frame",
+    "erosionflow:frame_controller"
   ]
 }

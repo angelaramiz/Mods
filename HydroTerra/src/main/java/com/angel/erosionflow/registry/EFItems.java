@@ -78,6 +78,7 @@ public class EFItems {
     public static final RegistryObject<Item> SULFUR_RESIDUE = dust("sulfur_residue");
 
     // H18-F2: barra de cobre, herramientas de cobre y set mínimo de bronce (solo creativo).
+    public static final RegistryObject<Item> COPPER_RIVET = dust("copper_rivet");
     public static final RegistryObject<Item> COPPER_BAR = dust("copper_bar");
     public static final RegistryObject<Item> COPPER_PICKAXE = ITEMS.register("copper_pickaxe",
             () -> new com.angel.erosionflow.items.HerramientasCobre.Pico(

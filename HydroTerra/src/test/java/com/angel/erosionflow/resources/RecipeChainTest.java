@@ -130,7 +130,9 @@ public class RecipeChainTest {
             "mold_bar", "whetstone", "copper_pickaxe", "copper_axe", "copper_shovel",
             "copper_hoe", "copper_hammer",
             // H18-F4: cuaderno de rocas.
-            "rock_notebook");
+            "rock_notebook",
+            // H18-F5: remaches, marco de cobre y controlador de marcos.
+            "copper_rivet", "copper_frame", "frame_controller");
 
     /** Fundición vainilla de polvos a lingotes (hierro y cobre; el resto no tiene lingote). */
     private static final Set<String> FUNDICION = Set.of("smelt_iron", "smelt_copper");

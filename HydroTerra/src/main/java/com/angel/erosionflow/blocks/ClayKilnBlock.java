@@ -64,7 +64,7 @@ public class ClayKilnBlock extends BaseEntityBlock {
                                                                    BlockEntityType<T> type) {
         if (level.isClientSide) return null;
         // Apagado = sin ticker: los hornos apagados no hacen tick innecesario.
-        if (!state.getValue(ENCENDIDO)) return null;
+        if (!ClayKilnBlockEntity.debeTickear(state.getValue(ENCENDIDO))) return null;
         return (lvl, pos, st, be) -> {
             if (be instanceof ClayKilnBlockEntity k && lvl instanceof ServerLevel sl) {
                 k.tick(sl, pos, st, sl.getGameTime());

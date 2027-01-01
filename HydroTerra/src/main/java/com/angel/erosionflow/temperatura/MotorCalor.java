@@ -216,6 +216,10 @@ public final class MotorCalor {
             if (be instanceof TermicaBlockEntity termica) {
                 termica.datosTermicos().fijar(nueva, ahora);
             }
+            BlockState stateA = sl.getBlockState(pos);
+            if (stateA.getBlock() instanceof BloqueTermicoVigilado vigilado) {
+                vigilado.alCambiarTemperatura(sl, pos, stateA, ent.getValue(), nueva, ahora);
+            }
         }
         for (Map.Entry<Long, Double> ent : deltas.entrySet()) {
             long key = ent.getKey();
@@ -231,6 +235,9 @@ public final class MotorCalor {
             if (ModeloTemperatura.esAmbiente(nueva)) continue;
             mapa.setTemperaturaSinDirty(np, nueva, ahora,
                     TemperaturaMundo.materialIdDe(ns), TemperaturaMundo.masaDe(ns));
+            if (ns.getBlock() instanceof BloqueTermicoVigilado vigilado) {
+                vigilado.alCambiarTemperatura(sl, np, ns, ModeloTemperatura.AMBIENTE_C, nueva, ahora);
+            }
             cambio = true;
         }
         if (cambio) {

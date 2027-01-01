@@ -136,6 +136,13 @@ public class EFBlockEntities {
                             .of(com.angel.erosionflow.multiblock.ClayKilnBlockEntity::new,
                                     EFBlocks.CLAY_KILN.get())
                             .build(null));
+    // H18-F5: controlador mínimo de estructuras de marco.
+    public static final RegistryObject<BlockEntityType<com.angel.erosionflow.multiblock.FrameControllerBlockEntity>> FRAME_CONTROLLER =
+            BLOCK_ENTITIES.register("frame_controller",
+                    () -> BlockEntityType.Builder
+                            .of(com.angel.erosionflow.multiblock.FrameControllerBlockEntity::new,
+                                    EFBlocks.FRAME_CONTROLLER.get())
+                            .build(null));
     public static final RegistryObject<BlockEntityType<com.angel.erosionflow.multiblock.MoldBlockEntity>> MOLD =
             BLOCK_ENTITIES.register("mold",
                     () -> BlockEntityType.Builder

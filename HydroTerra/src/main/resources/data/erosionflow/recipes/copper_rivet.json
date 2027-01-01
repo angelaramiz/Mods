@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "erosionflow:copper_bar"
+    }
+  ],
+  "result": {
+    "item": "erosionflow:copper_rivet",
+    "count": 4
+  }
+}

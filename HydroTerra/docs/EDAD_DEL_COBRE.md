@@ -246,5 +246,99 @@ referencia a LinePipes.
 
 ## H18-F5 — Marcos de cobre
 
-(Se detalla en su fase: marco de cobre, fabricación manual y validación de
-altura, carga y temperatura.)
+### Bloque y fabricación manual
+
+- `erosionflow:copper_frame`: bloque normal de Minecraft (cubo completo, sin
+  BlockEntity, sin tick y sin datos por bloque fríos), textura de bloque y de
+  objeto 32×32 de cobre fundido y martillado a mano con ensambles y remaches
+  de cobre, sin placas metálicas industriales.
+- Fabricación **solo manual** (mesa de crafteo), en la cadena de la era:
+  1. Fundir cobre ya elaborado en el horno de arcilla de H18-F1 (cobre nativo
+     o malaquita reducida con carbón y fuelle manual) y verterlo en el molde
+     abierto `erosionflow:mold_bar` para obtener `erosionflow:copper_bar`
+     (144 mB por barra).
+  2. `erosionflow:copper_rivet`: 1 `copper_bar` → 4 remaches.
+  3. `erosionflow:copper_frame`: 3 `copper_bar` + 4 `copper_rivet` → 1 marco.
+     Total: 3 barras + 1 barra en remaches = **4 barras = 4 lingotes de cobre**
+     (576 mB), sin pérdida. No acepta mena, mineral crudo ni cobre en bruto.
+- La receta del marco se desbloquea en la **Edad del Cobre**: si se intenta
+  fabricar antes, `RecetaMarcoCobreEventos` retira el marco y devuelve las 3
+  barras y los 4 remaches con un mensaje traducible (`ErasJugador` de F1).
+- `erosionflow:frame_controller` (controlador mínimo de H2-F3): 1
+  `minecraft:copper_ingot` + 4 `minecraft:cobblestone`, manual.
+
+### Límites configurables y tiers
+
+- Valores por defecto en `EFConfig` (`erosionflow-server.toml`):
+  `marcoAlturaMax = 10` bloques de altura, `marcoCargaMax = 64` bloques de
+  carga contando todos los bloques de la torre o multibloque,
+  `marcoTempMaxC = 300` °C en sus marcos.
+- `LimitesEstructura` define los tiers: `MADERA` (dato mínimo de API para
+  H7-F7/H2: 6 de altura, 24 de carga, 150 °C) y `COBRE` (los configurables).
+  En una estructura con marcos de distintos tiers se aplican los límites del
+  **tier más bajo** (`LimitesEstructura.combinar`).
+- **Qué cuenta como estructura**: los marcos de cobre conectados en 6
+  direcciones; la **carga** son todos los bloques no vacíos apilados
+  directamente sobre cada columna de marcos hasta el primer hueco (los
+  bloques laterales sueltos no cuentan; el controlador no cuenta); la
+  **altura** va de la Y mínima de los marcos a la Y máxima de todo lo que
+  forma la estructura (marcos + carga); la **carga total** es marcos + bloques
+  de carga. La validación pura está en `ValidadorEstructura`.
+- **Validación**: el controlador (`ControladoresMarco` + `FrameControllerBlockEntity`)
+  valida al cambiar la estructura (colocar/romper bloques cerca, con cola
+  diferida al siguiente tick) y cuando un marco cruza el umbral de 300 °C
+  (o se funde). No escanea el mundo en cada tick. En el límite exacto (10 de
+  altura, 64 bloques, 300 °C) la estructura es válida; por encima (11, 65,
+  >300) es inválida indicando el bloque y el motivo, tanto en el chat del
+  controlador como en Jade. La propiedad `valido` del controlador cambia su
+  modelo (indicador de malaquita verde / arcilla roja). Los bloques sólidos
+  no se mueven al quedar inválida la estructura.
+- Los andamios existentes (`ScaffoldControllerBlockEntity`, `ScaffoldPattern`)
+  no se tocan y siguen funcionando, incluidos los de mundos guardados.
+
+### Temperatura, Jade e ítem
+
+- El marco está asociado en H1 al cobre con forma `MARCO`: masa 576 mB (4
+  lingotes), conduce el calor muy rápido (401 W/(m·K)) y dureza 3.0. Su
+  temperatura la lleva el motor de H3 en `MapaCalor` (solo mientras está por
+  encima del ambiente); un marco frío no guarda entrada activa ni tiene
+  BlockEntity/tick.
+- Al alcanzar **1,085 °C** (punto de fusión activo del cobre en H1) el marco
+  se funde según H3-F7: se retira el bloque y suelta una gota
+  `erosionflow:molten_drop` de 576 mB de cobre, conservando la cantidad.
+- `TemperaturaJade` muestra temperatura y límites del marco (`jade.erosionflow.marco_limites`).
+  `EstructuraJade` muestra en el controlador si la estructura es válida o el
+  motivo exacto, el bloque que falla con sus coordenadas, altura/carga y
+  temperatura máxima frente a sus límites.
+- `ItemMarcoCobre` muestra en el tooltip del objeto los límites del marco y
+  su punto de fusión/masa de cobre; `TemperaturaTooltip` añade la temperatura
+  actual si el objeto no está a temperatura ambiente.
+
+### Rendimiento
+
+- `BancoCarga.cargarH18` + `/erosionflow rendimiento cargar_h18` crean la
+  carga de prueba: 100 hornos de arcilla activos con fuelle, 100 pilas de
+  carbonización cargadas, 30 torres de marcos de cobre (5 de alto + controlador)
+  y 49 chunks contaminados alrededor del jugador. `/erosionflow rendimiento
+  limpiar` la elimina. Los hornos apagados no tickean y los marcos fríos no
+  guardan datos ni tickean (`ClayKilnBlockEntity.debeTickear`,
+  `tieneDatosActivos`, `MapaCalor` sin entrada a 20 °C).
+
+
+## Medición real de rendimiento (H18-F5)
+
+Entorno de prueba: cliente/servidor integrado Forge 1.20.1 en mundo plano,
+65 s por medición con `/erosionflow rendimiento medir 65`, configuración por
+defecto (`multiplicadorTiempo = 1`), carga creada con
+`/erosionflow rendimiento cargar_h18` (100 hornos de arcilla activos con
+fuelle, 100 pilas de carbonización cargadas, 30 torres de marcos de 5 bloques
++ controlador, 49 chunks contaminados).
+
+| Medición | TPS promedio | TPS mínimo | MSPT promedio | MSPT máximo | Bloques activos | Chunks contaminados |
+|---|---:|---:|---:|---:|---:|---:|
+| Línea base (sin carga H18) | 20.00 | 19.84 | 9.23 ms | 55 ms | 0 | 0 |
+| Bajo carga H18 | 20.00 | 19.90 | 9.65 ms | 29 ms | 100 | 589 |
+
+El servidor se mantiene a 20 TPS sin caída notable (+0.42 ms de MSPT medio);
+solo los 100 hornos encendidos aparecen como bloques activos en el mapa
+térmico (los marcos fríos y las pilas no guardan datos activos ni tickean).
