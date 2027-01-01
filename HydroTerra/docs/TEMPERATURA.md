@@ -254,3 +254,58 @@ aleaciones con rango (bronce, latón, acero) pasan a **fundido** al completar
   No daña a jugadores en creativo ni en espectador, ni a entidades inmunes al
   fuego (p. ej. blazes, wither, entidades del Nether inmunes). `DañoTermicoEventos`
   solo evalúa entidades vivas en servidor, sin recorrer bloques del mundo.
+
+## Lava por profundidad y contacto (H3-F6)
+
+### Curva única por profundidad
+
+```text
+x = limitar((alturaSuperficie − y) / (alturaSuperficie − alturaBedrock), 0, 1)
+T = tempSuperficie + (tempBedrock − tempSuperficie) · x^exponente
+```
+
+Por defecto: 1,200 °C en y ≥ 63, ~1,245 °C en y = 0, 1,538.2 °C en
+y = −40 (alcanza el punto de fusión del hierro), 1,524.9 °C en y = −39 (por
+debajo del hierro) y 2,000 °C en y ≤ −64. La misma fórmula aplica por
+defecto en cualquier dimensión (incluido el Nether); las dos temperaturas,
+las dos alturas y el exponente son configurables (`lavaTempSuperficie`,
+`lavaTempBedrock`, `lavaAlturaSuperficie`, `lavaAlturaBedrock`,
+`lavaExponente`) y se sanean si son inválidos. `/erosionflow lava <y>`
+consulta la temperatura a una altura.
+
+### Reglas de contacto
+
+| Material en contacto con lava | Resultado |
+|---|---|
+| Mena (`FormaMaterial.MENA`), incluidos minerales crudos y bloques de mena | **Escoria** (`erosionflow:slag` / `erosionflow:slag_block`), nunca metal, a cualquier profundidad |
+| Metal ya elaborado (`LINGOTE`, `LÁMINA`, `BLOQUE` de `METAL_ELABORADO`) | Se **funde** solo si la lava alcanza `puntoFusionMaxC` (para rangos, completo al máximo; p. ej. acero 1,510 °C). Si no, se calienta y se conserva sin perderse |
+| Polvos de mena/concentrados y ganga (`iron_powder`, `copper_powder`, `tin_powder`, `bauxite_powder`, `silver_powder`, `lead_powder`, `zinc_powder`, `nickel_powder`, `cobalt_powder`, `magnesium_powder`, `impure_gold_powder`, `small_uranium_oxide_pile`, `stone_dust`, `mineral_dust`, `deep_mineral_dust`) | **Escoria**; ninguno da metal |
+| Polvos carbonosos (`coal_powder`, `coke`, `medium_coke_pile`) | Se **queman**, sin metal |
+| Sal (`salt`) | Se disuelve/evapora, sin metal |
+| Piedra, arcilla, refractarios, escoria | Sin conversión metálica (la escoria no puede volver a mena ni fundirse para metal) |
+
+Comprobaciones concretas por profundidad:
+
+- Hierro: a y = −40 y por debajo la lava (≥1,538.23 °C) funde el bloque; a
+  y = −39 o en superficie (1,200 °C) el bloque de hierro se calienta pero no
+  se funde.
+- Cobre: funde ya en lava de superficie (1,200 °C ≥ 1,085 °C).
+
+### Conservación y funcionamiento en el mundo
+
+- Bloques metálicos: al fundirse in situ pasan a bloque de fluido
+  `erosionflow:molten_<metal>` (1,296 mB = 1 bloque), sin duplicar ni perder.
+- Ítems metálicos sueltos (lingote/lámina, 144 mB): al fundirse se conservan
+  como `erosionflow:molten_drop` con NBT `MaterialId` y `MasaMb`; en H3-F7 se
+  vierten al crisol como metal fundido. Si un bloque-ítem se funde y hay sitio
+  se coloca el fluido; si no, se conserva como gota.
+- Los ítems que aún no funden (p. ej. hierro en lava de superficie) se
+  calientan (NBT de temperatura) y se empujan a un hueco de aire sobre la
+  lava en vez de ser destruidos por la quema vanilla. La conversión se hace
+  una sola vez, en el tick START del servidor antes de la destrucción vanilla.
+- Los items en lava no se convierten a escombros: el procesado recorre solo
+  el conjunto de `ItemEntity` relevantes ya rastreado (material asociado o
+  temperatura), nunca todos los ítems del mundo.
+- Se añade `/erosionflow lava <y>` (H3-F3) y los fluidos `molten_*` quedan
+  registrados con texturas 32×32 propias; su enfriamiento/solidificación,
+  ignición de inflamables y moldeo se completan en H3-F7.

@@ -23,6 +23,7 @@ public class ErosionFlow {
         com.angel.erosionflow.registry.EFBlockEntities.BLOCK_ENTITIES.register(modBus);
         com.angel.erosionflow.registry.EFFluids.TYPES.register(modBus);
         com.angel.erosionflow.registry.EFFluids.FLUIDS.register(modBus);
+        com.angel.erosionflow.registry.EFFluids.MOLTEN_BLOCKS.register(modBus);
         com.angel.erosionflow.registry.EFCreativeTabs.TABS.register(modBus);
         com.angel.erosionflow.recipe.EFRecipes.TYPES.register(modBus);
         com.angel.erosionflow.recipe.EFRecipes.SERIALIZERS.register(modBus);

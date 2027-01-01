@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "level=0": {
+      "model": "erosionflow:block/molten_lead"
+    },
+    "level=1": {
+      "model": "erosionflow:block/molten_lead"
+    },
+    "level=2": {
+      "model": "erosionflow:block/molten_lead"
+    },
+    "level=3": {
+      "model": "erosionflow:block/molten_lead"
+    },
+    "level=4": {
+      "model": "erosionflow:block/molten_lead"
+    },
+    "level=5": {
+      "model": "erosionflow:block/molten_lead"
+    },
+    "level=6": {
+      "model": "erosionflow:block/molten_lead"
+    },
+    "level=7": {
+      "model": "erosionflow:block/molten_lead"
+    },
+    "level=8": {
+      "model": "erosionflow:block/molten_lead"
+    },
+    "level=9": {
+      "model": "erosionflow:block/molten_lead"
+    },
+    "level=10": {
+      "model": "erosionflow:block/molten_lead"
+    },
+    "level=11": {
+      "model": "erosionflow:block/molten_lead"
+    },
+    "level=12": {
+      "model": "erosionflow:block/molten_lead"
+    },
+    "level=13": {
+      "model": "erosionflow:block/molten_lead"
+    },
+    "level=14": {
+      "model": "erosionflow:block/molten_lead"
+    },
+    "level=15": {
+      "model": "erosionflow:block/molten_lead"
+    }
+  }
+}

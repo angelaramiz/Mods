@@ -83,6 +83,10 @@ public class EFCreativeTabs {
                         output.accept(EFBlocks.SILICA_BRICKS.get());
                         output.accept(EFBlocks.MAGNESIA_BRICKS.get());
                         output.accept(EFBlocks.BELLOWS.get());
+                        // H3-F6: escoria y gota fundida.
+                        output.accept(EFBlocks.SLAG_BLOCK.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.SLAG.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.MOLTEN_DROP.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.ACID_WATER_BUCKET.get());
                         output.accept(EFBlocks.CO2_LAYER.get());
                         output.accept(EFBlocks.CH4_LAYER.get());

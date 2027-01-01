@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "level=0": {
+      "model": "erosionflow:block/molten_copper"
+    },
+    "level=1": {
+      "model": "erosionflow:block/molten_copper"
+    },
+    "level=2": {
+      "model": "erosionflow:block/molten_copper"
+    },
+    "level=3": {
+      "model": "erosionflow:block/molten_copper"
+    },
+    "level=4": {
+      "model": "erosionflow:block/molten_copper"
+    },
+    "level=5": {
+      "model": "erosionflow:block/molten_copper"
+    },
+    "level=6": {
+      "model": "erosionflow:block/molten_copper"
+    },
+    "level=7": {
+      "model": "erosionflow:block/molten_copper"
+    },
+    "level=8": {
+      "model": "erosionflow:block/molten_copper"
+    },
+    "level=9": {
+      "model": "erosionflow:block/molten_copper"
+    },
+    "level=10": {
+      "model": "erosionflow:block/molten_copper"
+    },
+    "level=11": {
+      "model": "erosionflow:block/molten_copper"
+    },
+    "level=12": {
+      "model": "erosionflow:block/molten_copper"
+    },
+    "level=13": {
+      "model": "erosionflow:block/molten_copper"
+    },
+    "level=14": {
+      "model": "erosionflow:block/molten_copper"
+    },
+    "level=15": {
+      "model": "erosionflow:block/molten_copper"
+    }
+  }
+}

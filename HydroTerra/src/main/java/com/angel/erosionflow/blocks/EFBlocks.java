@@ -131,6 +131,12 @@ public class EFBlocks {
                     .mapColor(MapColor.COLOR_GRAY).strength(3.0F, 8.0F)
                     .sound(net.minecraft.world.level.block.SoundType.STONE)
                     .requiresCorrectToolForDrops()));
+    // H3-F6: escoria (bloque e ítem sin valor metálico).
+    public static final RegistryObject<Block> SLAG_BLOCK = registerSimple("slag_block",
+            () -> new Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY).strength(1.5F, 6.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.STONE)
+                    .requiresCorrectToolForDrops()));
     public static final RegistryObject<Block> BELLOWS = registerSimple("bellows",
             () -> new BellowsBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WOOD).strength(1.6F, 3.0F)

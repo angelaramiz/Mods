@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "level=0": {
+      "model": "erosionflow:block/molten_brass"
+    },
+    "level=1": {
+      "model": "erosionflow:block/molten_brass"
+    },
+    "level=2": {
+      "model": "erosionflow:block/molten_brass"
+    },
+    "level=3": {
+      "model": "erosionflow:block/molten_brass"
+    },
+    "level=4": {
+      "model": "erosionflow:block/molten_brass"
+    },
+    "level=5": {
+      "model": "erosionflow:block/molten_brass"
+    },
+    "level=6": {
+      "model": "erosionflow:block/molten_brass"
+    },
+    "level=7": {
+      "model": "erosionflow:block/molten_brass"
+    },
+    "level=8": {
+      "model": "erosionflow:block/molten_brass"
+    },
+    "level=9": {
+      "model": "erosionflow:block/molten_brass"
+    },
+    "level=10": {
+      "model": "erosionflow:block/molten_brass"
+    },
+    "level=11": {
+      "model": "erosionflow:block/molten_brass"
+    },
+    "level=12": {
+      "model": "erosionflow:block/molten_brass"
+    },
+    "level=13": {
+      "model": "erosionflow:block/molten_brass"
+    },
+    "level=14": {
+      "model": "erosionflow:block/molten_brass"
+    },
+    "level=15": {
+      "model": "erosionflow:block/molten_brass"
+    }
+  }
+}

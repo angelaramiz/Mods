@@ -9,6 +9,15 @@ import net.minecraftforge.fluids.ForgeFlowingFluid;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Fluidos del mod. El agua sucia, la creosota y el vapor solo existen
@@ -21,6 +30,65 @@ public class EFFluids {
             DeferredRegister.create(ForgeRegistries.Keys.FLUID_TYPES, ErosionFlow.MODID);
     public static final DeferredRegister<Fluid> FLUIDS =
             DeferredRegister.create(ForgeRegistries.Keys.FLUIDS, ErosionFlow.MODID);
+    /** Bloques de metal fundido (fluidos en el mundo, H3-F6/F7). */
+    public static final DeferredRegister<Block> MOLTEN_BLOCKS =
+            DeferredRegister.create(ForgeRegistries.BLOCKS, ErosionFlow.MODID);
+
+    private static final Map<String, RegistryObject<? extends net.minecraft.world.level.material.FlowingFluid>> MOLTEN_SOURCE = new LinkedHashMap<>();
+    private static final Map<String, RegistryObject<LiquidBlock>> MOLTEN_BLOCK = new LinkedHashMap<>();
+
+    private static void registrarMetalFundido(String id, int color) {
+        final RegistryObject<?>[] fuente = new RegistryObject<?>[1];
+        final RegistryObject<?>[] flujo = new RegistryObject<?>[1];
+        final RegistryObject<?>[] bloque = new RegistryObject<?>[1];
+        final ForgeFlowingFluid.Properties[] props = new ForgeFlowingFluid.Properties[1];
+        RegistryObject<FluidType> tipo = TYPES.register("molten_" + id,
+                () -> new com.angel.erosionflow.fluid.MetalFundidoType(id, color));
+        RegistryObject<net.minecraft.world.level.material.FlowingFluid> src = FLUIDS.register("molten_" + id,
+                () -> new ForgeFlowingFluid.Source(props[0]));
+        RegistryObject<net.minecraft.world.level.material.FlowingFluid> flow = FLUIDS.register("molten_" + id + "_flowing",
+                () -> new ForgeFlowingFluid.Flowing(props[0]));
+        fuente[0] = src; flujo[0] = flow;
+        props[0] = new ForgeFlowingFluid.Properties(tipo,
+                () -> (net.minecraft.world.level.material.FlowingFluid) fuente[0].get(),
+                () -> (net.minecraft.world.level.material.FlowingFluid) flujo[0].get())
+                .block(() -> (LiquidBlock) bloque[0].get())
+                .slopeFindDistance(2).levelDecreasePerBlock(2).tickRate(10);
+        RegistryObject<LiquidBlock> blk = MOLTEN_BLOCKS.register("molten_" + id,
+                () -> new LiquidBlock(() -> (net.minecraft.world.level.material.FlowingFluid) src.get(),
+                        BlockBehaviour.Properties.of().mapColor(MapColor.FIRE).replaceable()
+                                .noCollission().strength(100.0F).noLootTable().noOcclusion()
+                                .pushReaction(PushReaction.DESTROY).sound(SoundType.EMPTY)
+                                .lightLevel(st -> 11)));
+        bloque[0] = blk;
+        MOLTEN_SOURCE.put(id, src);
+        MOLTEN_BLOCK.put(id, blk);
+    }
+
+    static {
+        registrarMetalFundido("copper", 0xFFD1742E);
+        registrarMetalFundido("tin", 0xFFB0BCC4);
+        registrarMetalFundido("lead", 0xFF667080);
+        registrarMetalFundido("zinc", 0xFF96A8B6);
+        registrarMetalFundido("silver", 0xFFD6DCE4);
+        registrarMetalFundido("gold", 0xFFE6BE46);
+        registrarMetalFundido("iron", 0xFF96563A);
+        registrarMetalFundido("aluminum", 0xFFC4CCD2);
+        registrarMetalFundido("bronze", 0xFFBE743A);
+        registrarMetalFundido("brass", 0xFFD2AC42);
+        registrarMetalFundido("steel", 0xFF74808E);
+    }
+
+    /** Bloque de fluido fundido para un material (null si no es metal fundible). */
+    public static LiquidBlock bloqueFundido(String materialId) {
+        if (materialId == null) return null;
+        RegistryObject<LiquidBlock> r = MOLTEN_BLOCK.get(materialId);
+        return r == null ? null : r.get();
+    }
+
+    public static RegistryObject<? extends net.minecraft.world.level.material.FlowingFluid> fuenteFundida(String materialId) {
+        return MOLTEN_SOURCE.get(materialId);
+    }
 
     public static final RegistryObject<FluidType> DIRTY_WATER_TYPE =
             TYPES.register("dirty_water", DirtyWaterType::new);

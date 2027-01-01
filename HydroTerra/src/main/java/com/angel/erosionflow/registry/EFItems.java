@@ -74,6 +74,14 @@ public class EFItems {
     public static final RegistryObject<Item> BRASS_INGOT = dust("brass_ingot");
     public static final RegistryObject<Item> STEEL_INGOT = dust("steel_ingot");
 
+    // H3-F6: escoria (sin valor metálico) y gota de metal fundido (conserva
+    // material y mB cuando un lingote/lámina se funde en lava).
+    public static final RegistryObject<Item> SLAG = ITEMS.register("slag",
+            () -> new Item(new Item.Properties().fireResistant()));
+    public static final RegistryObject<Item> MOLTEN_DROP = ITEMS.register("molten_drop",
+            () -> new com.angel.erosionflow.items.ItemGotaFundida(
+                    new Item.Properties().fireResistant()));
+
     /** Cubeta de ácido (recoge fuentes de agua ácida; dispensadores la sirven: es Dispensible). */
     public static final RegistryObject<Item> ACID_WATER_BUCKET = ITEMS.register("acid_water_bucket",
             () -> new net.minecraft.world.item.BucketItem(

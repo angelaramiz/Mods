@@ -73,6 +73,22 @@ public class TemperaturaEventos {
     }
 
     @SubscribeEvent
+    public static void onTickInicio(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.START) return;
+        if (!(event.level instanceof ServerLevel sl)) return;
+        Set<ItemEntity> set = SUELTOS.get(sl);
+        if (set == null || set.isEmpty()) return;
+        long ahora = sl.getGameTime();
+        for (ItemEntity ie : new ArrayList<>(set)) {
+            if (!ie.isAlive() || ie.isRemoved()) {
+                set.remove(ie);
+                continue;
+            }
+            LavaEventos.procesarItemEnLava(sl, ie, ahora);
+        }
+    }
+
+    @SubscribeEvent
     public static void onTickNivel(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         if (!(event.level instanceof ServerLevel sl)) return;

@@ -159,5 +159,19 @@
   "block.erosionflow.silica_bricks": "Silica bricks",
   "block.erosionflow.magnesia_bricks": "Magnesia bricks",
   "block.erosionflow.bellows": "Bellows",
-  "message.erosionflow.fuelle": "Bellows: forced air (%s s)"
+  "message.erosionflow.fuelle": "Bellows: forced air (%s s)",
+  "block.erosionflow.slag_block": "Slag block",
+  "item.erosionflow.slag": "Slag",
+  "item.erosionflow.molten_drop": "Molten metal drop",
+  "fluid.erosionflow.molten_copper": "Molten copper",
+  "fluid.erosionflow.molten_tin": "Molten tin",
+  "fluid.erosionflow.molten_lead": "Molten lead",
+  "fluid.erosionflow.molten_zinc": "Molten zinc",
+  "fluid.erosionflow.molten_silver": "Molten silver",
+  "fluid.erosionflow.molten_gold": "Molten gold",
+  "fluid.erosionflow.molten_iron": "Molten iron",
+  "fluid.erosionflow.molten_aluminum": "Molten aluminum",
+  "fluid.erosionflow.molten_bronze": "Molten bronze",
+  "fluid.erosionflow.molten_brass": "Molten brass",
+  "fluid.erosionflow.molten_steel": "Molten steel"
 }

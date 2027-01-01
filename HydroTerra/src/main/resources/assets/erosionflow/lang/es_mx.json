@@ -159,5 +159,19 @@
   "block.erosionflow.silica_bricks": "Ladrillos de sílice",
   "block.erosionflow.magnesia_bricks": "Ladrillos de magnesita",
   "block.erosionflow.bellows": "Fuelle",
-  "message.erosionflow.fuelle": "Fuelle: aire forzado (%s s)"
+  "message.erosionflow.fuelle": "Fuelle: aire forzado (%s s)",
+  "block.erosionflow.slag_block": "Bloque de escoria",
+  "item.erosionflow.slag": "Escoria",
+  "item.erosionflow.molten_drop": "Gota de metal fundido",
+  "fluid.erosionflow.molten_copper": "Cobre fundido",
+  "fluid.erosionflow.molten_tin": "Estaño fundido",
+  "fluid.erosionflow.molten_lead": "Plomo fundido",
+  "fluid.erosionflow.molten_zinc": "Zinc fundido",
+  "fluid.erosionflow.molten_silver": "Plata fundida",
+  "fluid.erosionflow.molten_gold": "Oro fundido",
+  "fluid.erosionflow.molten_iron": "Hierro fundido",
+  "fluid.erosionflow.molten_aluminum": "Aluminio fundido",
+  "fluid.erosionflow.molten_bronze": "Bronce fundido",
+  "fluid.erosionflow.molten_brass": "Latón fundido",
+  "fluid.erosionflow.molten_steel": "Acero fundido"
 }
