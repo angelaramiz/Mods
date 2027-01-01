@@ -45,6 +45,10 @@ Los ítems y bloques existentes se asocian a un material y a una **forma**
   `impure_gold_powder` (concentrado que se afina antes de fundir).
 - `NO_METAL`: piedra, adoquín, pizarra, arcilla, terracota, ladrillos,
   `erosionflow:coarse_gravel`.
+- Formas elaboradas propias (H1-F2): `erosionflow:tin_ingot`,
+  `lead_ingot`, `zinc_ingot`, `silver_ingot` (`LINGOTE`) y sus bloques
+  `tin_block`, `lead_block`, `zinc_block`, `silver_block` (`BLOQUE`). Sus
+  recetas reversibles 9 ↔ 1 están en [chains/materiales.md](chains/materiales.md).
 
 Las mezclas como `mineral_dust` o `deep_mineral_dust` no tienen material único
 y no se asocian. `FormaMaterial#esMena()` y `FormaMaterial#fundible()` (o

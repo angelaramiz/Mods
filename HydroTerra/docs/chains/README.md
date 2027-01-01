@@ -11,6 +11,7 @@ el build falla.
 - [fuel.md](fuel.md): combustibles, coquería, caldera y fundidora.
 - [water.md](water.md): circuito cerrado del agua.
 - [rules.md](rules.md): reglas que cruzan todas las rutas.
+- [materiales.md](materiales.md): formas de material (lingotes ↔ bloques).
 
 ## Cómo modificar una ruta
 

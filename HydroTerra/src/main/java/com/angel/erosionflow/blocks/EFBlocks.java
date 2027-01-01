@@ -105,6 +105,23 @@ public class EFBlocks {
     public static final RegistryObject<Block> FLUID_PUMP = registerSimple("fluid_pump",
             () -> new FluidPumpBlock());
 
+    // Bloques de metal (H1-F2): forma BLOQUE de estaño, plomo, zinc y plata.
+    public static final RegistryObject<Block> TIN_BLOCK = registerMetalBlock("tin_block");
+    public static final RegistryObject<Block> LEAD_BLOCK = registerMetalBlock("lead_block");
+    public static final RegistryObject<Block> ZINC_BLOCK = registerMetalBlock("zinc_block");
+    public static final RegistryObject<Block> SILVER_BLOCK = registerMetalBlock("silver_block");
+
+    private static RegistryObject<Block> registerMetalBlock(String name) {
+        RegistryObject<Block> block = BLOCKS.register(name, () -> new Block(
+                net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.METAL)
+                        .strength(5.0F, 6.0F)
+                        .sound(net.minecraft.world.level.block.SoundType.METAL)
+                        .requiresCorrectToolForDrops()));
+        ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+        return block;
+    }
+
     private static RegistryObject<Block> registerSimple(String name, java.util.function.Supplier<Block> sup) {
         RegistryObject<Block> block = BLOCKS.register(name, sup);
         ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));

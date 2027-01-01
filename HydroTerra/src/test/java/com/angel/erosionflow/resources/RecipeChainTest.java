@@ -100,7 +100,12 @@ public class RecipeChainTest {
             "scaffold_crusher", "scaffold_compactor", "scaffold_boiler", "scaffold_air_pump",
             "scaffold_fluid_input", "scaffold_fluid_output",
             "scaffold_funnel", "scaffold_output_funnel", "scaffold_smelter",
-            "scaffold_washer", "scaffold_coke_oven", "scaffold_frame", "basic_fluid_tank", "fluid_pump");
+            "scaffold_washer", "scaffold_coke_oven", "scaffold_frame", "basic_fluid_tank", "fluid_pump",
+            // H1-F2: conversión reversible 9 lingotes <-> 1 bloque (estaño, plomo, zinc, plata).
+            "tin_block_from_ingots", "tin_ingots_from_block",
+            "lead_block_from_ingots", "lead_ingots_from_block",
+            "zinc_block_from_ingots", "zinc_ingots_from_block",
+            "silver_block_from_ingots", "silver_ingots_from_block");
 
     /** Fundición vainilla de polvos a lingotes (hierro y cobre; el resto no tiene lingote). */
     private static final Set<String> FUNDICION = Set.of("smelt_iron", "smelt_copper");

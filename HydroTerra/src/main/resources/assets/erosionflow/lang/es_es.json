@@ -131,5 +131,13 @@
   "gui.erosionflow.no_ports": "NINGUNO — pega puertos a las caras exteriores de esta estructura",
   "gui.erosionflow.job": "En curso: %s (%s%%)",
   "gui.erosionflow.burning": "Ardiendo (quedan %ss)",
-  "gui.erosionflow.maintenance": "Mantenimiento: echa un lingote de hierro/cobre al embudo"
+  "gui.erosionflow.maintenance": "Mantenimiento: echa un lingote de hierro/cobre al embudo",
+  "item.erosionflow.tin_ingot": "Lingote de estaño",
+  "block.erosionflow.tin_block": "Bloque de estaño",
+  "item.erosionflow.lead_ingot": "Lingote de plomo",
+  "block.erosionflow.lead_block": "Bloque de plomo",
+  "item.erosionflow.zinc_ingot": "Lingote de zinc",
+  "block.erosionflow.zinc_block": "Bloque de zinc",
+  "item.erosionflow.silver_ingot": "Lingote de plata",
+  "block.erosionflow.silver_block": "Bloque de plata"
 }

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "zinc_block",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "erosionflow:zinc_ingot"
+    }
+  },
+  "result": {
+    "item": "erosionflow:zinc_block",
+    "count": 1
+  }
+}

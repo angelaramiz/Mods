@@ -131,5 +131,13 @@
   "gui.erosionflow.no_ports": "NONE — attach ports to the outer faces of this structure",
   "gui.erosionflow.job": "Running: %s (%s%%)",
   "gui.erosionflow.burning": "Burning (%ss left)",
-  "gui.erosionflow.maintenance": "Maintenance: drop an iron/copper ingot in the funnel"
+  "gui.erosionflow.maintenance": "Maintenance: drop an iron/copper ingot in the funnel",
+  "item.erosionflow.tin_ingot": "Tin ingot",
+  "block.erosionflow.tin_block": "Tin block",
+  "item.erosionflow.lead_ingot": "Lead ingot",
+  "block.erosionflow.lead_block": "Lead block",
+  "item.erosionflow.zinc_ingot": "Zinc ingot",
+  "block.erosionflow.zinc_block": "Zinc block",
+  "item.erosionflow.silver_ingot": "Silver ingot",
+  "block.erosionflow.silver_block": "Silver block"
 }

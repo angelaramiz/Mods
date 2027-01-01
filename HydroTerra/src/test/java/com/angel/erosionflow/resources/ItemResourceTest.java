@@ -53,7 +53,8 @@ public class ItemResourceTest extends BootstrapTest {
             "magnesium_powder", "impure_gold_powder",
             "silver_powder", "lead_powder", "zinc_powder", "nickel_powder",
             "cobalt_powder", "coke", "medium_coke_pile", "salt",
-            "small_uranium_oxide_pile", "acid_water_bucket", "iron_plate", "copper_plate");
+            "small_uranium_oxide_pile", "acid_water_bucket", "iron_plate", "copper_plate",
+            "tin_ingot", "lead_ingot", "zinc_ingot", "silver_ingot");
 
     /** Ids de los ítems registrados en EFItems (nombre de campo en minúsculas). */
     private static List<String> itemIdsDeEFItems() {
@@ -151,7 +152,7 @@ public class ItemResourceTest extends BootstrapTest {
     public void EFItems_registraExactamenteLaCadenaMineral() {
         List<String> ids = itemIdsDeEFItems();
         Set<String> registrados = new LinkedHashSet<>(ids);
-        assertEquals("EFItems debe registrar exactamente los 23 ítems propios",
+        assertEquals("EFItems debe registrar exactamente los 27 ítems propios",
                 new HashSet<>(CADENA_MINERAL), registrados);
         assertEquals("ids duplicados en EFItems", ids.size(), registrados.size());
     }

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "erosionflow:block/lead_block"
+    }
+  }
+}

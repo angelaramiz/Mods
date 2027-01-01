@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "tin_block",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "erosionflow:tin_ingot"
+    }
+  },
+  "result": {
+    "item": "erosionflow:tin_block",
+    "count": 1
+  }
+}

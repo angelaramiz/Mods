@@ -244,11 +244,20 @@ public final class Materiales {
         asociar(a, "erosionflow:impure_gold_powder", "gold", FormaMaterial.POLVO);
         asociar(a, "minecraft:gold_ingot", "gold", FormaMaterial.LINGOTE);
         asociar(a, "minecraft:gold_block", "gold", FormaMaterial.BLOQUE);
-        // Metales que por ahora solo existen como polvo (H1-F2 añade sus lingotes y bloques).
+        // Metales con polvo, lingote y bloque (H1-F2): las formas elaboradas
+        // (lingote/bloque) son las fundibles; el polvo conserva su forma POLVO.
         asociar(a, "erosionflow:tin_powder", "tin", FormaMaterial.POLVO);
+        asociar(a, "erosionflow:tin_ingot", "tin", FormaMaterial.LINGOTE);
+        asociar(a, "erosionflow:tin_block", "tin", FormaMaterial.BLOQUE);
         asociar(a, "erosionflow:lead_powder", "lead", FormaMaterial.POLVO);
+        asociar(a, "erosionflow:lead_ingot", "lead", FormaMaterial.LINGOTE);
+        asociar(a, "erosionflow:lead_block", "lead", FormaMaterial.BLOQUE);
         asociar(a, "erosionflow:zinc_powder", "zinc", FormaMaterial.POLVO);
+        asociar(a, "erosionflow:zinc_ingot", "zinc", FormaMaterial.LINGOTE);
+        asociar(a, "erosionflow:zinc_block", "zinc", FormaMaterial.BLOQUE);
         asociar(a, "erosionflow:silver_powder", "silver", FormaMaterial.POLVO);
+        asociar(a, "erosionflow:silver_ingot", "silver", FormaMaterial.LINGOTE);
+        asociar(a, "erosionflow:silver_block", "silver", FormaMaterial.BLOQUE);
         // Bauxita: mena de aluminio (no se funde directamente; requiere electrólisis).
         asociar(a, "erosionflow:bauxite_powder", "aluminum", FormaMaterial.MENA);
         return Collections.unmodifiableMap(a);

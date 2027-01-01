@@ -61,6 +61,14 @@ public class EFItems {
     // sin uso, como los demás polvos sin lingote.
     public static final RegistryObject<Item> SMALL_URANIUM_OXIDE_PILE = dust("small_uranium_oxide_pile");
 
+    // Lingotes de la línea metálica (H1-F2): estaño, plomo, zinc y plata.
+    // Sus bloques viven en EFBlocks; la conversión 9 lingotes <-> 1 bloque es
+    // la única vía de crafteo (sin atajos desde mena ni polvo).
+    public static final RegistryObject<Item> TIN_INGOT = dust("tin_ingot");
+    public static final RegistryObject<Item> LEAD_INGOT = dust("lead_ingot");
+    public static final RegistryObject<Item> ZINC_INGOT = dust("zinc_ingot");
+    public static final RegistryObject<Item> SILVER_INGOT = dust("silver_ingot");
+
     /** Cubeta de ácido (recoge fuentes de agua ácida; dispensadores la sirven: es Dispensible). */
     public static final RegistryObject<Item> ACID_WATER_BUCKET = ITEMS.register("acid_water_bucket",
             () -> new net.minecraft.world.item.BucketItem(

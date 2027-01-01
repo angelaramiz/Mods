@@ -62,6 +62,15 @@ public class EFCreativeTabs {
                         output.accept(com.angel.erosionflow.registry.EFItems.MEDIUM_COKE_PILE.get());
                         output.accept(
                                 com.angel.erosionflow.registry.EFItems.SMALL_URANIUM_OXIDE_PILE.get());
+                        // H1-F2: lingotes y bloques de estaño, plomo, zinc y plata.
+                        output.accept(com.angel.erosionflow.registry.EFItems.TIN_INGOT.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.LEAD_INGOT.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.ZINC_INGOT.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.SILVER_INGOT.get());
+                        output.accept(EFBlocks.TIN_BLOCK.get());
+                        output.accept(EFBlocks.LEAD_BLOCK.get());
+                        output.accept(EFBlocks.ZINC_BLOCK.get());
+                        output.accept(EFBlocks.SILVER_BLOCK.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.ACID_WATER_BUCKET.get());
                         output.accept(EFBlocks.CO2_LAYER.get());
                         output.accept(EFBlocks.CH4_LAYER.get());
