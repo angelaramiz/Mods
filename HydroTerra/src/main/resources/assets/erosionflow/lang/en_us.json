@@ -215,5 +215,8 @@
   "block.erosionflow.molten_aluminum": "Molten aluminum",
   "block.erosionflow.molten_bronze": "Molten bronze",
   "block.erosionflow.molten_brass": "Molten brass",
-  "block.erosionflow.molten_steel": "Molten steel"
+  "block.erosionflow.molten_steel": "Molten steel",
+  "comando.erosionflow.lava": "Lava at y=%s: %s °C (Temperature: %s °C · %s)",
+  "comando.erosionflow.mano": "Item in hand (%s): %s °C · %s",
+  "comando.erosionflow.bloque": "Block %s %s %s (%s): %s °C · %s"
 }

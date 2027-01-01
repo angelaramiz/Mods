@@ -215,5 +215,8 @@
   "block.erosionflow.molten_aluminum": "Aluminio fundido",
   "block.erosionflow.molten_bronze": "Bronce fundido",
   "block.erosionflow.molten_brass": "Latón fundido",
-  "block.erosionflow.molten_steel": "Acero fundido"
+  "block.erosionflow.molten_steel": "Acero fundido",
+  "comando.erosionflow.lava": "Lava en y=%s: %s °C (Temperatura: %s °C · %s)",
+  "comando.erosionflow.mano": "Ítem en mano (%s): %s °C · %s",
+  "comando.erosionflow.bloque": "Bloque %s %s %s (%s): %s °C · %s"
 }

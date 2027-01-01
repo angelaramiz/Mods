@@ -466,3 +466,12 @@ Comprobaciones concretas por profundidad:
 - **Medición en vivo** (cliente/servidor integrado Forge 1.20.1, mundo plano,
   carga sostenida un minuto): véase el informe de entrega y las capturas
   `H3-F10-*.png`; cifras reales registradas por `medir`.
+
+## Ajustes de H6-F0
+
+- **Fuelle sin oclusión**: `BellowsBlock` declara `noOcclusion()` para que su modelo
+  transparente no dibuje un parche de cielo debajo del bloque.
+- **Estados traducibles en comandos**: `/erosionflow lava`, `/erosionflow temperatura mano`
+  (y `temperatura bloque`) envían el estado térmico como componente traducible
+  (`estado.erosionflow.al_rojo` → «al rojo» / «red-hot»), conservando argumentos,
+  colores y permisos. Claves `comando.erosionflow.*` en `en_us`, `es_es` y `es_mx`.

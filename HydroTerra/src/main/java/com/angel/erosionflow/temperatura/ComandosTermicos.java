@@ -65,6 +65,32 @@ public final class ComandosTermicos {
         for (String l : ls) envia(src, l);
     }
 
+    /** Línea traducible de {@code /erosionflow lava} (H6-F0): el estado viaja como componente. */
+    public static Component componenteLava(int y) {
+        double t = TemperaturaLava.temperatura(y);
+        String celsius = ModeloTemperatura.formatearCelsius(t);
+        return Component.translatable("comando.erosionflow.lava", y, celsius, celsius,
+                FormatoTemperatura.estadoConColor(ModeloTemperatura.estado(t)));
+    }
+
+    /** Línea traducible de ítem en mano (H6-F0): estado como componente traducible. */
+    public static Component componenteItem(Component nombre, double tempC, String objetoId) {
+        var material = ModeloTemperatura.materialDeObjeto(objetoId, com.angel.erosionflow.materiales.Materiales.tablaActiva());
+        EstadoTermico e = ModeloTemperatura.estado(tempC, material);
+        return Component.translatable("comando.erosionflow.mano", nombre,
+                ModeloTemperatura.formatearCelsius(tempC),
+                FormatoTemperatura.estadoConColor(e));
+    }
+
+    /** Línea traducible de bloque (mismo formato que las anteriores). */
+    public static Component componenteBloque(BlockPos pos, Component nombreBloque, double tempC, String objetoId) {
+        var material = ModeloTemperatura.materialDeObjeto(objetoId, com.angel.erosionflow.materiales.Materiales.tablaActiva());
+        EstadoTermico e = ModeloTemperatura.estado(tempC, material);
+        return Component.translatable("comando.erosionflow.bloque", pos.getX(), pos.getY(), pos.getZ(),
+                nombreBloque, ModeloTemperatura.formatearCelsius(tempC),
+                FormatoTemperatura.estadoConColor(e));
+    }
+
     private static int mostrarFuentes(CommandSourceStack src) {
         FuentesCalor.Limites l = FuentesCalor.Limites.POR_DEFECTO;
         envia(src, "Fuentes de calor (máximo °C, H3-F3):");
@@ -111,9 +137,7 @@ public final class ComandosTermicos {
     }
 
     private static int mostrarLava(CommandSourceStack src, int y) {
-        double t = TemperaturaLava.temperatura(y);
-        envia(src, "Lava en y=" + y + ": " + ModeloTemperatura.formatearCelsius(t) + " °C (Temperatura: "
-                + ModeloTemperatura.formatearCelsius(t) + " °C · " + estadoTexto(t, "") + ")");
+        enviaComponente(src, componenteLava(y));
         return 1;
     }
 
@@ -155,19 +179,16 @@ public final class ComandosTermicos {
         return Component.translatable(e.translationKey()).getString();
     }
 
-    private static String lineaItem(ItemStack stack, long ahora) {
+    private static Component lineaItem(ItemStack stack, long ahora) {
         double t = Termica.leerTemperaturaItem(stack, ahora, velocidad());
         String id = Termica.idItem(stack);
-        return "Ítem en mano (" + stack.getHoverName().getString() + "): "
-                + ModeloTemperatura.formatearCelsius(t) + " °C · " + estadoTexto(t, id);
+        return componenteItem(stack.getHoverName(), t, id);
     }
 
-    private static String lineaBloque(ServerLevel sl, BlockPos pos, long ahora) {
+    private static Component lineaBloque(ServerLevel sl, BlockPos pos, long ahora) {
         double t = TemperaturaMundo.getTemperatura(sl, pos, ahora);
         String id = TemperaturaMundo.idBloque(sl.getBlockState(pos));
-        return "Bloque " + pos.getX() + " " + pos.getY() + " " + pos.getZ()
-                + " (" + sl.getBlockState(pos).getBlock().getName().getString() + "): "
-                + ModeloTemperatura.formatearCelsius(t) + " °C · " + estadoTexto(t, id);
+        return componenteBloque(pos, sl.getBlockState(pos).getBlock().getName(), t, id);
     }
 
     private static BlockPos bloqueMirado(ServerPlayer player) {
@@ -181,9 +202,9 @@ public final class ComandosTermicos {
             ServerPlayer player = src.getPlayerOrException();
             ServerLevel sl = player.serverLevel();
             long ahora = ahora(src);
-            envia(src, lineaItem(player.getMainHandItem(), ahora));
+            enviaComponente(src, lineaItem(player.getMainHandItem(), ahora));
             BlockPos pos = bloqueMirado(player);
-            if (pos != null) envia(src, lineaBloque(sl, pos, ahora));
+            if (pos != null) enviaComponente(src, lineaBloque(sl, pos, ahora));
             return 1;
         } catch (CommandSyntaxException e) {
             envia(src, "Este subcomando requiere un jugador; usa /erosionflow temperatura set bloque <x> <y> <z> <C>");
@@ -194,7 +215,7 @@ public final class ComandosTermicos {
     private static int consultarMano(CommandSourceStack src) {
         try {
             ServerPlayer player = src.getPlayerOrException();
-            envia(src, lineaItem(player.getMainHandItem(), ahora(src)));
+            enviaComponente(src, lineaItem(player.getMainHandItem(), ahora(src)));
             return 1;
         } catch (CommandSyntaxException e) {
             envia(src, "Requiere un jugador");
@@ -210,7 +231,7 @@ public final class ComandosTermicos {
                 envia(src, "No estás mirando ningún bloque");
                 return 0;
             }
-            envia(src, lineaBloque(player.serverLevel(), pos, ahora(src)));
+            enviaComponente(src, lineaBloque(player.serverLevel(), pos, ahora(src)));
             return 1;
         } catch (CommandSyntaxException e) {
             envia(src, "Requiere un jugador");
@@ -354,5 +375,9 @@ public final class ComandosTermicos {
 
     private static void envia(CommandSourceStack src, String texto) {
         src.sendSuccess(() -> Component.literal(texto), false);
+    }
+
+    private static void enviaComponente(CommandSourceStack src, Component componente) {
+        src.sendSuccess(() -> componente, false);
     }
 }

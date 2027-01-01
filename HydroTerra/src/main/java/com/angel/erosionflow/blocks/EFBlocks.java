@@ -160,9 +160,15 @@ public class EFBlocks {
                     .sound(net.minecraft.world.level.block.SoundType.STONE)
                     .requiresCorrectToolForDrops()));
     public static final RegistryObject<Block> BELLOWS = registerSimple("bellows",
-            () -> new BellowsBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.WOOD).strength(1.6F, 3.0F)
-                    .sound(net.minecraft.world.level.block.SoundType.WOOD)));
+            () -> new BellowsBlock(bellowsProperties()));
+
+    /** Propiedades del fuelle (H6-F0): sin oclusión para que no deje ver un parche de cielo debajo. */
+    public static net.minecraft.world.level.block.state.BlockBehaviour.Properties bellowsProperties() {
+        return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                .mapColor(MapColor.WOOD).strength(1.6F, 3.0F)
+                .sound(net.minecraft.world.level.block.SoundType.WOOD)
+                .noOcclusion();
+    }
 
     private static RegistryObject<Block> registerMetalBlock(String name) {
         RegistryObject<Block> block = BLOCKS.register(name, () -> new Block(
