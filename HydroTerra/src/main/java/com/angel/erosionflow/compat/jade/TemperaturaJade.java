@@ -57,6 +57,9 @@ public class TemperaturaJade implements IBlockComponentProvider, IServerDataProv
         boolean lava = esLava(state);
         if (lava) t = TemperaturaLava.temperatura(pos.getY());
         BlockEntity be = accessor.getBlockEntity();
+        if (be instanceof com.angel.erosionflow.multiblock.ClayKilnBlockEntity horno) {
+            t = horno.temperaturaActual(sl, ahora);
+        }
         boolean interesante = t > ModeloTemperatura.AMBIENTE_C + 0.5 || lava
                 || be instanceof com.angel.erosionflow.temperatura.TermicaBlockEntity
                 || be instanceof MaquinaTermica

@@ -58,6 +58,10 @@ public final class ReglasLava {
         if (id == null || forma == null) return Resultado.NADA;
         if (esEscoria(id)) return Resultado.NADA;
         if (forma.esMena()) return Resultado.ESCORIA;
+        if (forma.esMetalNativo()) {
+            // H18: el cobre nativo en lava se oxida a escoria, nunca da cobre por atajo.
+            return Resultado.ESCORIA;
+        }
         if (forma == FormaMaterial.POLVO) {
             if (POLVOS_A_ESCORIA.contains(id)) return Resultado.ESCORIA;
             if (POLVOS_QUE_SE_QUEMAN.contains(id)) return Resultado.SE_QUEMA;
@@ -75,7 +79,12 @@ public final class ReglasLava {
     /** Evaluación para un bloque colocado en contacto con lava. */
     public static Resultado evaluarBloque(String id, FormaMaterial forma, Material material, double lavaTempC) {
         if (esEscoria(id)) return Resultado.NADA;
-        if (forma == FormaMaterial.MENA) return Resultado.ESCORIA;
+        if (forma == FormaMaterial.MENA || forma.esMetalNativo()) return Resultado.ESCORIA;
+        if (forma.esMarco()) {
+            // El marco lo vigila el motor térmico: se registra para conducir calor
+            // y se funde a su punto (1,085 °C) conservando sus 576 mB de cobre.
+            return Resultado.CALIENTA;
+        }
         if (forma == FormaMaterial.BLOQUE) {
             if (material == null || !material.esMetalElaborado()) return Resultado.NADA;
             if (!Double.isFinite(lavaTempC)) return Resultado.CALIENTA;

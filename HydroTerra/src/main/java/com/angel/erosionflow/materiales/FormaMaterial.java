@@ -16,6 +16,10 @@ public enum FormaMaterial {
     LINGOTE("lingote"),
     BLOQUE("bloque"),
     LAMINA("lámina"),
+    /** Metal nativo (p. ej. cobre nativo): no es metal elaborado; la lava lo vuelve escoria. */
+    METAL_NATIVO("metal nativo"),
+    /** Marco estructural de metal (p. ej. marco de cobre, 4 lingotes equivalentes). */
+    MARCO("marco"),
     NO_METAL("no metal");
 
     private final String etiqueta;
@@ -36,6 +40,14 @@ public enum FormaMaterial {
     /** Metal ya elaborado en forma apta para fusión (lingote, bloque, lámina). */
     public boolean esMetalElaborado() {
         return this == LINGOTE || this == BLOQUE || this == LAMINA;
+    }
+
+    public boolean esMetalNativo() {
+        return this == METAL_NATIVO;
+    }
+
+    public boolean esMarco() {
+        return this == MARCO;
     }
 
     /** Alias explícito para H3: solo estas formas se funden como metal. */

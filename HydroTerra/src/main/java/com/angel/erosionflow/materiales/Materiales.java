@@ -4,6 +4,8 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+
+import com.angel.erosionflow.cobre.Grado;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -289,6 +291,20 @@ public final class Materiales {
         asociar(a, "erosionflow:silver_plate", "silver", FormaMaterial.LAMINA);
         asociar(a, "erosionflow:aluminum_ingot", "aluminum", FormaMaterial.LINGOTE);
         asociar(a, "erosionflow:aluminum_block", "aluminum", FormaMaterial.BLOQUE);
+        // H18-F1: cobre nativo (metal natural) y malaquita (mena) con sus grados.
+        for (Grado g : Grado.values()) {
+            asociar(a, "erosionflow:native_copper_" + g.id(), "copper", FormaMaterial.METAL_NATIVO);
+            asociar(a, "erosionflow:malachite_" + g.id(), "copper", FormaMaterial.MENA);
+        }
+        // H18-F4: rocas anfitrionas, menas con grado y manchas superficiales.
+        asociar(a, "erosionflow:limestone", "stone", FormaMaterial.NO_METAL);
+        asociar(a, "erosionflow:malachite_ore", "copper", FormaMaterial.MENA);
+        asociar(a, "erosionflow:native_copper_ore", "copper", FormaMaterial.MENA);
+        asociar(a, "erosionflow:malachite_stain", "copper", FormaMaterial.MENA);
+        asociar(a, "erosionflow:fractured_rock", "stone", FormaMaterial.NO_METAL);
+        asociar(a, "erosionflow:whetstone", "stone", FormaMaterial.NO_METAL);
+        // H18-F5: marco de cobre (4 lingotes equivalentes de cobre, conduce como cobre).
+        asociar(a, "erosionflow:copper_frame", "copper", FormaMaterial.MARCO);
         return Collections.unmodifiableMap(a);
     }
 

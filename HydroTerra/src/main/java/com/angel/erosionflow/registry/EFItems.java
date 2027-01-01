@@ -77,6 +77,14 @@ public class EFItems {
     // H6-F3: residuo de azufre de los filtros (azufre capturado del SO2).
     public static final RegistryObject<Item> SULFUR_RESIDUE = dust("sulfur_residue");
 
+    // H18-F1: minerales de cobre con grado (cobre nativo y malaquita).
+    public static final RegistryObject<Item> NATIVE_COPPER_POBRE = dust("native_copper_pobre");
+    public static final RegistryObject<Item> NATIVE_COPPER_NORMAL = dust("native_copper_normal");
+    public static final RegistryObject<Item> NATIVE_COPPER_RICO = dust("native_copper_rico");
+    public static final RegistryObject<Item> MALACHITE_POBRE = dust("malachite_pobre");
+    public static final RegistryObject<Item> MALACHITE_NORMAL = dust("malachite_normal");
+    public static final RegistryObject<Item> MALACHITE_RICO = dust("malachite_rico");
+
     // H6-F4: máscara antigás (protege del aire contaminado en la cabeza).
     public static final RegistryObject<Item> MASK = ITEMS.register("mask",
             () -> new com.angel.erosionflow.items.ItemMascara(new Item.Properties().stacksTo(1)));

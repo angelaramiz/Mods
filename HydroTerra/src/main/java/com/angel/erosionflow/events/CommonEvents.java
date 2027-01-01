@@ -157,6 +157,7 @@ public class CommonEvents {
     public static void onPlayerLogin(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
             Net.sendEfectos(sp);
+            com.angel.erosionflow.edad.ErasJugador.sincronizar(sp);
         }
     }
 
@@ -208,6 +209,7 @@ public class CommonEvents {
                                         com.mojang.brigadier.arguments.StringArgumentType.getString(
                                                 ctx, "mezcla")))));
         com.angel.erosionflow.temperatura.ComandosTermicos.agregar(root);
+        com.angel.erosionflow.edad.ComandosEra.agregar(root);
         com.angel.erosionflow.atmos.ComandosContaminacion.agregar(root);
         event.getDispatcher().register(root);
     }

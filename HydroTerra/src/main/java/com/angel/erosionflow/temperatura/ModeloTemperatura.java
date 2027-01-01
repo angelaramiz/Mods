@@ -43,6 +43,8 @@ public final class ModeloTemperatura {
     public static final double MASA_LINGOTE_MB = 144.0;
     public static final double MASA_LAMINA_MB = 144.0;
     public static final double MASA_BLOQUE_MB = 1296.0;
+    /** Marco de cobre: 4 lingotes equivalentes (H18-F5), conservado al fundirse. */
+    public static final double MASA_MARCO_MB = 576.0;
     public static final double MASA_POR_DEFECTO_MB = 144.0;
 
     /** cp de referencia del hierro (J/(g·K)) usado para calibrar τ. */
@@ -75,6 +77,7 @@ public final class ModeloTemperatura {
             case BLOQUE -> MASA_BLOQUE_MB;
             case LINGOTE -> MASA_LINGOTE_MB;
             case LAMINA -> MASA_LAMINA_MB;
+            case MARCO -> MASA_MARCO_MB;
             default -> MASA_POR_DEFECTO_MB;
         };
     }

@@ -73,6 +73,21 @@ public class EFConfig {
     public static final ForgeConfigSpec.DoubleValue COEF_RADIACION;
     public static final ForgeConfigSpec.DoubleValue TEMP_MAXIMA_MOTOR_C;
 
+    // ---- H18-F1..F5: Edad del Cobre ----
+    public static final ForgeConfigSpec.IntValue CARBONIZACION_TICKS;
+    public static final ForgeConfigSpec.DoubleValue HORNO_ARCILLA_MAX_COBRE_C;
+    public static final ForgeConfigSpec.DoubleValue HORNO_ARCILLA_MAX_BRONCE_C;
+    public static final ForgeConfigSpec.DoubleValue HORNO_ARCILLA_TAU_TICKS;
+    public static final ForgeConfigSpec.DoubleValue HORNO_ARCILLA_AISLAMIENTO;
+    public static final ForgeConfigSpec.IntValue HORNO_ARCILLA_COMBUSTIBLE_TICKS;
+    public static final ForgeConfigSpec.IntValue HORNO_ARCILLA_FUNDICION_TICKS;
+    public static final ForgeConfigSpec.DoubleValue HORNO_ARCILLA_CAPACIDAD_MB;
+    public static final ForgeConfigSpec.IntValue REVESTIMIENTO_MAX_CICLOS;
+    public static final ForgeConfigSpec.IntValue MARCO_ALTURA_MAX;
+    public static final ForgeConfigSpec.IntValue MARCO_CARGA_MAX;
+    public static final ForgeConfigSpec.IntValue MARCO_TEMP_MAX_C;
+    public static final ForgeConfigSpec.IntValue FRACTURA_EXPOSICION_MAX;
+
     // ---- H3-F7: crisol, moldes y metal fundido ----
     public static final ForgeConfigSpec.DoubleValue CRISOL_TERRACOTA_MAX_C;
     public static final ForgeConfigSpec.DoubleValue CRISOL_REFRACTARIO_MAX_C;
@@ -171,6 +186,34 @@ public class EFConfig {
                 .defineInRange("fundidoRecargaC", 150.0, 1.0, 2000.0);
         FUNDIDO_TAU_TICKS = BUILDER.comment("Constante de tiempo de enfriamiento del metal fundido en el mundo (ticks)")
                 .defineInRange("fundidoTauTicks", 600, 10, 10000);
+        BUILDER.pop();
+        BUILDER.push("edad_cobre");
+        CARBONIZACION_TICKS = BUILDER.comment("H18-F1: ticks base de la pila de carbonización con multiplicadorTiempo=1 (24,000 = 1 día)")
+                .defineInRange("carbonizacionTicks", 24000, 20, 240000);
+        HORNO_ARCILLA_MAX_COBRE_C = BUILDER.comment("H18-F1: temperatura máxima de uso del horno de arcilla en la Edad del Cobre (°C)")
+                .defineInRange("hornoArcillaMaxCobreC", 1085.0, 500.0, 3000.0);
+        HORNO_ARCILLA_MAX_BRONCE_C = BUILDER.comment("H18-F1: temperatura máxima del mismo horno desde la Edad del Bronce (°C, tope del carbón vegetal con aire forzado)")
+                .defineInRange("hornoArcillaMaxBronceC", 1150.0, 500.0, 3000.0);
+        HORNO_ARCILLA_TAU_TICKS = BUILDER.comment("H18-F1: constante de tiempo del horno de arcilla (ticks)")
+                .defineInRange("hornoArcillaTauTicks", 60.0, 5.0, 1200.0);
+        HORNO_ARCILLA_AISLAMIENTO = BUILDER.comment("H18-F1: factor de aislamiento del horno cerrado (multiplica tau al enfriar)")
+                .defineInRange("hornoArcillaAislamiento", 2.2, 1.0, 10.0);
+        HORNO_ARCILLA_COMBUSTIBLE_TICKS = BUILDER.comment("H18-F1: ticks que dura una carga de combustible en el horno de arcilla")
+                .defineInRange("hornoArcillaCombustibleTicks", 1200, 20, 24000);
+        HORNO_ARCILLA_FUNDICION_TICKS = BUILDER.comment("H18-F1: ticks por pieza fundida a temperatura de trabajo")
+                .defineInRange("hornoArcillaFundicionTicks", 100, 20, 2400);
+        HORNO_ARCILLA_CAPACIDAD_MB = BUILDER.comment("H18-F1: capacidad de cobre fundido del horno de arcilla (mB)")
+                .defineInRange("hornoArcillaCapacidadMb", 2592.0, 144.0, 12960.0);
+        REVESTIMIENTO_MAX_CICLOS = BUILDER.comment("H18-F1: ciclos de calor que soporta el revestimiento antes de agrietarse del todo")
+                .defineInRange("revestimientoMaxCiclos", 16, 2, 256);
+        MARCO_ALTURA_MAX = BUILDER.comment("H18-F5: altura máxima (bloques) de una estructura con marco de cobre")
+                .defineInRange("marcoAlturaMax", 10, 1, 64);
+        MARCO_CARGA_MAX = BUILDER.comment("H18-F5: bloques máximos que sostiene una estructura con marco de cobre")
+                .defineInRange("marcoCargaMax", 64, 1, 1024);
+        MARCO_TEMP_MAX_C = BUILDER.comment("H18-F5: temperatura máxima que toleran los marcos de cobre (°C)")
+                .defineInRange("marcoTempMaxC", 300, 50, 1000);
+        FRACTURA_EXPOSICION_MAX = BUILDER.comment("H18-F4: distancia máxima de exposición por fuego para fractura (bloques)")
+                .defineInRange("fracturaExposicionMax", 3, 0, 8);
         BUILDER.pop();
         BUILDER.push("contaminacion_efectos");
         CONTAMINACION_EFECTOS = BUILDER.comment("H6-F4: interruptor general de los efectos de contaminación")

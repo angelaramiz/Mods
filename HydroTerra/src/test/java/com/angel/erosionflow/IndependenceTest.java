@@ -57,6 +57,27 @@ public class IndependenceTest {
     }
 
     @Test
+    public void sinReferenciasALinePipesEnSrcMain() throws IOException {
+        // H18: ErosionFlow base no integra LinePipes (eso vive solo en el add-on H16).
+        try (Stream<Path> files = Files.walk(ROOT)) {
+            List<Path> todos = files.filter(Files::isRegularFile).collect(Collectors.toList());
+            for (Path p : todos) {
+                String nombre = p.toString().toLowerCase(java.util.Locale.ROOT);
+                assertFalse("archivo con nombre linepipe en src/main: " + p,
+                        nombre.contains("linepipe"));
+                if (p.toString().endsWith(".jar") || p.toString().endsWith(".png")
+                        || p.toString().endsWith(".ogg")) continue;
+                String texto = Files.readString(p, StandardCharsets.ISO_8859_1)
+                        .toLowerCase(java.util.Locale.ROOT);
+                assertFalse(p + " referencia a linepipes en src/main",
+                        texto.contains("linepipes"));
+                assertFalse(p + " referencia a linepipe en src/main",
+                        texto.contains("linepipe"));
+            }
+        }
+    }
+
+    @Test
     public void integracionesOpcionalesSoloEnCompat() throws IOException {
         List<String> apis = List.of("snownee.jade", "mezz.jei");
         try (Stream<Path> files = Files.walk(ROOT.resolve("java"))) {

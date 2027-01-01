@@ -67,14 +67,15 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity {
     /** Vierte desde un crisol adyacente con metal fundido. */
     public String verterDesde(ServerLevel sl, BlockPos pos, long ahora) {
         if (!pieza.isEmpty()) return "El molde ya tiene una pieza: recógela con clic derecho";
-        CrucibleBlockEntity crisol = null;
+        com.angel.erosionflow.cobre.FuenteFundido crisol = null;
         for (Direction d : Direction.values()) {
-            if (sl.getBlockEntity(pos.relative(d)) instanceof CrucibleBlockEntity c && c.tieneFundido()) {
+            if (sl.getBlockEntity(pos.relative(d)) instanceof com.angel.erosionflow.cobre.FuenteFundido c
+                    && c.tieneFundido()) {
                 crisol = c;
                 break;
             }
         }
-        if (crisol == null) return "Coloca un crisol adyacente con metal fundido";
+        if (crisol == null) return "Coloca un crisol o un horno de arcilla adyacente con metal fundido";
         double cap = capacidad();
         if (mB >= cap - 1e-6) return "El molde ya está lleno";
         String matCrisol = crisol.materialFundido();

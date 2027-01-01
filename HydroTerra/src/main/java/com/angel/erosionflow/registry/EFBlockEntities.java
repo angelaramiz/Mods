@@ -123,6 +123,19 @@ public class EFBlockEntities {
                             .of(com.angel.erosionflow.blocks.FiltroBlockEntity::new,
                                     EFBlocks.FILTER_ASH.get(), EFBlocks.FILTER_SULFUR.get())
                             .build(null));
+    // H18-F1: pila de carbonización y horno de arcilla.
+    public static final RegistryObject<BlockEntityType<com.angel.erosionflow.blocks.CarbonizationPileBlockEntity>> CARBONIZATION_PILE =
+            BLOCK_ENTITIES.register("carbonization_pile",
+                    () -> BlockEntityType.Builder
+                            .of(com.angel.erosionflow.blocks.CarbonizationPileBlockEntity::new,
+                                    EFBlocks.CARBONIZATION_PILE.get())
+                            .build(null));
+    public static final RegistryObject<BlockEntityType<com.angel.erosionflow.multiblock.ClayKilnBlockEntity>> CLAY_KILN =
+            BLOCK_ENTITIES.register("clay_kiln",
+                    () -> BlockEntityType.Builder
+                            .of(com.angel.erosionflow.multiblock.ClayKilnBlockEntity::new,
+                                    EFBlocks.CLAY_KILN.get())
+                            .build(null));
     public static final RegistryObject<BlockEntityType<com.angel.erosionflow.multiblock.MoldBlockEntity>> MOLD =
             BLOCK_ENTITIES.register("mold",
                     () -> BlockEntityType.Builder

@@ -37,7 +37,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
-public class CrucibleBlockEntity extends BlockEntity implements TermicaBlockEntity, MaquinaTermica {
+public class CrucibleBlockEntity extends BlockEntity implements TermicaBlockEntity, MaquinaTermica,
+        com.angel.erosionflow.cobre.FuenteFundido {
     public static final double CAPACIDAD_MB = 2592.0;
 
     public record Uso(boolean ok, int consumidos, String mensaje) {}

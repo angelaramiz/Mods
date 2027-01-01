@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "erosionflow:block/carbonization_pile_2"
+  }
+}

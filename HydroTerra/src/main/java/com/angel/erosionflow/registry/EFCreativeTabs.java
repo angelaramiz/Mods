@@ -141,6 +141,15 @@ public class EFCreativeTabs {
                         output.accept(com.angel.erosionflow.registry.EFItems.SULFUR_RESIDUE.get());
                         // H6-F4: máscara antigás.
                         output.accept(com.angel.erosionflow.registry.EFItems.MASK.get());
+                        // H18-F1: pila de carbonización, horno de arcilla y minerales con grado.
+                        output.accept(EFBlocks.CARBONIZATION_PILE.get());
+                        output.accept(EFBlocks.CLAY_KILN.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.NATIVE_COPPER_POBRE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.NATIVE_COPPER_NORMAL.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.NATIVE_COPPER_RICO.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.MALACHITE_POBRE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.MALACHITE_NORMAL.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.MALACHITE_RICO.get());
                     })
                     .build());
 }

@@ -64,7 +64,10 @@ public class ItemResourceTest extends BootstrapTest {
             // H6-F3: residuo de azufre de los filtros.
             "sulfur_residue",
             // H6-F4: máscara antigás.
-            "mask");
+            "mask",
+            // H18-F1: minerales de cobre con grado.
+            "native_copper_pobre", "native_copper_normal", "native_copper_rico",
+            "malachite_pobre", "malachite_normal", "malachite_rico");
 
     /** Ids de los ítems registrados en EFItems (nombre de campo en minúsculas). */
     private static List<String> itemIdsDeEFItems() {

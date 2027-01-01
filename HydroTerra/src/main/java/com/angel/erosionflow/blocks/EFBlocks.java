@@ -161,6 +161,16 @@ public class EFBlocks {
                     .requiresCorrectToolForDrops()));
     public static final RegistryObject<Block> BELLOWS = registerSimple("bellows",
             () -> new BellowsBlock(bellowsProperties()));
+    // H18-F1: pila de carbonización y horno de arcilla.
+    public static final RegistryObject<Block> CARBONIZATION_PILE = registerSimple("carbonization_pile",
+            () -> new CarbonizationPileBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(1.2F, 2.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.WOOD).noOcclusion()));
+    public static final RegistryObject<Block> CLAY_KILN = registerSimple("clay_kiln",
+            () -> new ClayKilnBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.TERRACOTTA_ORANGE).strength(2.0F, 4.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.STONE)
+                    .requiresCorrectToolForDrops()));
 
     // H6-F3: chimeneas apilables (4 variantes por era) y filtros (2 eras).
     public static final RegistryObject<Block> CHIMNEY_BRICK = registerSimple("chimney_brick",

@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "encendido=false,agrietado=0": {
+      "model": "erosionflow:block/clay_kiln_0"
+    },
+    "encendido=false,agrietado=1": {
+      "model": "erosionflow:block/clay_kiln_1"
+    },
+    "encendido=false,agrietado=2": {
+      "model": "erosionflow:block/clay_kiln_2"
+    },
+    "encendido=true,agrietado=0": {
+      "model": "erosionflow:block/clay_kiln_0"
+    },
+    "encendido=true,agrietado=1": {
+      "model": "erosionflow:block/clay_kiln_1"
+    },
+    "encendido=true,agrietado=2": {
+      "model": "erosionflow:block/clay_kiln_2"
+    }
+  }
+}

@@ -32,7 +32,7 @@ import java.util.function.Supplier;
  * segura en servidor dedicado (las lambdas cliente nunca se enlazan allí).</p>
  */
 public class Net {
-    private static final String PROTOCOL = "7";
+    private static final String PROTOCOL = "8";
     /** Cada cuántos ticks se sincroniza el aire a cada jugador (5 s). */
     public static final int GAS_SYNC_INTERVAL = 100;
     /** Radio de chunks sincronizados alrededor del jugador (7x7). */
@@ -56,6 +56,8 @@ public class Net {
                 Net::handleHeat, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         channel.registerMessage(4, EfectosSync.class, EfectosSync::encode, EfectosSync::new,
                 Net::handleEfectos, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        channel.registerMessage(5, EraSync.class, EraSync::encode, EraSync::new,
+                Net::handleEra, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     private static void handleMaterial(MaterialSync msg, Supplier<NetworkEvent.Context> ctx) {
@@ -93,6 +95,17 @@ public class Net {
         if (channel == null || player == null) return;
         channel.send(PacketDistributor.PLAYER.with(() -> player),
                 EfectosSync.desde(com.angel.erosionflow.atmos.Efectos.actual()));
+    }
+
+    private static void handleEra(EraSync msg, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> com.angel.erosionflow.client.ClientEraCache.update(msg.era())));
+        ctx.get().setPacketHandled(true);
+    }
+
+    public static void sendEra(ServerPlayer player, com.angel.erosionflow.edad.Era era) {
+        if (channel == null || player == null) return;
+        channel.send(PacketDistributor.PLAYER.with(() -> player), new EraSync(era));
     }
 
     private static void handleAir(AirSync msg, Supplier<NetworkEvent.Context> ctx) {
