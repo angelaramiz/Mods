@@ -220,6 +220,27 @@ public class MapaCalor extends SavedData {
         }
     }
 
+    /** Elimina por clave empaquetada (BlockPos.asLong) manteniendo el índice. */
+    public void eliminarPorClave(long posLong) {
+        if (entradas.containsKey(posLong)) {
+            removeRaw(posLong);
+            setDirty();
+        }
+    }
+
+    /** Recorre las entradas activas y elimina las que ya están a temperatura ambiente. */
+    public void eliminarFrias(long ahora, double velocidad) {
+        List<Long> quitar = new ArrayList<>();
+        for (Map.Entry<Long, Entrada> it : entradas.entrySet()) {
+            double t = temperaturaActual(it.getValue(), ahora, velocidad);
+            if (ModeloTemperatura.esAmbiente(t)) quitar.add(it.getKey());
+        }
+        if (!quitar.isEmpty()) {
+            for (long l : quitar) removeRaw(l);
+            setDirty();
+        }
+    }
+
     public void quitarChunk(ChunkPos cp) {
         Set<Long> set = porChunk.get(ChunkPos.asLong(cp.x, cp.z));
         if (set == null || set.isEmpty()) return;

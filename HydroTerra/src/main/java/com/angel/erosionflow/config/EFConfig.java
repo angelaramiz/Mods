@@ -41,6 +41,14 @@ public class EFConfig {
     public static final ForgeConfigSpec.DoubleValue AISLAMIENTO_PERDIDA_NIVEL2;
     public static final ForgeConfigSpec.DoubleValue AISLAMIENTO_PERDIDA_NIVEL3;
 
+    // ---- H3-F4: conducción y radiación limitadas ----
+    public static final ForgeConfigSpec.IntValue INTERVALO_CALOR_TICKS;
+    public static final ForgeConfigSpec.IntValue RADIO_RADIACION;
+    public static final ForgeConfigSpec.IntValue SALTOS_CONDUCCION;
+    public static final ForgeConfigSpec.DoubleValue COEF_CONDUCCION;
+    public static final ForgeConfigSpec.DoubleValue COEF_RADIACION;
+    public static final ForgeConfigSpec.DoubleValue TEMP_MAXIMA_MOTOR_C;
+
     static {
         BUILDER.push("erosionflow");
         LITH_TICK_INTERVAL = BUILDER.comment("Intervalo en ticks entre procesos de litificación por chunk")
@@ -96,6 +104,20 @@ public class EFConfig {
         AISLAMIENTO_PERDIDA_NIVEL3 = BUILDER.comment("Factor de pérdida de calor con nivel 3")
                 .defineInRange("aislamientoPerdidaNivel3", 0.25, 0.01, 1.0);
         BUILDER.pop();
+        BUILDER.pop();
+        BUILDER.push("motor");
+        INTERVALO_CALOR_TICKS = BUILDER.comment("Ticks entre pasos del motor térmico de bloques activos (H3-F4)")
+                .defineInRange("intervaloCalorTicks", 10, 1, 200);
+        RADIO_RADIACION = BUILDER.comment("Radio máximo de radiación en bloques (0 desactiva la radiación)")
+                .defineInRange("radioRadiacion", 3, 0, 8);
+        SALTOS_CONDUCCION = BUILDER.comment("Máximo de saltos de conducción por paso hacia bloques nuevos")
+                .defineInRange("saltosConduccion", 2, 0, 8);
+        COEF_CONDUCCION = BUILDER.comment("Coeficiente base de conducción (se multiplica por √(kA·kB), tope 0.25)")
+                .defineInRange("coefConduccion", 0.002, 0.00001, 0.25);
+        COEF_RADIACION = BUILDER.comment("Coeficiente de radiación (atenuado por 1/d² y tope del 25 % de la diferencia)")
+                .defineInRange("coefRadiacion", 0.02, 0.0, 0.5);
+        TEMP_MAXIMA_MOTOR_C = BUILDER.comment("Límite superior de temperatura que puede alcanzar el motor (°C)")
+                .defineInRange("tempMaximaMotorC", 3000.0, 500.0, 5000.0);
         BUILDER.pop();
         SPEC = BUILDER.build();
     }

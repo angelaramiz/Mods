@@ -197,3 +197,32 @@ aleaciones con rango (bronce, latón, acero) pasan a **fundido** al completar
   niveles) y `/erosionflow lava <y>` (temperatura de la lava a esa altura).
   La curva de lava se aplica igual en cualquier dimensión por defecto; puede
   ajustarse por configuración.
+
+## Conducción y radiación limitadas (H3-F4)
+
+- **Mapa de calor disperso por chunk**: `MapaCalor` (SavedData por dimensión)
+  guarda solo las entradas de bloques activos (> ambiente) en un mapa
+  `posición → {TempC, Tick, MaterialId, MasaMb}` y mantiene un índice
+  transitorio chunk → posiciones activas. No es una rejilla de todo el chunk:
+  los bloques fríos no existen en el registro. Al volver al ambiente la
+  entrada se elimina y el índice también.
+- **Conducción**: entre los 6 vecinos directos, con coeficiente
+  `min(0.25, 0.002·√(kA·kB))` por intervalo (k = `conduccionTermica` de la
+  tabla activa de H1; `K_LAVA = 1.7` como referencia de la fuente). El cobre
+  conduce más que el hierro y el hierro más que el ladrillo refractario. La
+  transferencia conserva la suma de temperaturas, nunca cruza el sentido
+  caliente→frío y se acota a `[ambiente, temperaturaMaximaMotorC]`.
+- **Radiación**: radio máximo 3 bloques (`radioRadiacion`) y atenuación 1/d²;
+  se bloquea con muros sólidos (`isSolidRender` en la línea entre centros) y
+  solo afecta a bloques ya activos (no recorre el mundo). `saltosConduccion`
+  limita la propagación a vecinos nuevos por paso (por defecto 2).
+- **Actualización por intervalos**: `intervaloCalorTicks` (por defecto 10
+  ticks); solo se procesan las entradas activas cargadas (`isLoaded`), nunca
+  se carga un chunk para propagar calor. Al colocar lava o un bloque junto a
+  ella, `CalorEventos` activa solo los vecinos afectados (6 direcciones).
+  Se puede desactivar con `radioRadiacion = 0`.
+- Configurables en `erosionflow-server.toml`: `intervaloCalorTicks` (1–200),
+  `radioRadiacion` (0–8), `saltosConduccion` (0–8), `coefConduccion`,
+  `coefRadiacion` y `tempMaximaMotorC` (límite global del motor).
+- El ticker mide su coste (`MotorCalor.msPromedio()`) para el comando de
+  rendimiento de H3-F10.

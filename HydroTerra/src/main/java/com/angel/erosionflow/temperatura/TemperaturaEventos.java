@@ -77,6 +77,9 @@ public class TemperaturaEventos {
         if (event.phase != TickEvent.Phase.END) return;
         if (!(event.level instanceof ServerLevel sl)) return;
         long ahora = sl.getGameTime();
+        if (ahora % TransferenciaTermica.activos().intervaloTicks() == 0L) {
+            MotorCalor.tick(sl);
+        }
         if (ahora % 20L == 0L) SincronizacionCalor.enviar(sl, ahora);
         Set<ItemEntity> set = SUELTOS.get(sl);
         if (set == null || set.isEmpty()) return;
