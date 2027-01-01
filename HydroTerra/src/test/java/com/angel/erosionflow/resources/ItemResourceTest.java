@@ -67,7 +67,11 @@ public class ItemResourceTest extends BootstrapTest {
             "mask",
             // H18-F1: minerales de cobre con grado.
             "native_copper_pobre", "native_copper_normal", "native_copper_rico",
-            "malachite_pobre", "malachite_normal", "malachite_rico");
+            "malachite_pobre", "malachite_normal", "malachite_rico",
+            // H18-F2: barra y herramientas de cobre; set de bronce solo creativo.
+            "copper_bar", "copper_pickaxe", "copper_axe", "copper_shovel", "copper_hoe",
+            "copper_hammer", "bronze_pickaxe", "bronze_axe", "bronze_shovel", "bronze_hoe",
+            "bronze_hammer");
 
     /** Ids de los ítems registrados en EFItems (nombre de campo en minúsculas). */
     private static List<String> itemIdsDeEFItems() {

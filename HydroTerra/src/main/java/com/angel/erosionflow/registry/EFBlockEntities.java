@@ -140,6 +140,7 @@ public class EFBlockEntities {
             BLOCK_ENTITIES.register("mold",
                     () -> BlockEntityType.Builder
                             .of(com.angel.erosionflow.multiblock.MoldBlockEntity::new,
-                                    EFBlocks.MOLD_INGOT.get(), EFBlocks.MOLD_PLATE.get(), EFBlocks.MOLD_BLOCK.get())
+                                    EFBlocks.MOLD_INGOT.get(), EFBlocks.MOLD_PLATE.get(), EFBlocks.MOLD_BLOCK.get(),
+                                    EFBlocks.MOLD_BAR.get())
                             .build(null));
 }

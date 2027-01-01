@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "erosionflow:clay_kiln",
+    "erosionflow:whetstone",
+    "erosionflow:mold_bar",
+    "erosionflow:mold_ingot",
+    "erosionflow:mold_plate",
+    "erosionflow:mold_block",
+    "erosionflow:crucible",
+    "erosionflow:refractory_crucible"
+  ]
+}

@@ -37,7 +37,10 @@ public class ForgeEventos {
         if (!(event.getEntity() instanceof ServerPlayer sp)) return;
         if (!(event.getLevel() instanceof ServerLevel sl)) return;
         ItemStack martillo = sp.getMainHandItem();
-        if (!(martillo.getItem() instanceof ItemTermico it) || it.tipo() != ItemTermico.Tipo.MARTILLO) {
+        boolean esMartillo = (martillo.getItem() instanceof ItemTermico it
+                && it.tipo() == ItemTermico.Tipo.MARTILLO)
+                || martillo.getItem() instanceof com.angel.erosionflow.items.HerramientasCobre.Martillo;
+        if (!esMartillo) {
             return;
         }
         BlockPos pos = event.getPos();

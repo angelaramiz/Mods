@@ -25,9 +25,9 @@ public class MoldRenderer implements BlockEntityRenderer<MoldBlockEntity> {
         if (level == null) return;
         BlockState state = be.getBlockState();
         pose.pushPose();
-        pose.translate(0.5, 0.72, 0.5);
+        pose.translate(0.5, 1.08, 0.5);
         // adaptar tamaño al molde: lingote/lámina pequeños, bloque grande
-        double escala = be.mB() > 0 ? 0.35 : 0.42;
+        double escala = be.mB() > 0 ? 0.38 : 0.46;
         // si el BE ya tiene pieza, su capacidad se lee del bloque
         double cap = (state.getBlock() instanceof com.angel.erosionflow.blocks.MoldBlock m)
                 ? m.capacidadMb() : 144.0;

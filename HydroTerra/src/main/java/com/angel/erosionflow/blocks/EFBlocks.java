@@ -171,6 +171,15 @@ public class EFBlocks {
                     .mapColor(MapColor.TERRACOTTA_ORANGE).strength(2.0F, 4.0F)
                     .sound(net.minecraft.world.level.block.SoundType.STONE)
                     .requiresCorrectToolForDrops()));
+    // H18-F2: molde abierto para barras y piedra de afilar.
+    public static final RegistryObject<Block> MOLD_BAR = registerSimple("mold_bar",
+            () -> new MoldBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY).strength(1.8F, 3.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.STONE).noOcclusion(), MoldBlock.Tipo.BARRA));
+    public static final RegistryObject<Block> WHETSTONE = registerSimple("whetstone",
+            () -> new WhetstoneBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE).strength(1.6F, 3.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.STONE)));
 
     // H6-F3: chimeneas apilables (4 variantes por era) y filtros (2 eras).
     public static final RegistryObject<Block> CHIMNEY_BRICK = registerSimple("chimney_brick",

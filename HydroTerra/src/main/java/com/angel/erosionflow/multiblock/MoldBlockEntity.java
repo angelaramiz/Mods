@@ -77,12 +77,12 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity {
         }
         if (crisol == null) return "Coloca un crisol o un horno de arcilla adyacente con metal fundido";
         double cap = capacidad();
-        if (mB >= cap - 1e-6) return "El molde ya está lleno";
+        if (com.angel.erosionflow.cobre.ColadaLogica.lleno(mB, cap)) return "El molde ya está lleno";
         String matCrisol = crisol.materialFundido();
         if (!material.isEmpty() && !material.equals(matCrisol)) {
             return "El molde ya contiene otro metal";
         }
-        double falta = cap - mB;
+        double falta = com.angel.erosionflow.cobre.ColadaLogica.falta(mB, cap);
         FluidStack extraido = crisol.extraerFundido(matCrisol, falta, ahora);
         if (extraido.isEmpty()) return "No hay metal fundido suficiente en el crisol";
         if (material.isEmpty()) material = matCrisol;
@@ -129,12 +129,10 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity {
         tempC = ModeloTemperatura.enfriar(tempC, ModeloTemperatura.AMBIENTE_C, 1, tauMolde() / vel);
         termica.fijar(tempC, ahora);
         double cap = capacidad();
-        if (mB >= cap - 1e-6 && CrisolLogica.solidifica(tempC, mat.fusionC())) {
-            String itemId = switch (state.getBlock() instanceof MoldBlock m ? m.tipo() : MoldBlock.Tipo.LINGOTE) {
-                case LINGOTE -> FormasMetal.idLingote(material);
-                case LAMINA -> FormasMetal.idLamina(material);
-                case BLOQUE -> FormasMetal.idBloque(material);
-            };
+        if (com.angel.erosionflow.cobre.ColadaLogica.lleno(mB, cap)
+                && com.angel.erosionflow.cobre.ColadaLogica.solidifica(tempC, mat.fusionC())) {
+            String itemId = com.angel.erosionflow.cobre.ColadaLogica.itemResultante(
+                    state.getBlock() instanceof MoldBlock m ? m.tipo() : MoldBlock.Tipo.LINGOTE, material);
             Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(itemId));
             if (item != null) {
                 pieza = new ItemStack(item, 1);

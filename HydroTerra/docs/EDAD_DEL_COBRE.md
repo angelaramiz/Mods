@@ -109,8 +109,69 @@ referencia a LinePipes.
 
 ## H18-F2 — Colada y herramientas de cobre
 
-(Se detalla en su fase: moldes abiertos, herramientas de cobre más blandas
-que las de bronce, afilado con piedra de afilar.)
+### Moldes abiertos y solidificación
+
+- Se reutilizan los moldes de H3 (`mold_ingot`, `mold_plate`, `mold_block`) y
+  se añade `erosionflow:mold_bar` (arcilla cocida, 144 mB → 1 barra de cobre).
+- El jugador vierte manualmente desde el horno de arcilla o el crisol
+  adyacente (`FuenteFundido`); `ColadaLogica` conserva exactamente los mB
+  (capacidades 144 / 144 / 1,296 mB). La pieza se solidifica cuando la
+  temperatura del molde baja del punto de fusión mínimo de la tabla H1
+  (cobre 1,085 °C). Al llenarse, el molde produce la pieza y se recoge con
+  clic derecho; puede dejarse enfriar antes de recogerla, por lo que no hace
+  falta hierro ni tenazas.
+- El molde de barra da `erosionflow:copper_bar` para cobre (y cae al lingote
+  para otros metales).
+- El martillo de cobre (`copper_hammer`) sustituye al de acero en
+  `ForgeEventos` para forjar cobre en caliente en la ventana **564–879 °C**
+  (0.52–0.81 de 1,085 °C en `VentanaForja`). El martillo y las tenazas de H3
+  siguen exigiendo hierro; la vía sin hierro es dejar enfriar las piezas en el
+  molde antes de recogerlas.
+
+### Herramientas de cobre y bronce
+
+- Herramientas de cobre: `copper_pickaxe`, `copper_axe`, `copper_shovel`,
+  `copper_hoe`, `copper_hammer`. Se fabrican **manualmente** en mesa de
+  crafteo desde lingotes de cobre (`minecraft:copper_ingot`) y palos.
+- El bronce mínimo (`bronze_pickaxe`, `bronze_axe`, `bronze_shovel`,
+  `bronze_hoe`, `bronze_hammer`) se registra **solo en creativo**, sin
+  receta; su producción pertenece a H8.
+- `AtributosHerramientas` es la fuente única de durabilidad, velocidad, daño
+  y nivel. El cobre es más blando que el bronce en todos los tipos:
+
+| Herramienta | Durabilidad cobre / bronce | Velocidad cobre / bronce | Daño cobre / bronce |
+|---|---:|---:|---:|
+| Pico | 110 / 180 | 3.0 / 5.5 | 1.0 / 2.0 |
+| Hacha | 110 / 180 | 3.6 / 6.0 | 4.0 / 5.5 |
+| Pala | 110 / 180 | 3.5 / 5.5 | 1.5 / 2.5 |
+| Azada | 110 / 180 | 2.8 / 4.2 | 1.0 / 2.0 |
+| Martillo | 90 / 150 | 2.0 / 3.0 | 2.0 / 3.0 |
+
+- El pico de cobre es lento (3.0, por debajo del pico de bronce 5.5) y rompe
+  un bloque normal por acción; sirve para pozos y zanjas poco profundos.
+
+### Filo: desafilado por uso y afilado
+
+- Las herramientas de cobre y bronce llevan `efFilo` en NBT (0–100; ausente =
+  100). Cada bloque roto con la herramienta en la mano principal resta **4**
+  puntos (`HerramientasCobreEventos` sobre `BlockEvent.BreakEvent`). El paso
+  del tiempo no cambia el filo.
+- Multiplicador de velocidad de minado según el filo: ≥75 → 1.0; ≥40 → 0.8;
+  >0 → 0.6; 0 → 0.5. Las herramientas de cobre usan su velocidad de
+  `AtributosHerramientas` por ese multiplicador.
+- **Afilado**: clic derecho con la herramienta sobre `erosionflow:whetstone`
+  (piedra de afilar: 2 `minecraft:cobblestone` + 1 `minecraft:flint`).
+  Devuelve +40 de filo (tope 100), no afila si ya está al máximo, cuesta 1 de
+  durabilidad y **no repara** la durabilidad restante. El filo se puede
+  volver a perder con el uso, así que afilar no elimina el desgaste.
+
+### Solo fabricación manual
+
+- Todas las recetas de H18 son `minecraft:crafting_shaped` / `shapeless` en
+  mesa de crafteo; ninguna `erosionflow:scaffold` ni de horno automático.
+- La pila, el horno de arcilla, los moldes y la piedra de afilar no exponen
+  `IItemHandler`/capabilities de inventario: las tolvas no pueden cargar ni
+  vaciar nada. Hay una prueba que lo comprueba.
 
 ## H18-F4 — Minería de cobre
 

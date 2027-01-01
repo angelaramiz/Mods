@@ -150,6 +150,20 @@ public class EFCreativeTabs {
                         output.accept(com.angel.erosionflow.registry.EFItems.MALACHITE_POBRE.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.MALACHITE_NORMAL.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.MALACHITE_RICO.get());
+                        // H18-F2: molde de barra, piedra de afilar, barra, herramientas de cobre y bronce (creativo).
+                        output.accept(EFBlocks.MOLD_BAR.get());
+                        output.accept(EFBlocks.WHETSTONE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.COPPER_BAR.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.COPPER_PICKAXE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.COPPER_AXE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.COPPER_SHOVEL.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.COPPER_HOE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.COPPER_HAMMER.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.BRONZE_PICKAXE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.BRONZE_AXE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.BRONZE_SHOVEL.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.BRONZE_HOE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.BRONZE_HAMMER.get());
                     })
                     .build());
 }

@@ -77,6 +77,39 @@ public class EFItems {
     // H6-F3: residuo de azufre de los filtros (azufre capturado del SO2).
     public static final RegistryObject<Item> SULFUR_RESIDUE = dust("sulfur_residue");
 
+    // H18-F2: barra de cobre, herramientas de cobre y set mínimo de bronce (solo creativo).
+    public static final RegistryObject<Item> COPPER_BAR = dust("copper_bar");
+    public static final RegistryObject<Item> COPPER_PICKAXE = ITEMS.register("copper_pickaxe",
+            () -> new com.angel.erosionflow.items.HerramientasCobre.Pico(
+                    com.angel.erosionflow.cobre.AtributosHerramientas.Metal.COBRE, new Item.Properties()));
+    public static final RegistryObject<Item> COPPER_AXE = ITEMS.register("copper_axe",
+            () -> new com.angel.erosionflow.items.HerramientasCobre.Hacha(
+                    com.angel.erosionflow.cobre.AtributosHerramientas.Metal.COBRE, new Item.Properties()));
+    public static final RegistryObject<Item> COPPER_SHOVEL = ITEMS.register("copper_shovel",
+            () -> new com.angel.erosionflow.items.HerramientasCobre.Pala(
+                    com.angel.erosionflow.cobre.AtributosHerramientas.Metal.COBRE, new Item.Properties()));
+    public static final RegistryObject<Item> COPPER_HOE = ITEMS.register("copper_hoe",
+            () -> new com.angel.erosionflow.items.HerramientasCobre.Azada(
+                    com.angel.erosionflow.cobre.AtributosHerramientas.Metal.COBRE, new Item.Properties()));
+    public static final RegistryObject<Item> COPPER_HAMMER = ITEMS.register("copper_hammer",
+            () -> new com.angel.erosionflow.items.HerramientasCobre.Martillo(
+                    com.angel.erosionflow.cobre.AtributosHerramientas.Metal.COBRE, new Item.Properties()));
+    public static final RegistryObject<Item> BRONZE_PICKAXE = ITEMS.register("bronze_pickaxe",
+            () -> new com.angel.erosionflow.items.HerramientasCobre.Pico(
+                    com.angel.erosionflow.cobre.AtributosHerramientas.Metal.BRONCE, new Item.Properties()));
+    public static final RegistryObject<Item> BRONZE_AXE = ITEMS.register("bronze_axe",
+            () -> new com.angel.erosionflow.items.HerramientasCobre.Hacha(
+                    com.angel.erosionflow.cobre.AtributosHerramientas.Metal.BRONCE, new Item.Properties()));
+    public static final RegistryObject<Item> BRONZE_SHOVEL = ITEMS.register("bronze_shovel",
+            () -> new com.angel.erosionflow.items.HerramientasCobre.Pala(
+                    com.angel.erosionflow.cobre.AtributosHerramientas.Metal.BRONCE, new Item.Properties()));
+    public static final RegistryObject<Item> BRONZE_HOE = ITEMS.register("bronze_hoe",
+            () -> new com.angel.erosionflow.items.HerramientasCobre.Azada(
+                    com.angel.erosionflow.cobre.AtributosHerramientas.Metal.BRONCE, new Item.Properties()));
+    public static final RegistryObject<Item> BRONZE_HAMMER = ITEMS.register("bronze_hammer",
+            () -> new com.angel.erosionflow.items.HerramientasCobre.Martillo(
+                    com.angel.erosionflow.cobre.AtributosHerramientas.Metal.BRONCE, new Item.Properties()));
+
     // H18-F1: minerales de cobre con grado (cobre nativo y malaquita).
     public static final RegistryObject<Item> NATIVE_COPPER_POBRE = dust("native_copper_pobre");
     public static final RegistryObject<Item> NATIVE_COPPER_NORMAL = dust("native_copper_normal");

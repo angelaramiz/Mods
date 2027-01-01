@@ -20,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** Molde para lingote, lámina o bloque (H3-F7). */
 public class MoldBlock extends BaseEntityBlock {
-    public enum Tipo { LINGOTE(144.0), LAMINA(144.0), BLOQUE(1296.0);
+    public enum Tipo { LINGOTE(144.0), LAMINA(144.0), BLOQUE(1296.0), BARRA(144.0);
         private final double cap;
         Tipo(double cap) { this.cap = cap; }
         public double capacidadMb() { return cap; }
