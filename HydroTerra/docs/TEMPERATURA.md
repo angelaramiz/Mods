@@ -435,3 +435,34 @@ Comprobaciones concretas por profundidad:
 - Recetas: delantal (7 cueros), equipo aislado (lana + cuero), traje térmico
   (8 láminas de acero + equipo aislado). Documentadas en
   `docs/chains/temperatura.md`.
+
+
+## Rendimiento (H3-F10)
+
+- **Datos solo de activos**: `MapaCalor` mantiene solo bloques por encima del
+  ambiente en el registro activo; al enfriarse, romperse o descargarse su
+  chunk salen del registro activo (los de chunk descargado pasan a una lista
+  inactiva persistida y solo se restauran al cargar el chunk si siguen
+  calientes; si ya enfriaron se descartan). `BlockEntity` térmicos (crisol,
+  moldes) devuelven al principio si no tienen contenido/combustible/calor, y
+  solo los bloqueados `TermicaBlockEntity` guardan datos.
+- **Ítems en cofres**: solo se guarda NBT en el `ItemStack` (muestra y tick);
+  no hay tick por ítem. El enfriamiento se calcula de forma analítica al
+  consultar el ítem; los ítems calientes en barriles/cofres no se recorren.
+- **Sin simulación física completa**: conducción/radiación son aproximaciones
+  acotadas por intervalo (H3-F4) y el resto son fórmulas exponenciales.
+  Sin voxels ni mini-bloques.
+- **Comandos de operador**:
+  - `/erosionflow rendimiento`: TPS, MSPT promedio/máximo reciente, bloques
+    activos, inactivos en chunks descargados, metal fundido activo y coste
+    del motor térmico (ms/paso).
+  - `/erosionflow rendimiento cargar [bloques] [pilas]` (por defecto 500 y
+    1000): coloca bloques de metal calientes y pilas calientes en barriles
+    dentro de chunks cargados para la prueba de carga.
+  - `/erosionflow rendimiento limpiar`: retira la carga de prueba.
+  - `/erosionflow rendimiento medir <segundos>`: mide durante N segundos y
+    publica TPS promedio/mínimo, MSPT promedio/máximo, bloques activos y
+    coste del motor en chat y en el log del servidor.
+- **Medición en vivo** (cliente/servidor integrado Forge 1.20.1, mundo plano,
+  carga sostenida un minuto): véase el informe de entrega y las capturas
+  `H3-F10-*.png`; cifras reales registradas por `medir`.

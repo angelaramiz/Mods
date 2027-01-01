@@ -34,6 +34,25 @@ public final class ComandosTermicos {
         root.then(Commands.literal("aislamiento")
                 .requires(src -> src.hasPermission(0))
                 .executes(ctx -> mostrarAislamiento(ctx.getSource())));
+        root.then(Commands.literal("rendimiento")
+                .requires(src -> src.hasPermission(0))
+                .executes(ctx -> mostrarRendimiento(ctx.getSource()))
+                .then(Commands.literal("cargar")
+                        .requires(src -> src.hasPermission(2))
+                        .executes(ctx -> cargarRendimiento(ctx.getSource(), 500, 1000))
+                        .then(Commands.argument("bloques", IntegerArgumentType.integer(0, 5000))
+                                .then(Commands.argument("pilas", IntegerArgumentType.integer(0, 5000))
+                                        .executes(ctx -> cargarRendimiento(ctx.getSource(),
+                                                IntegerArgumentType.getInteger(ctx, "bloques"),
+                                                IntegerArgumentType.getInteger(ctx, "pilas"))))))
+                .then(Commands.literal("limpiar")
+                        .requires(src -> src.hasPermission(2))
+                        .executes(ctx -> limpiarRendimiento(ctx.getSource())))
+                .then(Commands.literal("medir")
+                        .requires(src -> src.hasPermission(2))
+                        .then(Commands.argument("segundos", IntegerArgumentType.integer(5, 600))
+                                .executes(ctx -> medirRendimiento(ctx.getSource(),
+                                        IntegerArgumentType.getInteger(ctx, "segundos"))))));
         root.then(Commands.literal("lava")
                 .requires(src -> src.hasPermission(0))
                 .executes(ctx -> mostrarLavaActual(ctx.getSource()))
@@ -283,6 +302,54 @@ public final class ComandosTermicos {
         envia(ctx.getSource(), "Temperatura fijada a " + ModeloTemperatura.formatearCelsius(
                 Math.max(ModeloTemperatura.AMBIENTE_C, grados)) + " °C (" + hecho + " objetivo/s)");
         return hecho > 0 ? 1 : 0;
+    }
+
+    private static int mostrarRendimiento(CommandSourceStack src) {
+        ServerLevel sl = src.getLevel();
+        long activos = MapaCalor.get(sl).tamano();
+        long inactivos = MapaCalor.get(sl).tamanoInactivas();
+        double mspt = MetricasServidor.msptPromedio();
+        long max = MetricasServidor.msptMaxReciente();
+        double tps = MetricasServidor.tpsActual();
+        envia(src, "Rendimiento ErosionFlow:");
+        envia(src, String.format(java.util.Locale.ROOT,
+                "  TPS: %.2f · MSPT: %.2f ms (máx reciente %d ms)", tps, mspt, max));
+        envia(src, "  Bloques activos (mapa disperso): " + activos
+                + " · inactivos en chunks descargados: " + inactivos);
+        envia(src, "  Metal fundido activo: " + FundidosActivos.activos(sl)
+                + " · Motor térmico: " + String.format(java.util.Locale.ROOT, "%.3f ms/paso prom (último %d ms, %d pasos)",
+                        MotorCalor.msPromedio(), MotorCalor.msUltimoPaso(), MotorCalor.pasosEjecutados()));
+        envia(src, "  Ítems calientes en cofres: no se tickean (0 por tick; se calculan al consultarlos)");
+        if (MetricasServidor.midiendo()) envia(src, "  Medición en curso...");
+        return 1;
+    }
+
+    private static int cargarRendimiento(CommandSourceStack src, int bloques, int pilas) {
+        ServerLevel sl = src.getLevel();
+        BlockPos centro;
+        try {
+            centro = src.getPlayerOrException().blockPosition();
+        } catch (CommandSyntaxException e) {
+            centro = BlockPos.ZERO;
+        }
+        int puestas = BancoCarga.cargar(sl, centro, bloques, pilas);
+        envia(src, "Carga de prueba creada: " + bloques + " bloques calientes + " + pilas
+                + " pilas calientes en barriles (" + puestas + " elementos); bloque activo=" 
+                + MapaCalor.get(sl).tamano());
+        return 1;
+    }
+
+    private static int limpiarRendimiento(CommandSourceStack src) {
+        ServerLevel sl = src.getLevel();
+        BancoCarga.limpiar(sl);
+        envia(src, "Carga de prueba eliminada; bloques activos=" + MapaCalor.get(sl).tamano());
+        return 1;
+    }
+
+    private static int medirRendimiento(CommandSourceStack src, int segundos) {
+        MetricasServidor.iniciarMedicion(src.getServer(), segundos);
+        envia(src, "Midiendo rendimiento durante " + segundos + " s (resultado en chat y log)...");
+        return 1;
     }
 
     private static void envia(CommandSourceStack src, String texto) {

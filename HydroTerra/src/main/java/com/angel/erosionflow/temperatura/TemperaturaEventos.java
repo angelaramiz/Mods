@@ -76,6 +76,22 @@ public class TemperaturaEventos {
     }
 
     @SubscribeEvent
+    public static void onChunkUnload(net.minecraftforge.event.level.ChunkEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel sl
+                && event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk lc) {
+            MapaCalor.get(sl).descargarChunk(lc.getPos());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onChunkLoad(net.minecraftforge.event.level.ChunkEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel sl
+                && event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk lc) {
+            MapaCalor.get(sl).cargarChunk(lc.getPos(), sl.getGameTime(), EFConfig.velocidadTermica());
+        }
+    }
+
+    @SubscribeEvent
     public static void onTickInicio(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.START) return;
         if (!(event.level instanceof ServerLevel sl)) return;
