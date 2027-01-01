@@ -150,6 +150,31 @@ public class EFBlockEntities {
                             .of(com.angel.erosionflow.multiblock.CanalColadaBlockEntity::new,
                                     EFBlocks.CASTING_CHANNEL.get())
                             .build(null));
+    // H12-F2: convertidor Bessemer (controlador, boca, válvula) y soplador a vapor.
+    public static final RegistryObject<BlockEntityType<com.angel.erosionflow.multiblock.BessemerControllerBlockEntity>> BESSEMER_CONTROLLER =
+            BLOCK_ENTITIES.register("bessemer_controller",
+                    () -> BlockEntityType.Builder
+                            .of(com.angel.erosionflow.multiblock.BessemerControllerBlockEntity::new,
+                                    EFBlocks.BESSEMER_CONTROLLER.get())
+                            .build(null));
+    public static final RegistryObject<BlockEntityType<com.angel.erosionflow.multiblock.BessemerMouthBlockEntity>> BESSEMER_MOUTH =
+            BLOCK_ENTITIES.register("bessemer_mouth",
+                    () -> BlockEntityType.Builder
+                            .of(com.angel.erosionflow.multiblock.BessemerMouthBlockEntity::new,
+                                    EFBlocks.BESSEMER_MOUTH.get())
+                            .build(null));
+    public static final RegistryObject<BlockEntityType<com.angel.erosionflow.multiblock.BessemerValveBlockEntity>> BESSEMER_VALVE =
+            BLOCK_ENTITIES.register("bessemer_valve",
+                    () -> BlockEntityType.Builder
+                            .of(com.angel.erosionflow.multiblock.BessemerValveBlockEntity::new,
+                                    EFBlocks.BESSEMER_VALVE.get())
+                            .build(null));
+    public static final RegistryObject<BlockEntityType<com.angel.erosionflow.multiblock.SteamBlowerBlockEntity>> STEAM_BLOWER =
+            BLOCK_ENTITIES.register("steam_blower",
+                    () -> BlockEntityType.Builder
+                            .of(com.angel.erosionflow.multiblock.SteamBlowerBlockEntity::new,
+                                    EFBlocks.STEAM_BLOWER.get())
+                            .build(null));
     public static final RegistryObject<BlockEntityType<com.angel.erosionflow.multiblock.MoldBlockEntity>> MOLD =
             BLOCK_ENTITIES.register("mold",
                     () -> BlockEntityType.Builder

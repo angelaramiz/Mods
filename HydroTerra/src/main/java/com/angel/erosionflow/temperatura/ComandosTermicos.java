@@ -366,6 +366,8 @@ public final class ComandosTermicos {
                 h18[0], h18[1], h18[2], h18[3], h18[4]));
         enviaComponente(src, Component.translatable("comando.erosionflow.rendimiento_canales",
                 com.angel.erosionflow.canales.CanalColadaRed.totalActivos()));
+        enviaComponente(src, Component.translatable("comando.erosionflow.rendimiento_bessemer",
+                com.angel.erosionflow.bessemer.ControladorBessemer.totalActivos()));
         if (MetricasServidor.midiendo()) envia(src, "  Medición en curso...");
         return 1;
     }

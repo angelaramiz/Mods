@@ -15,6 +15,14 @@
     "erosionflow:fractured_rock",
     "erosionflow:copper_frame",
     "erosionflow:frame_controller",
-    "erosionflow:casting_channel"
+    "erosionflow:casting_channel",
+    "erosionflow:riveted_steel_plate",
+    "erosionflow:bessemer_controller",
+    "erosionflow:bessemer_air_box",
+    "erosionflow:bessemer_tuyere",
+    "erosionflow:bessemer_mouth",
+    "erosionflow:bessemer_valve",
+    "erosionflow:bessemer_slag_outlet",
+    "erosionflow:steam_blower"
   ]
 }

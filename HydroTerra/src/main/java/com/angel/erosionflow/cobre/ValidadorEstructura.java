@@ -1,6 +1,9 @@
 package com.angel.erosionflow.cobre;
 
+import java.util.List;
 import java.util.function.ToDoubleFunction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 
 /**
  * Validación pura de una estructura de marcos (H18-F5). Comprueba altura,
@@ -12,7 +15,7 @@ public final class ValidadorEstructura {
     private ValidadorEstructura() {}
 
     public enum Motivo {
-        OK, SIN_MARCOS, ALTURA, CARGA, TEMPERATURA;
+        OK, SIN_MARCOS, ALTURA, CARGA, TEMPERATURA, SILICE, PATRON;
 
         public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
         public String translationKey() { return "motivo.erosionflow." + id(); }
@@ -78,5 +81,74 @@ public final class ValidadorEstructura {
                     true, marcoMasCaliente.x(), marcoMasCaliente.y(), marcoMasCaliente.z());
         }
         return new Resultado(true, Motivo.OK, tier, limites, altura, carga, tempMax, false, 0, 0, 0);
+    }
+
+    /**
+     * Resultado de validar el multibloque Bessemer (H12-F2). Extiende la API
+     * de H18: si falta sílice o hay un bloque incorrecto en el revestimiento
+     * se indica la causa exacta, el bloque hallado y sus coordenadas.
+     */
+    public record ResultadoBessemer(boolean valida, Motivo motivo, boolean faltaSilice,
+                                    int falloX, int falloY, int falloZ,
+                                    String falloBloqueKey, String esperadoKey,
+                                    int siliceOk, int siliceTotal) {
+        public boolean tieneFallo() {
+            return falloX != 0 || falloY != 0 || falloZ != 0;
+        }
+    }
+
+    /** Valida el patrón Bessemer contra el mundo (o un lector de prueba). */
+    public static ResultadoBessemer validarBessemer(List<com.angel.erosionflow.bessemer.BessemerEstructura.Celda> celdas,
+                                                     BlockPos controlador, Direction facing,
+                                                     java.util.function.Function<BlockPos, String> lector) {
+        if (celdas == null || celdas.isEmpty() || controlador == null) {
+            return new ResultadoBessemer(false, Motivo.PATRON, false,
+                    controlador == null ? 0 : controlador.getX(),
+                    controlador == null ? 0 : controlador.getY(),
+                    controlador == null ? 0 : controlador.getZ(),
+                    "minecraft:air", "", 0, 0);
+        }
+        int siliceOk = 0, siliceTotal = 0;
+        boolean falloSilice = false;
+        BlockPos posSilice = null;
+        String halladoSilice = null;
+        BlockPos posOtro = null;
+        String halladoOtro = null;
+        String esperadoOtro = null;
+        for (com.angel.erosionflow.bessemer.BessemerEstructura.Celda c : celdas) {
+            boolean esSilice = c.silice() || com.angel.erosionflow.bessemer.BessemerEstructura.SILICE.equals(c.bloque());
+            if (esSilice) siliceTotal++;
+            BlockPos p = com.angel.erosionflow.bessemer.BessemerEstructura.posMundo(
+                    controlador, facing, c.x(), c.y(), c.z());
+            String hallado = lector == null ? null : lector.apply(p);
+            if (hallado == null || hallado.isEmpty()) hallado = "minecraft:air";
+            if (c.bloque().equals(hallado)) {
+                if (esSilice) siliceOk++;
+                continue;
+            }
+            if (esSilice) {
+                if (!falloSilice) {
+                    falloSilice = true;
+                    posSilice = p;
+                    halladoSilice = hallado;
+                }
+            } else if (posOtro == null) {
+                posOtro = p;
+                halladoOtro = hallado;
+                esperadoOtro = c.bloque();
+            }
+        }
+        if (falloSilice) {
+            return new ResultadoBessemer(false, Motivo.SILICE, true,
+                    posSilice.getX(), posSilice.getY(), posSilice.getZ(),
+                    halladoSilice, com.angel.erosionflow.bessemer.BessemerEstructura.SILICE,
+                    siliceOk, siliceTotal);
+        }
+        if (posOtro != null) {
+            return new ResultadoBessemer(false, Motivo.PATRON, false,
+                    posOtro.getX(), posOtro.getY(), posOtro.getZ(),
+                    halladoOtro, esperadoOtro, siliceOk, siliceTotal);
+        }
+        return new ResultadoBessemer(true, Motivo.OK, false, 0, 0, 0, "", "", siliceOk, siliceTotal);
     }
 }

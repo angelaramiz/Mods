@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "abierta=false,facing=north,senal=false": {
+      "model": "erosionflow:block/bessemer_valve",
+      "y": 0
+    },
+    "abierta=false,facing=north,senal=true": {
+      "model": "erosionflow:block/bessemer_valve_abierta",
+      "y": 0
+    },
+    "abierta=true,facing=north,senal=false": {
+      "model": "erosionflow:block/bessemer_valve_abierta",
+      "y": 0
+    },
+    "abierta=true,facing=north,senal=true": {
+      "model": "erosionflow:block/bessemer_valve_abierta",
+      "y": 0
+    },
+    "abierta=false,facing=east,senal=false": {
+      "model": "erosionflow:block/bessemer_valve",
+      "y": 90
+    },
+    "abierta=false,facing=east,senal=true": {
+      "model": "erosionflow:block/bessemer_valve_abierta",
+      "y": 90
+    },
+    "abierta=true,facing=east,senal=false": {
+      "model": "erosionflow:block/bessemer_valve_abierta",
+      "y": 90
+    },
+    "abierta=true,facing=east,senal=true": {
+      "model": "erosionflow:block/bessemer_valve_abierta",
+      "y": 90
+    },
+    "abierta=false,facing=south,senal=false": {
+      "model": "erosionflow:block/bessemer_valve",
+      "y": 180
+    },
+    "abierta=false,facing=south,senal=true": {
+      "model": "erosionflow:block/bessemer_valve_abierta",
+      "y": 180
+    },
+    "abierta=true,facing=south,senal=false": {
+      "model": "erosionflow:block/bessemer_valve_abierta",
+      "y": 180
+    },
+    "abierta=true,facing=south,senal=true": {
+      "model": "erosionflow:block/bessemer_valve_abierta",
+      "y": 180
+    },
+    "abierta=false,facing=west,senal=false": {
+      "model": "erosionflow:block/bessemer_valve",
+      "y": 270
+    },
+    "abierta=false,facing=west,senal=true": {
+      "model": "erosionflow:block/bessemer_valve_abierta",
+      "y": 270
+    },
+    "abierta=true,facing=west,senal=false": {
+      "model": "erosionflow:block/bessemer_valve_abierta",
+      "y": 270
+    },
+    "abierta=true,facing=west,senal=true": {
+      "model": "erosionflow:block/bessemer_valve_abierta",
+      "y": 270
+    }
+  }
+}

@@ -123,6 +123,18 @@ public class EFFluids {
     public static final RegistryObject<FlowingFluid> STEAM_FLOWING =
             FLUIDS.register("steam_flowing", () -> new ForgeFlowingFluid.Flowing(steamProps()));
 
+    // H12-F2: arrabio líquido (sustituto mínimo de H9/H12; sin bloque en el mundo).
+    public static final RegistryObject<FluidType> PIG_IRON_TYPE =
+            TYPES.register("molten_pig_iron",
+                    () -> new com.angel.erosionflow.fluid.MetalFundidoType("pig_iron", 0xFFA06A48));
+    private static ForgeFlowingFluid.Properties pigIronProps() {
+        return new ForgeFlowingFluid.Properties(PIG_IRON_TYPE, PIG_IRON, PIG_IRON_FLOWING);
+    }
+    public static final RegistryObject<FlowingFluid> PIG_IRON =
+            FLUIDS.register("molten_pig_iron", () -> new ForgeFlowingFluid.Source(pigIronProps()));
+    public static final RegistryObject<FlowingFluid> PIG_IRON_FLOWING =
+            FLUIDS.register("molten_pig_iron_flowing", () -> new ForgeFlowingFluid.Flowing(pigIronProps()));
+
     public static final RegistryObject<FluidType> ACID_MUD_TYPE =
             TYPES.register("acid_mud", com.angel.erosionflow.fluid.MudType::new);
 

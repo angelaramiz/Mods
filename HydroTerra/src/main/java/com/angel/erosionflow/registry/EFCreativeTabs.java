@@ -180,6 +180,25 @@ public class EFCreativeTabs {
                         ItemStack cucharonAcero = new ItemStack(com.angel.erosionflow.registry.EFItems.CASTING_LADLE.get());
                         com.angel.erosionflow.items.CucharonColada.setContenido(cucharonAcero, "steel", 1000, 1500, "");
                         output.accept(cucharonAcero);
+                        // H12-F2: convertidor Bessemer, revestimiento, boca, válvula, soplador y arrabio de muestra.
+                        output.accept(EFBlocks.RIVETED_STEEL_PLATE.get());
+                        output.accept(EFBlocks.BESSEMER_CONTROLLER.get());
+                        output.accept(EFBlocks.BESSEMER_AIR_BOX.get());
+                        output.accept(EFBlocks.BESSEMER_TUYERE.get());
+                        output.accept(EFBlocks.BESSEMER_MOUTH.get());
+                        output.accept(EFBlocks.BESSEMER_VALVE.get());
+                        output.accept(EFBlocks.BESSEMER_SLAG_OUTLET.get());
+                        output.accept(EFBlocks.STEAM_BLOWER.get());
+                        ItemStack cucharonArrabio = new ItemStack(com.angel.erosionflow.registry.EFItems.CASTING_LADLE.get());
+                        com.angel.erosionflow.items.CucharonColada.setContenido(cucharonArrabio,
+                                com.angel.erosionflow.bessemer.Arrabio.ID, 1000,
+                                com.angel.erosionflow.bessemer.Arrabio.TEMP_ENTREGA_C, "");
+                        output.accept(cucharonArrabio);
+                        ItemStack cucharonAceroListo = new ItemStack(com.angel.erosionflow.registry.EFItems.CASTING_LADLE.get());
+                        com.angel.erosionflow.items.CucharonColada.setContenido(cucharonAceroListo,
+                                "steel", 1000, 1500,
+                                com.angel.erosionflow.cobre.EstadoAcero.EN_SU_PUNTO);
+                        output.accept(cucharonAceroListo);
                         // H18-F5: marco de cobre, remaches y controlador de marcos.
                         output.accept(com.angel.erosionflow.registry.EFItems.COPPER_RIVET.get());
                         output.accept(EFBlocks.COPPER_FRAME.get());

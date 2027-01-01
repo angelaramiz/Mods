@@ -1,0 +1,388 @@
+{
+  "variants": {
+    "facing=north,grietas=0,llama=0,valido=false": {
+      "model": "erosionflow:block/bessemer_controller",
+      "y": 0
+    },
+    "facing=north,grietas=1,llama=0,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 0
+    },
+    "facing=north,grietas=2,llama=0,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 0
+    },
+    "facing=north,grietas=0,llama=1,valido=false": {
+      "model": "erosionflow:block/bessemer_controller",
+      "y": 0
+    },
+    "facing=north,grietas=1,llama=1,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 0
+    },
+    "facing=north,grietas=2,llama=1,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 0
+    },
+    "facing=north,grietas=0,llama=2,valido=false": {
+      "model": "erosionflow:block/bessemer_controller",
+      "y": 0
+    },
+    "facing=north,grietas=1,llama=2,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 0
+    },
+    "facing=north,grietas=2,llama=2,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 0
+    },
+    "facing=north,grietas=0,llama=3,valido=false": {
+      "model": "erosionflow:block/bessemer_controller",
+      "y": 0
+    },
+    "facing=north,grietas=1,llama=3,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 0
+    },
+    "facing=north,grietas=2,llama=3,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 0
+    },
+    "facing=north,grietas=0,llama=0,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_valido",
+      "y": 0
+    },
+    "facing=north,grietas=1,llama=0,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 0
+    },
+    "facing=north,grietas=2,llama=0,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 0
+    },
+    "facing=north,grietas=0,llama=1,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_valido",
+      "y": 0
+    },
+    "facing=north,grietas=1,llama=1,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 0
+    },
+    "facing=north,grietas=2,llama=1,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 0
+    },
+    "facing=north,grietas=0,llama=2,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_valido",
+      "y": 0
+    },
+    "facing=north,grietas=1,llama=2,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 0
+    },
+    "facing=north,grietas=2,llama=2,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 0
+    },
+    "facing=north,grietas=0,llama=3,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_valido",
+      "y": 0
+    },
+    "facing=north,grietas=1,llama=3,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 0
+    },
+    "facing=north,grietas=2,llama=3,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 0
+    },
+    "facing=east,grietas=0,llama=0,valido=false": {
+      "model": "erosionflow:block/bessemer_controller",
+      "y": 90
+    },
+    "facing=east,grietas=1,llama=0,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 90
+    },
+    "facing=east,grietas=2,llama=0,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 90
+    },
+    "facing=east,grietas=0,llama=1,valido=false": {
+      "model": "erosionflow:block/bessemer_controller",
+      "y": 90
+    },
+    "facing=east,grietas=1,llama=1,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 90
+    },
+    "facing=east,grietas=2,llama=1,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 90
+    },
+    "facing=east,grietas=0,llama=2,valido=false": {
+      "model": "erosionflow:block/bessemer_controller",
+      "y": 90
+    },
+    "facing=east,grietas=1,llama=2,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 90
+    },
+    "facing=east,grietas=2,llama=2,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 90
+    },
+    "facing=east,grietas=0,llama=3,valido=false": {
+      "model": "erosionflow:block/bessemer_controller",
+      "y": 90
+    },
+    "facing=east,grietas=1,llama=3,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 90
+    },
+    "facing=east,grietas=2,llama=3,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 90
+    },
+    "facing=east,grietas=0,llama=0,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_valido",
+      "y": 90
+    },
+    "facing=east,grietas=1,llama=0,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 90
+    },
+    "facing=east,grietas=2,llama=0,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 90
+    },
+    "facing=east,grietas=0,llama=1,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_valido",
+      "y": 90
+    },
+    "facing=east,grietas=1,llama=1,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 90
+    },
+    "facing=east,grietas=2,llama=1,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 90
+    },
+    "facing=east,grietas=0,llama=2,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_valido",
+      "y": 90
+    },
+    "facing=east,grietas=1,llama=2,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 90
+    },
+    "facing=east,grietas=2,llama=2,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 90
+    },
+    "facing=east,grietas=0,llama=3,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_valido",
+      "y": 90
+    },
+    "facing=east,grietas=1,llama=3,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 90
+    },
+    "facing=east,grietas=2,llama=3,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 90
+    },
+    "facing=south,grietas=0,llama=0,valido=false": {
+      "model": "erosionflow:block/bessemer_controller",
+      "y": 180
+    },
+    "facing=south,grietas=1,llama=0,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 180
+    },
+    "facing=south,grietas=2,llama=0,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 180
+    },
+    "facing=south,grietas=0,llama=1,valido=false": {
+      "model": "erosionflow:block/bessemer_controller",
+      "y": 180
+    },
+    "facing=south,grietas=1,llama=1,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 180
+    },
+    "facing=south,grietas=2,llama=1,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 180
+    },
+    "facing=south,grietas=0,llama=2,valido=false": {
+      "model": "erosionflow:block/bessemer_controller",
+      "y": 180
+    },
+    "facing=south,grietas=1,llama=2,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 180
+    },
+    "facing=south,grietas=2,llama=2,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 180
+    },
+    "facing=south,grietas=0,llama=3,valido=false": {
+      "model": "erosionflow:block/bessemer_controller",
+      "y": 180
+    },
+    "facing=south,grietas=1,llama=3,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 180
+    },
+    "facing=south,grietas=2,llama=3,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 180
+    },
+    "facing=south,grietas=0,llama=0,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_valido",
+      "y": 180
+    },
+    "facing=south,grietas=1,llama=0,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 180
+    },
+    "facing=south,grietas=2,llama=0,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 180
+    },
+    "facing=south,grietas=0,llama=1,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_valido",
+      "y": 180
+    },
+    "facing=south,grietas=1,llama=1,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 180
+    },
+    "facing=south,grietas=2,llama=1,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 180
+    },
+    "facing=south,grietas=0,llama=2,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_valido",
+      "y": 180
+    },
+    "facing=south,grietas=1,llama=2,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 180
+    },
+    "facing=south,grietas=2,llama=2,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 180
+    },
+    "facing=south,grietas=0,llama=3,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_valido",
+      "y": 180
+    },
+    "facing=south,grietas=1,llama=3,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 180
+    },
+    "facing=south,grietas=2,llama=3,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 180
+    },
+    "facing=west,grietas=0,llama=0,valido=false": {
+      "model": "erosionflow:block/bessemer_controller",
+      "y": 270
+    },
+    "facing=west,grietas=1,llama=0,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 270
+    },
+    "facing=west,grietas=2,llama=0,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 270
+    },
+    "facing=west,grietas=0,llama=1,valido=false": {
+      "model": "erosionflow:block/bessemer_controller",
+      "y": 270
+    },
+    "facing=west,grietas=1,llama=1,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 270
+    },
+    "facing=west,grietas=2,llama=1,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 270
+    },
+    "facing=west,grietas=0,llama=2,valido=false": {
+      "model": "erosionflow:block/bessemer_controller",
+      "y": 270
+    },
+    "facing=west,grietas=1,llama=2,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 270
+    },
+    "facing=west,grietas=2,llama=2,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 270
+    },
+    "facing=west,grietas=0,llama=3,valido=false": {
+      "model": "erosionflow:block/bessemer_controller",
+      "y": 270
+    },
+    "facing=west,grietas=1,llama=3,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 270
+    },
+    "facing=west,grietas=2,llama=3,valido=false": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 270
+    },
+    "facing=west,grietas=0,llama=0,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_valido",
+      "y": 270
+    },
+    "facing=west,grietas=1,llama=0,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 270
+    },
+    "facing=west,grietas=2,llama=0,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 270
+    },
+    "facing=west,grietas=0,llama=1,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_valido",
+      "y": 270
+    },
+    "facing=west,grietas=1,llama=1,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 270
+    },
+    "facing=west,grietas=2,llama=1,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 270
+    },
+    "facing=west,grietas=0,llama=2,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_valido",
+      "y": 270
+    },
+    "facing=west,grietas=1,llama=2,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 270
+    },
+    "facing=west,grietas=2,llama=2,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 270
+    },
+    "facing=west,grietas=0,llama=3,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_valido",
+      "y": 270
+    },
+    "facing=west,grietas=1,llama=3,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_agrietado",
+      "y": 270
+    },
+    "facing=west,grietas=2,llama=3,valido=true": {
+      "model": "erosionflow:block/bessemer_controller_muy_agrietado",
+      "y": 270
+    }
+  }
+}

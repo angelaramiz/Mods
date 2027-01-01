@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "activo=false": {
+      "model": "erosionflow:block/steam_blower"
+    },
+    "activo=true": {
+      "model": "erosionflow:block/steam_blower_activo"
+    }
+  }
+}

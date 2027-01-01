@@ -85,6 +85,22 @@ public class ScaffoldBoilerBlockEntity extends ScaffoldModuleBlockEntity {
         return true;
     }
 
+    /** H12-F2: vapor disponible para un soplador a vapor adyacente (mB). */
+    public int vaporDisponible() {
+        return burnTicks > 0 ? Math.max(0, steamLeft) : 0;
+    }
+
+    /** H12-F2: un soplador a vapor vecino toma vapor directamente de la caldera. */
+    public int consumirVapor(int mb) {
+        if (burnTicks <= 0 || mb <= 0) return 0;
+        int n = Math.min(mb, steamLeft);
+        if (n > 0) {
+            steamLeft -= n;
+            setChanged();
+        }
+        return n;
+    }
+
     @Override
     public boolean usesFluidOutput() {
         return true;

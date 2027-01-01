@@ -20,6 +20,8 @@ public class ClientSetup {
                 com.angel.erosionflow.registry.EFBlockEntities.MOLD.get(), MoldRenderer::new);
         event.registerBlockEntityRenderer(
                 com.angel.erosionflow.registry.EFBlockEntities.CASTING_CHANNEL.get(), CanalColadaRenderer::new);
+        event.registerBlockEntityRenderer(
+                com.angel.erosionflow.registry.EFBlockEntities.BESSEMER_CONTROLLER.get(), BessemerRenderer::new);
     }
 
     @SubscribeEvent
@@ -44,7 +46,7 @@ public class ClientSetup {
             for (var block : new net.minecraft.world.level.block.Block[]{
                     EFBlocks.BELLOWS.get(), EFBlocks.CRUCIBLE.get(), EFBlocks.REFRACTORY_CRUCIBLE.get(),
                     EFBlocks.MOLD_INGOT.get(), EFBlocks.MOLD_PLATE.get(), EFBlocks.MOLD_BLOCK.get(),
-                    EFBlocks.CASTING_CHANNEL.get()}) {
+                    EFBlocks.CASTING_CHANNEL.get(), EFBlocks.BESSEMER_MOUTH.get()}) {
                 ItemBlockRenderTypes.setRenderLayer(block, RenderType.cutout());
             }
         });

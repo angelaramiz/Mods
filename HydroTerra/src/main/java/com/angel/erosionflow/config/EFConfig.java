@@ -103,6 +103,13 @@ public class EFConfig {
     public static final ForgeConfigSpec.IntValue CANAL_INTERVALO_TICKS;
     public static final ForgeConfigSpec.DoubleValue CANAL_TAU_TICKS;
 
+    // ---- H12-F2: convertidor Bessemer ----
+    public static final ForgeConfigSpec.IntValue BESSEMER_VIDA_COLADAS;
+    public static final ForgeConfigSpec.DoubleValue BESSEMER_CAPACIDAD_MB;
+    public static final ForgeConfigSpec.DoubleValue BESSEMER_CAUDAL_SANGRADO_MB;
+    public static final ForgeConfigSpec.DoubleValue BESSEMER_VAPOR_POR_TICK;
+    public static final ForgeConfigSpec.IntValue BESSEMER_INTERVALO_TICKS;
+
     static {
         BUILDER.push("erosionflow");
         LITH_TICK_INTERVAL = BUILDER.comment("Intervalo en ticks entre procesos de litificación por chunk")
@@ -202,6 +209,18 @@ public class EFConfig {
                 .defineInRange("canalIntervaloTicks", 8, 1, 40);
         CANAL_TAU_TICKS = BUILDER.comment("H3-F11: constante de tiempo de enfriamiento del metal en el canal (ticks)")
                 .defineInRange("canalTauTicks", 1200.0, 20.0, 10000.0);
+        BUILDER.pop();
+        BUILDER.push("bessemer");
+        BESSEMER_VIDA_COLADAS = BUILDER.comment("H12-F2: coladas que soporta el revestimiento de ladrillo de sílice antes de agotarse")
+                .defineInRange("bessemerVidaColadas", 12, 2, 64);
+        BESSEMER_CAPACIDAD_MB = BUILDER.comment("H12-F2: capacidad de arrabio del convertidor (mB)")
+                .defineInRange("bessemerCapacidadMb", 1000.0, 144.0, 4000.0);
+        BESSEMER_CAUDAL_SANGRADO_MB = BUILDER.comment("H12-F2: mB de acero que salen por la válvula cada tick abierta")
+                .defineInRange("bessemerCaudalSangradoMb", 25.0, 1.0, 1000.0);
+        BESSEMER_VAPOR_POR_TICK = BUILDER.comment("H12-F2: mB de vapor que consume el soplador por tick de soplado")
+                .defineInRange("bessemerVaporPorTick", 1.0, 0.1, 100.0);
+        BESSEMER_INTERVALO_TICKS = BUILDER.comment("H12-F2: ticks entre pasos de proceso del convertidor activo")
+                .defineInRange("bessemerIntervaloTicks", 5, 1, 20);
         BUILDER.pop();
         BUILDER.push("edad_cobre");
         CARBONIZACION_TICKS = BUILDER.comment("H18-F1: ticks base de la pila de carbonización con multiplicadorTiempo=1 (24,000 = 1 día)")

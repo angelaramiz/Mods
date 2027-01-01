@@ -225,6 +225,50 @@ public class EFBlocks {
                     .sound(net.minecraft.world.level.block.SoundType.STONE)
                     .noOcclusion().requiresCorrectToolForDrops()));
 
+    // H12-F2: convertidor Bessemer fijo (placas de acero remachadas + revestimiento de sílice).
+    public static final RegistryObject<Block> RIVETED_STEEL_PLATE = registerSimple("riveted_steel_plate",
+            () -> new Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).strength(4.0F, 8.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.METAL)
+                    .requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> BESSEMER_AIR_BOX = registerSimple("bessemer_air_box",
+            () -> new Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).strength(3.0F, 7.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.METAL)
+                    .requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> BESSEMER_TUYERE = registerSimple("bessemer_tuyere",
+            () -> new Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY).strength(3.0F, 7.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.METAL)
+                    .requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> BESSEMER_SLAG_OUTLET = registerSimple("bessemer_slag_outlet",
+            () -> new Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY).strength(3.0F, 7.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.METAL)
+                    .requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> BESSEMER_CONTROLLER = registerSimple("bessemer_controller",
+            () -> new BessemerControllerBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).strength(3.5F, 8.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.METAL)
+                    .lightLevel(st -> st.hasProperty(BessemerControllerBlock.LLAMA)
+                            && st.getValue(BessemerControllerBlock.LLAMA) > 0 ? 9 : 0)
+                    .requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> BESSEMER_MOUTH = registerSimple("bessemer_mouth",
+            () -> new BessemerMouthBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).strength(2.5F, 6.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.METAL)
+                    .noOcclusion().requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> BESSEMER_VALVE = registerSimple("bessemer_valve",
+            () -> new BessemerValveBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).strength(2.5F, 6.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.METAL)
+                    .requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> STEAM_BLOWER = registerSimple("steam_blower",
+            () -> new SteamBlowerBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).strength(2.5F, 6.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.METAL)
+                    .requiresCorrectToolForDrops()));
+
     private static RegistryObject<Block> registerFrame(String name, java.util.function.Supplier<Block> sup) {
         RegistryObject<Block> block = BLOCKS.register(name, sup);
         ITEMS.register(name, () -> new com.angel.erosionflow.items.ItemMarcoCobre(block.get(), new Item.Properties()));

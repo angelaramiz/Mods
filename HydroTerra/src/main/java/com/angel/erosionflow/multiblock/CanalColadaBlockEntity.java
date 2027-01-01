@@ -46,7 +46,7 @@ import java.util.List;
  * metal se enfría con el motor de H3 (tau propio del canal) y al solidificar
  * forma un tapón recuperable.
  */
-public class CanalColadaBlockEntity extends BlockEntity {
+public class CanalColadaBlockEntity extends BlockEntity implements com.angel.erosionflow.cobre.DestinoFundido {
     private final CanalColadaDatos datos = new CanalColadaDatos();
     private long ultimoPaso;
 
@@ -70,7 +70,14 @@ public class CanalColadaBlockEntity extends BlockEntity {
         }
     }
 
+    @Override
+    public double espacioPara(String materialNuevo) {
+        if (datos.tapon()) return 0;
+        return CanalColadaLogica.espacioPara(datos.material(), datos.mb(), materialNuevo);
+    }
+
     /** Recibe metal de una salida (válvula, cucharón, otra fuente) conservando mB. */
+    @Override
     public double recibirFundido(String materialNuevo, double mbNuevo, double tempNuevo,
                                  String estadoNuevo, long ahora) {
         if (datos.tapon()) return 0;
