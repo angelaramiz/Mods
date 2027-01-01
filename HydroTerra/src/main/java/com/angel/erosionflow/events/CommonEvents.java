@@ -153,7 +153,41 @@ public class CommonEvents {
                         .then(set))
                 .then(Commands.literal("recipes")
                         .requires(src -> src.hasPermission(0))
-                        .executes(ctx -> showRecipes(ctx.getSource()))));
+                        .executes(ctx -> showRecipes(ctx.getSource())))
+                .then(Commands.literal("materiales")
+                        .requires(src -> src.hasPermission(0))
+                        .executes(ctx -> showMateriales(ctx.getSource()))
+                        .then(Commands.argument("material",
+                                        com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                                .executes(ctx -> showMaterial(ctx.getSource(),
+                                        com.mojang.brigadier.arguments.StringArgumentType.getString(
+                                                ctx, "material"))))));
+    }
+
+    /** Lista la tabla activa de materiales (H1-F1). */
+    private static int showMateriales(net.minecraft.commands.CommandSourceStack src) {
+        enviarLineas(src, com.angel.erosionflow.materiales.FormatoMaterial.listar(
+                com.angel.erosionflow.materiales.Materiales.tablaActiva()));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** Consulta un material por id o alias; uno desconocido responde con un mensaje claro. */
+    private static int showMaterial(net.minecraft.commands.CommandSourceStack src, String consulta) {
+        var opt = com.angel.erosionflow.materiales.Materiales.porId(consulta);
+        if (opt.isPresent()) {
+            enviarLineas(src, com.angel.erosionflow.materiales.FormatoMaterial.describir(opt.get()));
+            return Command.SINGLE_SUCCESS;
+        }
+        enviarLineas(src, com.angel.erosionflow.materiales.FormatoMaterial.describirDesconocido(
+                consulta, com.angel.erosionflow.materiales.Materiales.tablaActiva()));
+        return 0;
+    }
+
+    /** Envía un texto multilínea como líneas de chat independientes. */
+    private static void enviarLineas(net.minecraft.commands.CommandSourceStack src, String texto) {
+        for (String linea : texto.split("\n")) {
+            src.sendSuccess(() -> Component.literal(linea), false);
+        }
     }
 
     /** Lista las recetas scaffold cargadas (diagnóstico: si sale 0, el datapack no cargó). */

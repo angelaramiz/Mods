@@ -1,0 +1,102 @@
+# Tabla de materiales (H1)
+
+Base común de propiedades físicas que usarán los motores de temperatura (H3),
+metalurgia y aleaciones. Vive en el paquete
+`com.angel.erosionflow.materiales` y no depende de Minecraft: los tests la
+verifican en JUnit puro.
+
+## Unidades
+
+| Propiedad | Clave en JSON | Unidad | Escala |
+|---|---|---|---|
+| Punto de fusión | `puntoFusionC` / `puntoFusionMaxC` | °C | Si es un intervalo (acero, bronce, rocas) mínimo y máximo; si es único, ambos iguales |
+| Capacidad calorífica | `capacidadCalorifica` | J/(g·K) ≡ kJ/(kg·K) | Calor específico másico |
+| Conducción térmica | `conduccionTermica` | W/(m·K) | Conductividad térmica |
+| Dureza | `dureza` | Mohs | 0–10 |
+
+Banderas sin unidad:
+
+- `refractario`: aguanta temperaturas de horno/crisol sin deformarse.
+- `aislante`: se usa como aislante térmico (arcilla refractaria, ladrillo
+  refractario).
+
+## Mena frente a metal ya elaborado
+
+Cada material declara su `tipo`:
+
+- `MENA`: mineral bruto (p. ej. bauxita). En H3, la mena en lava se convierte
+  en **escoria** y **no** se funde como metal.
+- `METAL_ELABORADO`: metal refinado o aleación (cobre, estaño, bronce, acero…).
+  Es el único que se funde como metal.
+- `NO_METAL`: piedra, arcilla, refractarios, carbono.
+
+Los ítems y bloques existentes se asocian a un material y a una **forma**
+(`AsociacionMaterial`), sin cambiar ningún identificador:
+
+- `MENA`: `minecraft:iron_ore`, `minecraft:deepslate_iron_ore`,
+  `minecraft:raw_iron`, `minecraft:copper_ore`, `minecraft:raw_copper`,
+  `minecraft:gold_ore`, `minecraft:nether_gold_ore`, `minecraft:raw_gold`,
+  `erosionflow:bauxite_powder` (mena de aluminio).
+- `METAL_ELABORADO` (formas `LINGOTE`, `BLOQUE`, `LAMINA`): lingotes y bloques
+  de vanilla (`iron_ingot`, `copper_block`, …), `erosionflow:iron_plate`,
+  `erosionflow:copper_plate`.
+- `POLVO`: `erosionflow:tin_powder`, `lead_powder`, `zinc_powder`,
+  `silver_powder`, `iron_powder`, `copper_powder`, `stone_dust` y
+  `impure_gold_powder` (concentrado que se afina antes de fundir).
+- `NO_METAL`: piedra, adoquín, pizarra, arcilla, terracota, ladrillos,
+  `erosionflow:coarse_gravel`.
+
+Las mezclas como `mineral_dust` o `deep_mineral_dust` no tienen material único
+y no se asocian. `FormaMaterial#esMena()` y `FormaMaterial#fundible()` (o
+`esMetalElaborado()`) encapsulan la regla para H3.
+
+## Valores por defecto
+
+| id | Nombre | Tipo | Fusión (°C) | cp J/(g·K) | k W/(m·K) | Dureza (Mohs) | Refractario | Aislante |
+|---|---|---|---|---|---:|---:|---:|---|---|
+| `stone` | Piedra | no metal | 1200–1300 | 0.84 | 1.7 | 6.0 | no | no |
+| `clay` | Arcilla | no metal | 1150–1300 | 0.92 | 0.9 | 2.0 | sí | sí |
+| `fire_clay` | Arcilla refractaria | no metal | 1600–1750 | 0.95 | 0.8 | 2.5 | sí | sí |
+| `fire_brick` | Ladrillo refractario | no metal | 1650–1800 | 0.90 | 0.7 | 3.0 | sí | sí |
+| `copper` | Cobre | metal ya elaborado | 1085 | 0.385 | 401 | 3.0 | no | no |
+| `tin` | Estaño | metal ya elaborado | 232 | 0.228 | 66.8 | 1.5 | no | no |
+| `lead` | Plomo | metal ya elaborado | 327 | 0.129 | 35.3 | 1.5 | no | no |
+| `zinc` | Zinc | metal ya elaborado | 420 | 0.388 | 116 | 2.5 | no | no |
+| `silver` | Plata | metal ya elaborado | 962 | 0.235 | 429 | 2.5 | no | no |
+| `gold` | Oro | metal ya elaborado | 1064 | 0.129 | 318 | 2.5 | no | no |
+| `iron` | Hierro | metal ya elaborado | 1538 | 0.449 | 80.4 | 4.0 | no | no |
+| `aluminum` | Aluminio | metal ya elaborado | 660 | 0.897 | 237 | 2.5 | no | no |
+| `bronze` | Bronce | metal ya elaborado | 913–1040 | 0.38 | 60 | 3.0 | no | no |
+| `brass` | Latón | metal ya elaborado | 900–940 | 0.38 | 109 | 3.0 | no | no |
+| `steel` | Acero | metal ya elaborado | 1370–1510 | 0.466 | 45 | 5.0 | no | no |
+| `carbon` | Carbono | no metal | 3550 (sublimación) | 0.709 | 129 | 1.5 | sí | no |
+
+Puntos de fusión de metales puros según referencia: estaño 232 °C, plomo
+327 °C, zinc 420 °C, aluminio 660 °C, plata 962 °C, oro 1,064 °C, cobre
+1,085 °C, acero 1,370–1,510 °C e hierro 1,538 °C. Los valores de rocas,
+arcillas y aleaciones son rangos típicos documentados en las notas del material.
+
+## Consulta en el juego
+
+```text
+/erosionflow materiales                 # lista los materiales cargados
+/erosionflow materiales hierro          # acepta alias en español (con o sin tilde)
+/erosionflow materiales iron            # o el id canónico
+/erosionflow materiales arcilla refractaria
+```
+
+Salida de `/erosionflow materiales iron`:
+
+```text
+Material: Hierro [iron]
+  Tipo: metal ya elaborado
+  Punto de fusión: 1,538 °C
+  Capacidad calorífica: 0.449 J/(g·K)
+  Conducción térmica: 80.4 W/(m·K)
+  Dureza: 4 Mohs
+  Refractario: no · Aislante: no
+  Notas: Hierro puro (Fe); funde a 1,538 °C.
+```
+
+Un material desconocido no lanza error: responde con
+`Material desconocido: "…". Disponibles: …` y devuelve 0 sin romper nada.

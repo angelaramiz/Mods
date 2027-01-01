@@ -61,6 +61,7 @@ events/CommonEvents (bus FORGE, Phase.END, solo ServerLevel)
 
 Directorios clave (`src/main/java/com/angel/erosionflow/`):
 
+- `materiales/` — tabla común de materiales (fusión, capacidad calorífica, conducción, dureza), asociaciones mena / metal ya elaborado y consulta `/erosionflow materiales`. Ver [docs/MATERIALES.md](docs/MATERIALES.md).
 - `atmos/` — gases, simulación pura, ticker, storage, fuentes estáticas.
 - `lith/` — `TickGate` + `sampleIndices` (puro, sin Minecraft) / `LithificationRule` (arena↔arenisca pura) / ticker + storage.
 - `sediment/` — `SedimentAPI`: `isAcidic` / `isCementing` (`Holder<Fluid>` y `FluidState`).
