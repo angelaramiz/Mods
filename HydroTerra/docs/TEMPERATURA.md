@@ -226,3 +226,31 @@ aleaciones con rango (bronce, latón, acero) pasan a **fundido** al completar
   `coefRadiacion` y `tempMaximaMotorC` (límite global del motor).
 - El ticker mide su coste (`MotorCalor.msPromedio()`) para el comando de
   rendimiento de H3-F10.
+
+## Bloques del mundo (H3-F5)
+
+- Los bloques de metal ya elaborado asociados en H1 (vanilla: hierro, cobre,
+  oro; ErosionFlow: estaño, plomo, zinc, plata, bronce, latón, acero; y
+  aluminio desde H3-F7) se calientan junto a la lava por la conducción de
+  H3-F4 y se enfrían al quitarla.
+- **Aspecto por estado**: capa emisiva superpuesta en el renderizado del
+  cliente (`RenderCalorMetal`, etapa `AFTER_TRANSLUCENT_BLOCKS`) con texturas
+  32×32 propias: `metal_overlay_tibio.png`, `metal_overlay_caliente.png`,
+  `metal_overlay_al_rojo.png`, `metal_overlay_fundido.png`. Frío no lleva capa.
+  No se añaden propiedades ni estados de bloque ni datos permanentes a los
+  bloques fríos: solo se dibuja sobre las entradas activas que llegan por
+  `HeatSync` y la textura cambia únicamente al cambiar el rango visual.
+- **Daño por contacto** (cada 20 ticks, sobre la posición de la entidad y el
+  bloque bajo sus pies; consulta O(1) al mapa disperso):
+
+| Estado | Daño por segundo (PV) |
+|---|---:|
+| Frío (≤ 50 °C) | 0 |
+| Tibio | 1 |
+| Caliente | 2 |
+| Al rojo | 4 |
+| Fundido | 6 |
+
+  No daña a jugadores en creativo ni en espectador, ni a entidades inmunes al
+  fuego (p. ej. blazes, wither, entidades del Nether inmunes). `DañoTermicoEventos`
+  solo evalúa entidades vivas en servidor, sin recorrer bloques del mundo.
