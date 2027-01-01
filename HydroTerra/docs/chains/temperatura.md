@@ -49,3 +49,12 @@ bauxita** para el aluminio (su obtención es por electrólisis, en otra era).
 
 El temple (agua) y revenido del acero son procesos térmicos, no recetas de
 crafteo; las ventanas de forja y reglas están en `docs/TEMPERATURA.md`.
+
+
+## Prendas de protección radiante (H3-F9)
+
+| Receta | Entrada | Salida |
+|---|---|---|
+| `leather_apron` | 7 cueros (L·L/LLL/LLL) | 1 `erosionflow:leather_apron` (25 %) |
+| `insulated_suit` | 3 lanas + 3 cueros (WLW/L·L/WLW) | 1 `erosionflow:insulated_suit` (50 %) |
+| `thermal_suit` | 8 láminas de acero + 1 equipo aislado | 1 `erosionflow:thermal_suit` (80 %) |

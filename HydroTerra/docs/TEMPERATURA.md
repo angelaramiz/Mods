@@ -408,3 +408,30 @@ Comprobaciones concretas por profundidad:
   reciben daño. Se documenta cómo se equipan (otra mano / inventario).
 - Recetas: martillo (3 hierro + 2 palos), tenazas (5 hierro), guantes
   (6 cuero), espada de acero (2 lingotes de acero + palo).
+
+## Calor radiante y protección (H3-F9)
+
+- **Daño radiante** (`RadiacionEventos`, cada 20 ticks, solo alrededor de
+  jugadores y fuentes activas): lava (`TemperaturaLava`), metal fundido activo
+  (`FundidosActivos`), boca de horno encendido (horno, ahumador, alto horno,
+  fogata: 600 °C) y crisol caliente. Fórmula simple reutilizando el modelo de
+  atenuación de H3-F4: `base = (T − 150)/300 · 1/d²`, radio máximo 4 bloques,
+  con tope común de **4 PV/s** aunque haya varias fuentes cercanas.
+- **Muros**: un muro sólido normal bloquea la radiación; los tres niveles de
+  ladrillo refractario la reducen: nivel 1 a 25 %, nivel 2 a 10 %, nivel 3 la
+  bloquea por completo (0 %). Raycast desde los ojos del jugador al centro de
+  la fuente.
+- **Prendas** (se equipan/retiran con clic derecho, sin ocupar ranuras de
+  armadura; se guarda la prenda activa en datos persistentes del jugador):
+
+| Prenda | Ítem | Reducción |
+|---|---|---:|
+| Delantal de cuero | `erosionflow:leather_apron` | 25 % |
+| Equipo aislado | `erosionflow:insulated_suit` | 50 % |
+| Traje térmico | `erosionflow:thermal_suit` | 80 % |
+
+- **Excepciones**: creativo, espectador y resistencia al fuego de Minecraft
+  (poción/efecto) no reciben daño; la ropa no rompe ranuras de armadura.
+- Recetas: delantal (7 cueros), equipo aislado (lana + cuero), traje térmico
+  (8 láminas de acero + equipo aislado). Documentadas en
+  `docs/chains/temperatura.md`.

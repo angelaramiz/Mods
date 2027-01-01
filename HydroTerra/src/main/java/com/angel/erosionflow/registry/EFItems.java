@@ -111,6 +111,20 @@ public class EFItems {
             () -> new com.angel.erosionflow.items.ItemEspadaAcero(
                     net.minecraft.world.item.Tiers.IRON, 3, -2.4F, new Item.Properties()));
 
+    // H3-F9: prendas de protección radiante.
+    public static final RegistryObject<Item> LEATHER_APRON = ITEMS.register("leather_apron",
+            () -> new com.angel.erosionflow.items.ItemPrendaTermica(
+                    new Item.Properties().stacksTo(1),
+                    com.angel.erosionflow.temperatura.RadiacionTermica.Prenda.DELANTAL));
+    public static final RegistryObject<Item> INSULATED_SUIT = ITEMS.register("insulated_suit",
+            () -> new com.angel.erosionflow.items.ItemPrendaTermica(
+                    new Item.Properties().stacksTo(1),
+                    com.angel.erosionflow.temperatura.RadiacionTermica.Prenda.AISLADO));
+    public static final RegistryObject<Item> THERMAL_SUIT = ITEMS.register("thermal_suit",
+            () -> new com.angel.erosionflow.items.ItemPrendaTermica(
+                    new Item.Properties().stacksTo(1),
+                    com.angel.erosionflow.temperatura.RadiacionTermica.Prenda.TERMICO));
+
     /** Cubeta de ácido (recoge fuentes de agua ácida; dispensadores la sirven: es Dispensible). */
     public static final RegistryObject<Item> ACID_WATER_BUCKET = ITEMS.register("acid_water_bucket",
             () -> new net.minecraft.world.item.BucketItem(

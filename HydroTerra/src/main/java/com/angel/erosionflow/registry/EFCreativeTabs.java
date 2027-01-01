@@ -109,6 +109,10 @@ public class EFCreativeTabs {
                         output.accept(com.angel.erosionflow.registry.EFItems.TONGS.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.GLOVES.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.STEEL_SWORD.get());
+                        // H3-F9: prendas de protección radiante.
+                        output.accept(com.angel.erosionflow.registry.EFItems.LEATHER_APRON.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.INSULATED_SUIT.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.THERMAL_SUIT.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.ACID_WATER_BUCKET.get());
                         output.accept(EFBlocks.CO2_LAYER.get());
                         output.accept(EFBlocks.CH4_LAYER.get());

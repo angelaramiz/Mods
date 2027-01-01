@@ -116,7 +116,9 @@ public class RecipeChainTest {
             "crucible", "refractory_crucible",
             "mold_ingot", "mold_plate", "mold_block",
             // H3-F8: martillo, tenazas, guantes y espada de acero.
-            "hammer", "tongs", "gloves", "steel_sword");
+            "hammer", "tongs", "gloves", "steel_sword",
+            // H3-F9: prendas de protección radiante.
+            "leather_apron", "insulated_suit", "thermal_suit");
 
     /** Fundición vainilla de polvos a lingotes (hierro y cobre; el resto no tiene lingote). */
     private static final Set<String> FUNDICION = Set.of("smelt_iron", "smelt_copper");
