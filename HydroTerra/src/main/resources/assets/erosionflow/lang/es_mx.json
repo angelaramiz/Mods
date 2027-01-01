@@ -173,5 +173,16 @@
   "fluid.erosionflow.molten_aluminum": "Aluminio fundido",
   "fluid.erosionflow.molten_bronze": "Bronce fundido",
   "fluid.erosionflow.molten_brass": "Latón fundido",
-  "fluid.erosionflow.molten_steel": "Acero fundido"
+  "fluid.erosionflow.molten_steel": "Acero fundido",
+  "block.erosionflow.molten_copper": "Cobre fundido",
+  "block.erosionflow.molten_tin": "Estaño fundido",
+  "block.erosionflow.molten_lead": "Plomo fundido",
+  "block.erosionflow.molten_zinc": "Zinc fundido",
+  "block.erosionflow.molten_silver": "Plata fundida",
+  "block.erosionflow.molten_gold": "Oro fundido",
+  "block.erosionflow.molten_iron": "Hierro fundido",
+  "block.erosionflow.molten_aluminum": "Aluminio fundido",
+  "block.erosionflow.molten_bronze": "Bronce fundido",
+  "block.erosionflow.molten_brass": "Latón fundido",
+  "block.erosionflow.molten_steel": "Acero fundido"
 }

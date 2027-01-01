@@ -81,7 +81,12 @@ public class TemperaturaJade implements IBlockComponentProvider, IServerDataProv
     private static Material materialDeBloque(BlockState state) {
         ResourceLocation key = ForgeRegistries.BLOCKS.getKey(state.getBlock());
         if (key == null) return null;
-        return Materiales.asociacionDe(key.toString())
+        String id = key.toString();
+        if (key.getPath().startsWith("molten_")) {
+            String mat = key.getPath().substring("molten_".length());
+            return com.angel.erosionflow.client.ClientMaterialCache.tabla().porId(mat).orElse(null);
+        }
+        return Materiales.asociacionDe(id)
                 .map(a -> com.angel.erosionflow.client.ClientMaterialCache.tabla()
                         .porId(a.materialId()).orElse(null))
                 .orElse(null);

@@ -87,6 +87,23 @@ public class EFCreativeTabs {
                         output.accept(EFBlocks.SLAG_BLOCK.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.SLAG.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.MOLTEN_DROP.get());
+                        // H3-F7: crisol, moldes, láminas y aluminio.
+                        output.accept(EFBlocks.CRUCIBLE.get());
+                        output.accept(EFBlocks.REFRACTORY_CRUCIBLE.get());
+                        output.accept(EFBlocks.MOLD_INGOT.get());
+                        output.accept(EFBlocks.MOLD_PLATE.get());
+                        output.accept(EFBlocks.MOLD_BLOCK.get());
+                        output.accept(EFBlocks.ALUMINUM_BLOCK.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.GOLD_PLATE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.ALUMINUM_PLATE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.BRONZE_PLATE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.BRASS_PLATE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.STEEL_PLATE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.TIN_PLATE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.LEAD_PLATE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.ZINC_PLATE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.SILVER_PLATE.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.ALUMINUM_INGOT.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.ACID_WATER_BUCKET.get());
                         output.accept(EFBlocks.CO2_LAYER.get());
                         output.accept(EFBlocks.CH4_LAYER.get());

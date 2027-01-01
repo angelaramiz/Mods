@@ -111,7 +111,10 @@ public class RecipeChainTest {
             "brass_block_from_ingots", "brass_ingots_from_block",
             "steel_block_from_ingots", "steel_ingots_from_block",
             // H3-F3: fuelle manual.
-            "bellows");
+            "bellows",
+            // H3-F7: crisol, crisol refractario y moldes.
+            "crucible", "refractory_crucible",
+            "mold_ingot", "mold_plate", "mold_block");
 
     /** Fundición vainilla de polvos a lingotes (hierro y cobre; el resto no tiene lingote). */
     private static final Set<String> FUNDICION = Set.of("smelt_iron", "smelt_copper");

@@ -56,7 +56,9 @@ public class ItemResourceTest extends BootstrapTest {
             "small_uranium_oxide_pile", "acid_water_bucket", "iron_plate", "copper_plate",
             "tin_ingot", "lead_ingot", "zinc_ingot", "silver_ingot",
             "bronze_ingot", "brass_ingot", "steel_ingot",
-            "slag", "molten_drop");
+            "slag", "molten_drop",
+            "gold_plate", "aluminum_plate", "bronze_plate", "brass_plate", "steel_plate",
+            "tin_plate", "lead_plate", "zinc_plate", "silver_plate", "aluminum_ingot");
 
     /** Ids de los ítems registrados en EFItems (nombre de campo en minúsculas). */
     private static List<String> itemIdsDeEFItems() {

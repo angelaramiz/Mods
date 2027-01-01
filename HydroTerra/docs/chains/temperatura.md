@@ -24,5 +24,16 @@ hecho con el nivel anterior (H9/H11) y el Bessemer requerirá sílice (H12).
 
 ## Crisol y moldes (H3-F7)
 
-Ver `docs/TEMPERATURA.md` en la fase H3-F7 para las recetas de crisol y
-moldes cuando se añadan.
+| Receta | Entrada | Salida |
+|---|---|---|
+| `crucible` | 7 bolas de arcilla, patrón C·C/C·C/CCC | 1 `erosionflow:crucible` |
+| `refractory_crucible` | 1 crisol + 8 ladrillos de arcilla refractaria, patrón B·B/BCB/BBB | 1 `erosionflow:refractory_crucible` |
+| `mold_ingot` | 8 bolas de arcilla en anillo | 1 `erosionflow:mold_ingot` |
+| `mold_plate` | 6 bolas de arcilla en dos filas | 1 `erosionflow:mold_plate` |
+| `mold_block` | 8 terracotas en anillo | 1 `erosionflow:mold_block` |
+
+Las láminas nuevas (`gold_plate`, `aluminum_plate`, `bronze_plate`,
+`brass_plate`, `steel_plate`, `tin_plate`, `lead_plate`, `zinc_plate`,
+`silver_plate`) y el aluminio (`aluminum_ingot`, `aluminum_block`) se
+obtienen por colada en moldes o están en creativo; **no hay receta desde
+bauxita** para el aluminio (su obtención es por electrólisis, en otra era).

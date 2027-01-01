@@ -1,0 +1,199 @@
+package com.angel.erosionflow.multiblock;
+
+import com.angel.erosionflow.blocks.MoldBlock;
+import com.angel.erosionflow.config.EFConfig;
+import com.angel.erosionflow.items.ItemGotaFundida;
+import com.angel.erosionflow.materiales.Material;
+import com.angel.erosionflow.materiales.Materiales;
+import com.angel.erosionflow.registry.EFBlockEntities;
+import com.angel.erosionflow.temperatura.CrisolLogica;
+import com.angel.erosionflow.temperatura.DatosTermicos;
+import com.angel.erosionflow.temperatura.FormasMetal;
+import com.angel.erosionflow.temperatura.ModeloTemperatura;
+import com.angel.erosionflow.temperatura.Termica;
+import com.angel.erosionflow.temperatura.TermicaBlockEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.registries.ForgeRegistries;
+
+/** Molde de lingote, lámina o bloque (H3-F7). */
+public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity {
+    private final DatosTermicos termica = new DatosTermicos();
+    private String material = "";
+    private double mB = 0;
+    private double tempC = ModeloTemperatura.AMBIENTE_C;
+    private ItemStack pieza = ItemStack.EMPTY;
+
+    public MoldBlockEntity(BlockPos pos, BlockState state) {
+        super(EFBlockEntities.MOLD.get(), pos, state);
+    }
+
+    @Override
+    public DatosTermicos datosTermicos() {
+        return termica;
+    }
+
+    public String material() { return material; }
+    public double mB() { return mB; }
+    public double tempC() { return tempC; }
+    public ItemStack pieza() { return pieza; }
+    public boolean tienePieza() { return !pieza.isEmpty(); }
+    public boolean tieneMetal() { return !material.isEmpty() && mB > 0; }
+
+    private double capacidad() {
+        return getBlockState().getBlock() instanceof MoldBlock m ? m.capacidadMb() : 144.0;
+    }
+
+    private double tauMolde() {
+        try {
+            return Math.max(5.0, EFConfig.TAU_MOLDE_TICKS.get());
+        } catch (RuntimeException | LinkageError e) {
+            return 60.0;
+        }
+    }
+
+    /** Vierte desde un crisol adyacente con metal fundido. */
+    public String verterDesde(ServerLevel sl, BlockPos pos, long ahora) {
+        if (!pieza.isEmpty()) return "El molde ya tiene una pieza: recógela con clic derecho";
+        CrucibleBlockEntity crisol = null;
+        for (Direction d : Direction.values()) {
+            if (sl.getBlockEntity(pos.relative(d)) instanceof CrucibleBlockEntity c && c.tieneFundido()) {
+                crisol = c;
+                break;
+            }
+        }
+        if (crisol == null) return "Coloca un crisol adyacente con metal fundido";
+        double cap = capacidad();
+        if (mB >= cap - 1e-6) return "El molde ya está lleno";
+        String matCrisol = crisol.materialFundido();
+        if (!material.isEmpty() && !material.equals(matCrisol)) {
+            return "El molde ya contiene otro metal";
+        }
+        double falta = cap - mB;
+        FluidStack extraido = crisol.extraerFundido(matCrisol, falta, ahora);
+        if (extraido.isEmpty()) return "No hay metal fundido suficiente en el crisol";
+        if (material.isEmpty()) material = matCrisol;
+        double tEntrada = Termica.leerTemperaturaFluido(extraido, ahora);
+        tempC = Math.max(tempC, tEntrada);
+        mB += extraido.getAmount();
+        termica.fijar(tempC, ahora);
+        setChanged();
+        sync(sl, pos);
+        if (mB >= cap - 1e-6) {
+            return "Molde lleno (" + (int) Math.round(mB) + " mB de " + material + "); enfriando";
+        }
+        return "Vertido " + extraido.getAmount() + " mB (" + (int) Math.round(mB) + "/" + (int) cap + ")";
+    }
+
+    public boolean recoger(ServerLevel sl, BlockPos pos, net.minecraft.world.entity.player.Player player) {
+        if (pieza.isEmpty()) return false;
+        ItemStack copia = pieza.copy();
+        if (!player.addItem(copia)) {
+            Block.popResource(sl, pos, copia);
+        }
+        pieza = ItemStack.EMPTY;
+        setChanged();
+        sync(sl, pos);
+        return true;
+    }
+
+    private void sync(ServerLevel sl, BlockPos pos) {
+        BlockState st = sl.getBlockState(pos);
+        sl.sendBlockUpdated(pos, st, st, 3);
+        var paquete = ClientboundBlockEntityDataPacket.create(this);
+        for (var jugador : sl.players()) {
+            if (jugador.blockPosition().distSqr(pos) <= 96.0 * 96.0) {
+                jugador.connection.send(paquete);
+            }
+        }
+    }
+
+    public void tick(ServerLevel sl, BlockPos pos, BlockState state, long ahora) {
+        if (!tieneMetal() || !pieza.isEmpty()) return;
+        Material mat = Materiales.tablaActiva().porId(material).orElse(null);
+        if (mat == null) return;
+        double vel = EFConfig.velocidadTermica();
+        tempC = ModeloTemperatura.enfriar(tempC, ModeloTemperatura.AMBIENTE_C, 1, tauMolde() / vel);
+        termica.fijar(tempC, ahora);
+        double cap = capacidad();
+        if (mB >= cap - 1e-6 && CrisolLogica.solidifica(tempC, mat.fusionC())) {
+            String itemId = switch (state.getBlock() instanceof MoldBlock m ? m.tipo() : MoldBlock.Tipo.LINGOTE) {
+                case LINGOTE -> FormasMetal.idLingote(material);
+                case LAMINA -> FormasMetal.idLamina(material);
+                case BLOQUE -> FormasMetal.idBloque(material);
+            };
+            Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(itemId));
+            if (item != null) {
+                pieza = new ItemStack(item, 1);
+                Termica.escribirTemperaturaItem(pieza, tempC, ahora);
+            }
+            mB = 0;
+            setChanged();
+            sync(sl, pos);
+        }
+    }
+
+    public void soltarContenido(ServerLevel sl, BlockPos pos) {
+        if (!pieza.isEmpty()) {
+            Block.popResource(sl, pos, pieza.copy());
+            pieza = ItemStack.EMPTY;
+        }
+        if (!material.isEmpty() && mB > 0) {
+            for (CrisolLogica.Pieza p : CrisolLogica.descomponer(material, mB)) {
+                if (p.gota()) {
+                    Block.popResource(sl, pos, ItemGotaFundida.crear(material, p.masaGotaMb()));
+                } else {
+                    Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(p.itemId()));
+                    if (item != null) Block.popResource(sl, pos, new ItemStack(item, p.cantidad()));
+                }
+            }
+            mB = 0;
+            material = "";
+        }
+        setChanged();
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        termica.escribirNBT(tag);
+        tag.putString("Material", material);
+        tag.putDouble("Mb", mB);
+        tag.putDouble("TempC", tempC);
+        if (!pieza.isEmpty()) tag.put("Pieza", pieza.save(new CompoundTag()));
+    }
+
+    @Override
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        termica.leerNBT(tag);
+        material = tag.getString("Material");
+        mB = tag.getDouble("Mb");
+        tempC = tag.contains("TempC") ? tag.getDouble("TempC") : ModeloTemperatura.AMBIENTE_C;
+        pieza = tag.contains("Pieza") ? ItemStack.of(tag.getCompound("Pieza")) : ItemStack.EMPTY;
+    }
+
+    @Override
+    public CompoundTag getUpdateTag() {
+        CompoundTag tag = super.getUpdateTag();
+        saveAdditional(tag);
+        return tag;
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+}

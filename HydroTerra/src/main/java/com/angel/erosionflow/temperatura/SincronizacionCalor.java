@@ -26,9 +26,9 @@ public final class SincronizacionCalor {
     public static void enviar(ServerLevel sl, long ahora) {
         if (sl.players().isEmpty()) return;
         MapaCalor mapa = MapaCalor.get(sl);
-        if (mapa.tamano() == 0) return;
         double vel = com.angel.erosionflow.config.EFConfig.velocidadTermica();
-        List<BlockPos> activos = new ArrayList<>(mapa.posicionesActivas());
+        List<BlockPos> activos = mapa.tamano() == 0 ? List.of()
+                : new ArrayList<>(mapa.posicionesActivas());
         for (ServerPlayer player : sl.players()) {
             Vec3 centro = player.position();
             List<HeatSync.Entrada> lista = new ArrayList<>();
@@ -43,6 +43,17 @@ public final class SincronizacionCalor {
                 double t = mapa.getTemperatura(pos, ahora, vel);
                 if (t > ModeloTemperatura.AMBIENTE_C + 0.5) {
                     lista.add(new HeatSync.Entrada(pos.asLong(), (float) t));
+                }
+            }
+            for (Map.Entry<BlockPos, Double> fm : FundidosActivos.temperaturas(sl).entrySet()) {
+                BlockPos pos = fm.getKey();
+                double dx = pos.getX() + 0.5 - centro.x;
+                double dy = pos.getY() + 0.5 - centro.y;
+                double dz = pos.getZ() + 0.5 - centro.z;
+                if (dx * dx + dz * dz > (double) RADIO_BLOQUES * RADIO_BLOQUES
+                        || Math.abs(dy) > 48.0) continue;
+                if (fm.getValue() > ModeloTemperatura.AMBIENTE_C + 0.5) {
+                    lista.add(new HeatSync.Entrada(pos.asLong(), fm.getValue().floatValue()));
                 }
             }
             Net.sendCalor(player, new HeatSync(lista));

@@ -15,6 +15,12 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 @Mod.EventBusSubscriber(modid = ErosionFlow.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
     @SubscribeEvent
+    public static void onRegisterRenderers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(
+                com.angel.erosionflow.registry.EFBlockEntities.MOLD.get(), MoldRenderer::new);
+    }
+
+    @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             net.minecraft.client.gui.screens.MenuScreens.register(
@@ -30,6 +36,12 @@ public class ClientSetup {
                     EFBlocks.CO2_CONC.get(), EFBlocks.CH4_CONC.get(), EFBlocks.N2O_CONC.get(),
                     EFBlocks.SO2_CONC.get(), EFBlocks.HFC_CONC.get(), EFBlocks.SF6_CONC.get(),
                     EFBlocks.STEAM_CONC.get()}) {
+                ItemBlockRenderTypes.setRenderLayer(block, RenderType.cutout());
+            }
+            // H3: blocks con textura de fondo transparente (fuelle, crisoles, moldes)
+            for (var block : new net.minecraft.world.level.block.Block[]{
+                    EFBlocks.BELLOWS.get(), EFBlocks.CRUCIBLE.get(), EFBlocks.REFRACTORY_CRUCIBLE.get(),
+                    EFBlocks.MOLD_INGOT.get(), EFBlocks.MOLD_PLATE.get(), EFBlocks.MOLD_BLOCK.get()}) {
                 ItemBlockRenderTypes.setRenderLayer(block, RenderType.cutout());
             }
         });

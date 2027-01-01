@@ -132,6 +132,28 @@ public class EFBlocks {
                     .sound(net.minecraft.world.level.block.SoundType.STONE)
                     .requiresCorrectToolForDrops()));
     // H3-F6: escoria (bloque e ítem sin valor metálico).
+    // H3-F7: crisol de terracota/refractario, moldes y bloque de aluminio.
+    public static final RegistryObject<Block> CRUCIBLE = registerSimple("crucible",
+            () -> new CrucibleBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_ORANGE).strength(2.0F, 4.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.STONE).noOcclusion(), false));
+    public static final RegistryObject<Block> REFRACTORY_CRUCIBLE = registerSimple("refractory_crucible",
+            () -> new CrucibleBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY).strength(3.0F, 8.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.STONE).noOcclusion(), true));
+    public static final RegistryObject<Block> MOLD_INGOT = registerSimple("mold_ingot",
+            () -> new MoldBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY).strength(1.8F, 3.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.STONE).noOcclusion(), MoldBlock.Tipo.LINGOTE));
+    public static final RegistryObject<Block> MOLD_PLATE = registerSimple("mold_plate",
+            () -> new MoldBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY).strength(1.8F, 3.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.STONE).noOcclusion(), MoldBlock.Tipo.LAMINA));
+    public static final RegistryObject<Block> MOLD_BLOCK = registerSimple("mold_block",
+            () -> new MoldBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY).strength(2.0F, 3.5F)
+                    .sound(net.minecraft.world.level.block.SoundType.STONE).noOcclusion(), MoldBlock.Tipo.BLOQUE));
+    public static final RegistryObject<Block> ALUMINUM_BLOCK = registerMetalBlock("aluminum_block");
     public static final RegistryObject<Block> SLAG_BLOCK = registerSimple("slag_block",
             () -> new Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_GRAY).strength(1.5F, 6.0F)

@@ -49,6 +49,15 @@ public class EFConfig {
     public static final ForgeConfigSpec.DoubleValue COEF_RADIACION;
     public static final ForgeConfigSpec.DoubleValue TEMP_MAXIMA_MOTOR_C;
 
+    // ---- H3-F7: crisol, moldes y metal fundido ----
+    public static final ForgeConfigSpec.DoubleValue CRISOL_TERRACOTA_MAX_C;
+    public static final ForgeConfigSpec.DoubleValue CRISOL_REFRACTARIO_MAX_C;
+    public static final ForgeConfigSpec.IntValue TAU_CRISOL_TICKS;
+    public static final ForgeConfigSpec.IntValue COMBUSTIBLE_CRISOL_TICKS;
+    public static final ForgeConfigSpec.IntValue TAU_MOLDE_TICKS;
+    public static final ForgeConfigSpec.DoubleValue FUNDIDO_RECARGA_C;
+    public static final ForgeConfigSpec.IntValue FUNDIDO_TAU_TICKS;
+
     static {
         BUILDER.push("erosionflow");
         LITH_TICK_INTERVAL = BUILDER.comment("Intervalo en ticks entre procesos de litificación por chunk")
@@ -118,6 +127,22 @@ public class EFConfig {
                 .defineInRange("coefRadiacion", 0.02, 0.0, 0.5);
         TEMP_MAXIMA_MOTOR_C = BUILDER.comment("Límite superior de temperatura que puede alcanzar el motor (°C)")
                 .defineInRange("tempMaximaMotorC", 3000.0, 500.0, 5000.0);
+        BUILDER.pop();
+        BUILDER.push("fundicion");
+        CRISOL_TERRACOTA_MAX_C = BUILDER.comment("Temperatura máxima de uso del crisol de terracota (°C)")
+                .defineInRange("crisolTerracotaMaxC", 1100.0, 500.0, 3000.0);
+        CRISOL_REFRACTARIO_MAX_C = BUILDER.comment("Temperatura máxima de uso del crisol refractario (°C)")
+                .defineInRange("crisolRefractarioMaxC", 2000.0, 500.0, 5000.0);
+        TAU_CRISOL_TICKS = BUILDER.comment("Constante de tiempo de calentamiento/enfriamiento del crisol (ticks)")
+                .defineInRange("tauCrisolTicks", 40, 5, 600);
+        COMBUSTIBLE_CRISOL_TICKS = BUILDER.comment("Duración en ticks de un combustible sólido cargado en el crisol")
+                .defineInRange("combustibleCrisolTicks", 2400, 20, 24000);
+        TAU_MOLDE_TICKS = BUILDER.comment("Constante de tiempo de enfriamiento del metal en moldes (ticks)")
+                .defineInRange("tauMoldeTicks", 60, 5, 1200);
+        FUNDIDO_RECARGA_C = BUILDER.comment("Cuántos °C por encima de fusionMax arranca el metal fundido en el mundo")
+                .defineInRange("fundidoRecargaC", 150.0, 1.0, 2000.0);
+        FUNDIDO_TAU_TICKS = BUILDER.comment("Constante de tiempo de enfriamiento del metal fundido en el mundo (ticks)")
+                .defineInRange("fundidoTauTicks", 600, 10, 10000);
         BUILDER.pop();
         SPEC = BUILDER.build();
     }

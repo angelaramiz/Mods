@@ -55,11 +55,8 @@ public class EFFluids {
                 .block(() -> (LiquidBlock) bloque[0].get())
                 .slopeFindDistance(2).levelDecreasePerBlock(2).tickRate(10);
         RegistryObject<LiquidBlock> blk = MOLTEN_BLOCKS.register("molten_" + id,
-                () -> new LiquidBlock(() -> (net.minecraft.world.level.material.FlowingFluid) src.get(),
-                        BlockBehaviour.Properties.of().mapColor(MapColor.FIRE).replaceable()
-                                .noCollission().strength(100.0F).noLootTable().noOcclusion()
-                                .pushReaction(PushReaction.DESTROY).sound(SoundType.EMPTY)
-                                .lightLevel(st -> 11)));
+                () -> new com.angel.erosionflow.blocks.MoltenMetalBlock(id,
+                        () -> (net.minecraft.world.level.material.FlowingFluid) src.get()));
         bloque[0] = blk;
         MOLTEN_SOURCE.put(id, src);
         MOLTEN_BLOCK.put(id, blk);

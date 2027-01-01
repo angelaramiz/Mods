@@ -96,6 +96,7 @@ public class TemperaturaEventos {
         if (ahora % TransferenciaTermica.activos().intervaloTicks() == 0L) {
             MotorCalor.tick(sl);
         }
+        if (ahora % 5L == 0L) FundidosActivos.tick(sl, ahora);
         if (ahora % 20L == 0L) SincronizacionCalor.enviar(sl, ahora);
         Set<ItemEntity> set = SUELTOS.get(sl);
         if (set == null || set.isEmpty()) return;

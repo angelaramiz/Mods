@@ -277,6 +277,18 @@ public final class Materiales {
         asociar(a, "erosionflow:fire_clay_bricks", "fire_clay", FormaMaterial.NO_METAL);
         asociar(a, "erosionflow:silica_bricks", "fire_brick", FormaMaterial.NO_METAL);
         asociar(a, "erosionflow:magnesia_bricks", "fire_brick", FormaMaterial.NO_METAL);
+        // H3-F7: láminas de todos los metales fundibles y aluminio (sin ruta desde bauxita).
+        asociar(a, "erosionflow:gold_plate", "gold", FormaMaterial.LAMINA);
+        asociar(a, "erosionflow:aluminum_plate", "aluminum", FormaMaterial.LAMINA);
+        asociar(a, "erosionflow:bronze_plate", "bronze", FormaMaterial.LAMINA);
+        asociar(a, "erosionflow:brass_plate", "brass", FormaMaterial.LAMINA);
+        asociar(a, "erosionflow:steel_plate", "steel", FormaMaterial.LAMINA);
+        asociar(a, "erosionflow:tin_plate", "tin", FormaMaterial.LAMINA);
+        asociar(a, "erosionflow:lead_plate", "lead", FormaMaterial.LAMINA);
+        asociar(a, "erosionflow:zinc_plate", "zinc", FormaMaterial.LAMINA);
+        asociar(a, "erosionflow:silver_plate", "silver", FormaMaterial.LAMINA);
+        asociar(a, "erosionflow:aluminum_ingot", "aluminum", FormaMaterial.LINGOTE);
+        asociar(a, "erosionflow:aluminum_block", "aluminum", FormaMaterial.BLOQUE);
         return Collections.unmodifiableMap(a);
     }
 

@@ -82,6 +82,18 @@ public class EFItems {
             () -> new com.angel.erosionflow.items.ItemGotaFundida(
                     new Item.Properties().fireResistant()));
 
+    // H3-F7: láminas para los metales fundibles y aluminio (sin ruta desde bauxita).
+    public static final RegistryObject<Item> GOLD_PLATE = dust("gold_plate");
+    public static final RegistryObject<Item> ALUMINUM_PLATE = dust("aluminum_plate");
+    public static final RegistryObject<Item> BRONZE_PLATE = dust("bronze_plate");
+    public static final RegistryObject<Item> BRASS_PLATE = dust("brass_plate");
+    public static final RegistryObject<Item> STEEL_PLATE = dust("steel_plate");
+    public static final RegistryObject<Item> TIN_PLATE = dust("tin_plate");
+    public static final RegistryObject<Item> LEAD_PLATE = dust("lead_plate");
+    public static final RegistryObject<Item> ZINC_PLATE = dust("zinc_plate");
+    public static final RegistryObject<Item> SILVER_PLATE = dust("silver_plate");
+    public static final RegistryObject<Item> ALUMINUM_INGOT = dust("aluminum_ingot");
+
     /** Cubeta de ácido (recoge fuentes de agua ácida; dispensadores la sirven: es Dispensible). */
     public static final RegistryObject<Item> ACID_WATER_BUCKET = ITEMS.register("acid_water_bucket",
             () -> new net.minecraft.world.item.BucketItem(

@@ -110,4 +110,17 @@ public class EFBlockEntities {
                     () -> BlockEntityType.Builder
                             .of(AirPumpBlockEntity::new, EFBlocks.SCAFFOLD_AIR_PUMP.get())
                             .build(null));
+    // H3-F7: crisol y moldes.
+    public static final RegistryObject<BlockEntityType<com.angel.erosionflow.multiblock.CrucibleBlockEntity>> CRUCIBLE =
+            BLOCK_ENTITIES.register("crucible",
+                    () -> BlockEntityType.Builder
+                            .of(com.angel.erosionflow.multiblock.CrucibleBlockEntity::new,
+                                    EFBlocks.CRUCIBLE.get(), EFBlocks.REFRACTORY_CRUCIBLE.get())
+                            .build(null));
+    public static final RegistryObject<BlockEntityType<com.angel.erosionflow.multiblock.MoldBlockEntity>> MOLD =
+            BLOCK_ENTITIES.register("mold",
+                    () -> BlockEntityType.Builder
+                            .of(com.angel.erosionflow.multiblock.MoldBlockEntity::new,
+                                    EFBlocks.MOLD_INGOT.get(), EFBlocks.MOLD_PLATE.get(), EFBlocks.MOLD_BLOCK.get())
+                            .build(null));
 }

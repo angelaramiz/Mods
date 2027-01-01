@@ -173,5 +173,16 @@
   "fluid.erosionflow.molten_aluminum": "Molten aluminum",
   "fluid.erosionflow.molten_bronze": "Molten bronze",
   "fluid.erosionflow.molten_brass": "Molten brass",
-  "fluid.erosionflow.molten_steel": "Molten steel"
+  "fluid.erosionflow.molten_steel": "Molten steel",
+  "block.erosionflow.molten_copper": "Molten copper",
+  "block.erosionflow.molten_tin": "Molten tin",
+  "block.erosionflow.molten_lead": "Molten lead",
+  "block.erosionflow.molten_zinc": "Molten zinc",
+  "block.erosionflow.molten_silver": "Molten silver",
+  "block.erosionflow.molten_gold": "Molten gold",
+  "block.erosionflow.molten_iron": "Molten iron",
+  "block.erosionflow.molten_aluminum": "Molten aluminum",
+  "block.erosionflow.molten_bronze": "Molten bronze",
+  "block.erosionflow.molten_brass": "Molten brass",
+  "block.erosionflow.molten_steel": "Molten steel"
 }

@@ -309,3 +309,71 @@ Comprobaciones concretas por profundidad:
 - Se añade `/erosionflow lava <y>` (H3-F3) y los fluidos `molten_*` quedan
   registrados con texturas 32×32 propias; su enfriamiento/solidificación,
   ignición de inflamables y moldeo se completan en H3-F7.
+
+## Crisol, metal fundido y moldes (H3-F7)
+
+### Crisol
+
+- `erosionflow:crucible` (crisol de terracota, uso máximo 1,100 °C por
+  defecto): funde metales de bajo punto de fusión (estaño, plomo, zinc,
+  aluminio, plata, oro, cobre, bronce/latón), no hierro (1,538 °C) ni acero
+  (1,510 °C).
+- `erosionflow:refractory_crucible` (crisol refractario, uso máximo 2,000 °C):
+  permite fundir hierro/acero y cualquier metal de la tabla. Ambos están en
+  creativo; el refractario se fabrica con un crisol + ladrillos de arcilla
+  refractaria (disponibles en creativo en H3, sin saltar progresión).
+- Capacidad 2,592 mB (2 bloques / 18 lingotes). Se calienta por la fuente
+  debajo (fogata encendida 600 °C, fuego 600 °C, lava por `TemperaturaLava`,
+  magma 600 °C) o con combustible sólido cargado con clic derecho
+  (`charcoal`, `coal`, `coke`, `medium_coke_pile`; 2,400 ticks por unidad).
+  El aire forzado de un fuelle adyacente (`AireForzado`) sube el máximo del
+  combustible (coque 1,400 → 1,650 °C; carbón 1,200 → 1,350; vegetal 900 →
+  1,150), nunca el de la fogata. Calentamiento/enfriamiento simple con
+  τ=40 ticks configurable y multiplicador global.
+- Clic derecho con lingote/lámina/bloque de metal ya elaborado lo carga
+  entero (hasta la capacidad); al alcanzar exactamente `puntoFusionMaxC`
+  pasa a fundido. La **mena, crudos y polvos se rechazan** sin consumirse y
+  nunca producen metal en el crisol. Clic derecho con una `molten_drop`
+  añade su metal/mB. Clic derecho con vacío + agachado vierte un bloque
+  (1,296 mB) en la cara apuntada si hay sitio.
+- **Aleaciones** (`CrisolLogica` + `Aleaciones.evaluar` de H1-F3): mezclar
+  metales ya elaborados en proporción válida (p. ej. 9 partes de cobre +
+  1 de estaño = bronce; 3 cobre + 1 zinc = latón) convierte todo el
+  contenido a la aleación conservando los mB; una proporción inválida se
+  rechaza sin consumir ni destruir el contenido. El acero no se fabrica en
+  el crisol de H3 (requiere su cadena/era).
+- Al romper el crisol se devuelve el contenido exacto: bloques (1,296 mB),
+  lingotes (144 mB) y, si sobra fracción, una `molten_drop` con esos mB.
+
+### Metal fundido en el mundo
+
+- Fluidos `erosionflow:molten_<metal>` para cobre, estaño, plomo, zinc,
+  plata, oro, hierro, aluminio, bronce, latón y acero, con texturas 32×32
+  propias, tinte, luz y flujo limitado (distancia 2, tick 10). Se enfrían
+  de forma analítica: arrancan en `fusionMaxC + 150 °C` (configurable) y se
+  solidifican al bajar de `fusionC` (τ=600 ticks configurable × multiplicador).
+  El bloque fuente se convierte en el bloque sólido correspondiente
+  (vanilla `iron_block`/`copper_block`/`gold_block`, propios para el resto);
+  los bloques de flujo desaparecen sin crear metal (no duplican masa).
+- Mientras están activos prenden bloques inflamables cercanos (tablones,
+  troncos, hojas, lana, alfombras, escaleras/losas/vallas/puertas/trampillas
+  de madera, estandartes) colocando fuego encima.
+- Registro disperso `FundidosActivos`: solo se tickean los bloques de metal
+  fundido colocados, no todo el mundo.
+
+### Moldes
+
+- `erosionflow:mold_ingot` (144 mB → 1 lingote), `erosionflow:mold_plate`
+  (144 mB → 1 lámina) y `erosionflow:mold_block` (1,296 mB → 1 bloque).
+- Clic derecho en el molde con mano vacía vierte desde un crisol adyacente
+  con metal fundido (hasta llenar la capacidad; no mezcla metales distintos).
+  El molde enfría (τ=60 ticks configurable) y al solidificar guarda la pieza,
+  que se dibuja sobre el molde; clic derecho la recoge. Al romper el molde se
+  devuelve la pieza o el metal equivalente sin pérdida.
+- Cantidades conservadas: 144 mB = 1 lingote = 1 lámina; 1,296 mB = 1 bloque;
+  las láminas nuevas existen para los 11 metales (`erosionflow:<metal>_plate`
+  además de `iron_plate` y `copper_plate`) y el aluminio tiene lingote,
+  lámina y bloque sin ninguna vía desde la bauxita (solo creativo/colada).
+- Recetas: crisol (7 bolas de arcilla), crisol refractario (crisol + 8
+  ladrillos de arcilla refractaria), moldes (arcilla/terracota); ver
+  `docs/chains/temperatura.md`.
