@@ -1,0 +1,51 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "erosionflow:native_copper_pobre",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "erosionflow:native_copper_ore",
+              "properties": {
+                "grado": "pobre"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "erosionflow:native_copper_normal",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "erosionflow:native_copper_ore",
+              "properties": {
+                "grado": "normal"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "erosionflow:native_copper_rico",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "erosionflow:native_copper_ore",
+              "properties": {
+                "grado": "rico"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "random_sequence": "erosionflow:blocks/native_copper_ore"
+}

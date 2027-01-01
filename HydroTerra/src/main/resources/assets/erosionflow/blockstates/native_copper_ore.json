@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "grado=pobre": {
+      "model": "erosionflow:block/native_copper_ore_pobre"
+    },
+    "grado=normal": {
+      "model": "erosionflow:block/native_copper_ore_normal"
+    },
+    "grado=rico": {
+      "model": "erosionflow:block/native_copper_ore_rico"
+    }
+  }
+}

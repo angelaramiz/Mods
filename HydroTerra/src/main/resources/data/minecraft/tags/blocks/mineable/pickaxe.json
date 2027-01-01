@@ -8,6 +8,10 @@
     "erosionflow:mold_plate",
     "erosionflow:mold_block",
     "erosionflow:crucible",
-    "erosionflow:refractory_crucible"
+    "erosionflow:refractory_crucible",
+    "erosionflow:limestone",
+    "erosionflow:malachite_ore",
+    "erosionflow:native_copper_ore",
+    "erosionflow:fractured_rock"
   ]
 }

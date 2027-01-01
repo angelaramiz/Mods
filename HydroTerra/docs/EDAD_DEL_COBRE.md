@@ -175,8 +175,74 @@ referencia a LinePipes.
 
 ## H18-F4 — Minería de cobre
 
-(Se detalla en su fase: vetas de cobre con roca anfitriona, grados, manchas
-de malaquita, pico de cobre y cuaderno de rocas.)
+### Vetas finitas y poco profundas con roca anfitriona
+
+- `GeneracionVetas` (pura, determinista por semilla y chunk) + `ApiVetas`
+  (API mínima con proveedores por mineral; H18 registra solo `"cobre"` para
+  que H1-F6 añada las demás menas).
+- Se genera **como máximo una veta de cobre por chunk** (≈40 % de los chunks;
+  el chunk del punto de aparición siempre lleva una garantizada para poder
+  empezar en supervivencia). Cada veta tiene 8–13 celdas de mena y una
+  envoltura de roca anfitriona; es finita y no se regenera al extraerla.
+- **Roca anfitriona**: la malaquita aparece en `erosionflow:limestone`
+  (caliza, bloque nuevo 32×32) y el cobre nativo en `minecraft:basalt`
+  (basalto vanilla). La generación sustituye la roca común del subsuelo que
+  rodea la veta por la roca anfitriona cuando hace falta.
+- `VetasMundo` escucha `ChunkEvent.Load` y solo actúa si
+  `isNewChunk() == true` (chunks nuevos), un tick después de la carga. Nunca
+  modifica de golpe chunks ya generados de mundos existentes ni al extraer.
+- **Grados**: `malachite_ore` y `native_copper_ore` tienen la propiedad
+  `grado` (`pobre`, `normal`, `rico`), visible en tres texturas/modelos
+  distintos. Al minar sueltan 1 pieza del mismo grado: 72 / 144 / 216 mB de
+  cobre equivalente (el rico rinde el triple que el pobre).
+- **Manchas verdes de malaquita** (`erosionflow:malachite_stain`): 4–7
+  bloques agrupados en la superficie, en un radio de 2 del centro de la veta,
+  sustituyendo el suelo superficial (`grass_block`, `dirt`, `stone`, `sand`,
+  `gravel`, `terracotta`, `limestone`). Son un bloque normal sin tick ni
+  datos; guían hasta la veta subterránea poco profunda (a 3–5 bloques bajo la
+  superficie).
+- **Sin derrumbes**: todos los bloques de veta, roca anfitriona y manchas son
+  bloques normales de Minecraft (sin `FallingBlock`, sin voxels, sin
+  BlockEntity ni datos por bloque). Ninguna piedra común suelta metal: la
+  piedra (`minecraft:stone`) es estéril en el cuaderno y no hay receta que
+  convierta piedra común en metal.
+- **Cobre vanilla**: no se elimina ni se toca la mena de cobre vanilla
+  (`minecraft:copper_ore`, `deepslate_copper_ore`, `raw_copper`) ni su
+  fundición en horno vanilla. Ambos tipos conviven: el cobre vanilla sigue
+  siendo un atajo vanilla a lingotes de cobre; las vetas de H18 aportan
+  malaquita/cobre nativo con grado para el horno de arcilla y la cadena de la
+  Edad del Cobre, y no se generan minerales de otras menas nuevas.
+- **Primer cobre sin herramientas de cobre**: las menas están a poca
+  profundidad bajo las manchas y se pueden minar con un pico de piedra
+  vanilla (`needs_stone_tool` para las menas; la caliza/basalto con pico de
+  piedra). Ese primer mineral se funde en el horno de arcilla de H18-F1 con
+  carbón vegetal de la pila, sin necesitar hierro ni pico de cobre. El pico
+  de cobre es lento (velocidad 3.0, H18-F2) y rompe un bloque normal por
+  acción; sirve para abrir pozos y zanjas poco profundos, nunca pozos
+  automáticos.
+
+### Cuaderno de rocas (`erosionflow:rock_notebook`)
+
+- Se fabrica manualmente: 1 `minecraft:book` + 1 `minecraft:copper_ingot`.
+- Al usarlo sobre un bloque informa de esa roca si la reconoce, leyendo la
+  misma definición `Rocas` que usa la generación de vetas:
+  - **Caliza** (`erosionflow:limestone`): malaquita (pobre, normal o rica).
+  - **Basalto** (`minecraft:basalt`): cobre nativo (pobre, normal o rico).
+  - **Granito** (`minecraft:granite`): casiterita (documentada; su mena completa pertenece a H8).
+  - **Piedra común**: roca estéril, no contiene minerales metálicos.
+  - También reconoce las propias menas (con su grado) y la mancha superficial.
+- Un bloque desconocido (p. ej. obsidiana) responde que el cuaderno no lo
+  reconoce.
+
+### Fractura por fuego (regla mínima)
+
+- `FracturaFuego` es solo la regla mínima para H7-F6: `puedeFracturar` solo
+  acepta **roca común** (piedra, adoquín, pizarra, andesita, diorita, granito,
+  toba, calcita, basalto, caliza) o **mena de cobre o estaño expuesta**
+  (malaquita, cobre nativo, copper_ore vanilla, ids de estaño/casiterita), y
+  exige que el bloque tenga un vecino de aire/fuego. `aplicar` deja el bloque
+  en el estado fijo `erosionflow:fractured_rock` y registra vapor (STEAM) y
+  humo mineral (DUST) con `ApiEmisiones.emitir`.
 
 ## H18-F5 — Marcos de cobre
 

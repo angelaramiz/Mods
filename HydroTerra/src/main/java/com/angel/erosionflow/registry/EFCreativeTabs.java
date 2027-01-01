@@ -164,6 +164,13 @@ public class EFCreativeTabs {
                         output.accept(com.angel.erosionflow.registry.EFItems.BRONZE_SHOVEL.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.BRONZE_HOE.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.BRONZE_HAMMER.get());
+                        // H18-F4: caliza, menas con grado, manchas, roca fracturada y cuaderno de rocas.
+                        output.accept(EFBlocks.LIMESTONE.get());
+                        output.accept(EFBlocks.MALACHITE_ORE.get());
+                        output.accept(EFBlocks.NATIVE_COPPER_ORE.get());
+                        output.accept(EFBlocks.MALACHITE_STAIN.get());
+                        output.accept(EFBlocks.FRACTURED_ROCK.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.ROCK_NOTEBOOK.get());
                     })
                     .build());
 }

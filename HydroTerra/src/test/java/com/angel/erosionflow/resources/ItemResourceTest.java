@@ -71,7 +71,9 @@ public class ItemResourceTest extends BootstrapTest {
             // H18-F2: barra y herramientas de cobre; set de bronce solo creativo.
             "copper_bar", "copper_pickaxe", "copper_axe", "copper_shovel", "copper_hoe",
             "copper_hammer", "bronze_pickaxe", "bronze_axe", "bronze_shovel", "bronze_hoe",
-            "bronze_hammer");
+            "bronze_hammer",
+            // H18-F4: cuaderno de rocas.
+            "rock_notebook");
 
     /** Ids de los ítems registrados en EFItems (nombre de campo en minúsculas). */
     private static List<String> itemIdsDeEFItems() {

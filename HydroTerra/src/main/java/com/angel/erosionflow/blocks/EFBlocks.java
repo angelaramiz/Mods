@@ -180,6 +180,33 @@ public class EFBlocks {
             () -> new WhetstoneBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(MapColor.STONE).strength(1.6F, 3.0F)
                     .sound(net.minecraft.world.level.block.SoundType.STONE)));
+    // H18-F4: caliza, menas de cobre con grado, manchas superficiales y roca fracturada.
+    public static final RegistryObject<Block> LIMESTONE = registerSimple("limestone",
+            () -> new Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SAND).strength(1.5F, 3.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.STONE)
+                    .requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> MALACHITE_ORE = registerSimple("malachite_ore",
+            () -> new OreCobreBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SAND).strength(3.0F, 3.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.STONE)
+                    .requiresCorrectToolForDrops(),
+                    com.angel.erosionflow.cobre.MineralesCobre.Tipo.MALAQUITA));
+    public static final RegistryObject<Block> NATIVE_COPPER_ORE = registerSimple("native_copper_ore",
+            () -> new OreCobreBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK).strength(3.0F, 3.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.STONE)
+                    .requiresCorrectToolForDrops(),
+                    com.angel.erosionflow.cobre.MineralesCobre.Tipo.NATIVO));
+    public static final RegistryObject<Block> MALACHITE_STAIN = registerSimple("malachite_stain",
+            () -> new Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.EMERALD).strength(0.6F)
+                    .sound(net.minecraft.world.level.block.SoundType.GRASS)));
+    public static final RegistryObject<Block> FRACTURED_ROCK = registerSimple("fractured_rock",
+            () -> new Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE).strength(1.5F, 3.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.STONE)
+                    .requiresCorrectToolForDrops()));
 
     // H6-F3: chimeneas apilables (4 variantes por era) y filtros (2 eras).
     public static final RegistryObject<Block> CHIMNEY_BRICK = registerSimple("chimney_brick",

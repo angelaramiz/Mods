@@ -1,0 +1,51 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "erosionflow:malachite_pobre",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "erosionflow:malachite_ore",
+              "properties": {
+                "grado": "pobre"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "erosionflow:malachite_normal",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "erosionflow:malachite_ore",
+              "properties": {
+                "grado": "normal"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "erosionflow:malachite_rico",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "erosionflow:malachite_ore",
+              "properties": {
+                "grado": "rico"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "random_sequence": "erosionflow:blocks/malachite_ore"
+}

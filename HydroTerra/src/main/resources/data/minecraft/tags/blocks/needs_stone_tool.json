@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "erosionflow:malachite_ore",
+    "erosionflow:native_copper_ore"
+  ]
+}

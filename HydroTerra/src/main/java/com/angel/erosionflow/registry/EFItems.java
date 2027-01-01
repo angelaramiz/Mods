@@ -110,6 +110,10 @@ public class EFItems {
             () -> new com.angel.erosionflow.items.HerramientasCobre.Martillo(
                     com.angel.erosionflow.cobre.AtributosHerramientas.Metal.BRONCE, new Item.Properties()));
 
+    // H18-F4: cuaderno de rocas.
+    public static final RegistryObject<Item> ROCK_NOTEBOOK = ITEMS.register("rock_notebook",
+            () -> new com.angel.erosionflow.items.CuadernoRocasItem(new Item.Properties().stacksTo(1)));
+
     // H18-F1: minerales de cobre con grado (cobre nativo y malaquita).
     public static final RegistryObject<Item> NATIVE_COPPER_POBRE = dust("native_copper_pobre");
     public static final RegistryObject<Item> NATIVE_COPPER_NORMAL = dust("native_copper_normal");

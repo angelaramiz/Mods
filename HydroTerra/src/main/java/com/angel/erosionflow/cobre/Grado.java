@@ -1,7 +1,7 @@
 package com.angel.erosionflow.cobre;
 
 /** Grado de una mena o de un mineral de cobre (H18-F1/F4): pobre, normal o rico. */
-public enum Grado {
+public enum Grado implements net.minecraft.util.StringRepresentable {
     POBRE("pobre", 72.0),
     NORMAL("normal", 144.0),
     RICO("rico", 216.0);
@@ -15,6 +15,11 @@ public enum Grado {
     }
 
     public String id() {
+        return id;
+    }
+
+    @Override
+    public String getSerializedName() {
         return id;
     }
 

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "grado=pobre": {
+      "model": "erosionflow:block/malachite_ore_pobre"
+    },
+    "grado=normal": {
+      "model": "erosionflow:block/malachite_ore_normal"
+    },
+    "grado=rico": {
+      "model": "erosionflow:block/malachite_ore_rico"
+    }
+  }
+}
