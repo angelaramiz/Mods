@@ -154,5 +154,10 @@
   "estado.erosionflow.fundido": "molten",
   "tooltip.erosionflow.temperatura": "Temperature: %s °C · %s",
   "jade.erosionflow.maquina": "Max: %s °C · Target: %s °C",
-  "jade.erosionflow.fluido": "Fluid temperature: %s °C · %s"
+  "jade.erosionflow.fluido": "Fluid temperature: %s °C · %s",
+  "block.erosionflow.fire_clay_bricks": "Fire clay bricks",
+  "block.erosionflow.silica_bricks": "Silica bricks",
+  "block.erosionflow.magnesia_bricks": "Magnesia bricks",
+  "block.erosionflow.bellows": "Bellows",
+  "message.erosionflow.fuelle": "Bellows: forced air (%s s)"
 }

@@ -154,5 +154,10 @@
   "estado.erosionflow.fundido": "fundido",
   "tooltip.erosionflow.temperatura": "Temperatura: %s °C · %s",
   "jade.erosionflow.maquina": "Máx.: %s °C · Objetivo: %s °C",
-  "jade.erosionflow.fluido": "Temperatura del fluido: %s °C · %s"
+  "jade.erosionflow.fluido": "Temperatura del fluido: %s °C · %s",
+  "block.erosionflow.fire_clay_bricks": "Ladrillos de arcilla refractaria",
+  "block.erosionflow.silica_bricks": "Ladrillos de sílice",
+  "block.erosionflow.magnesia_bricks": "Ladrillos de magnesita",
+  "block.erosionflow.bellows": "Fuelle",
+  "message.erosionflow.fuelle": "Fuelle: aire forzado (%s s)"
 }

@@ -272,6 +272,11 @@ public final class Materiales {
         asociar(a, "erosionflow:steel_block", "steel", FormaMaterial.BLOQUE);
         // Bauxita: mena de aluminio (no se funde directamente; requiere electrólisis).
         asociar(a, "erosionflow:bauxite_powder", "aluminum", FormaMaterial.MENA);
+        // H3-F3: los tres niveles de ladrillo refractario se asocian a los
+        // materiales refractarios de H1 para conducción y pérdidas.
+        asociar(a, "erosionflow:fire_clay_bricks", "fire_clay", FormaMaterial.NO_METAL);
+        asociar(a, "erosionflow:silica_bricks", "fire_brick", FormaMaterial.NO_METAL);
+        asociar(a, "erosionflow:magnesia_bricks", "fire_brick", FormaMaterial.NO_METAL);
         return Collections.unmodifiableMap(a);
     }
 

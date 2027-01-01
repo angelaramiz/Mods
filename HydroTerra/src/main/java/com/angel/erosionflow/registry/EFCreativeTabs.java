@@ -78,6 +78,11 @@ public class EFCreativeTabs {
                         output.accept(EFBlocks.BRONZE_BLOCK.get());
                         output.accept(EFBlocks.BRASS_BLOCK.get());
                         output.accept(EFBlocks.STEEL_BLOCK.get());
+                        // H3-F3: ladrillos refractarios (3 niveles) y fuelle.
+                        output.accept(EFBlocks.FIRE_CLAY_BRICKS.get());
+                        output.accept(EFBlocks.SILICA_BRICKS.get());
+                        output.accept(EFBlocks.MAGNESIA_BRICKS.get());
+                        output.accept(EFBlocks.BELLOWS.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.ACID_WATER_BUCKET.get());
                         output.accept(EFBlocks.CO2_LAYER.get());
                         output.accept(EFBlocks.CH4_LAYER.get());

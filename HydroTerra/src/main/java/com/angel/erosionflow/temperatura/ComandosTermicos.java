@@ -27,6 +27,75 @@ public final class ComandosTermicos {
     public static void agregar(LiteralArgumentBuilder<CommandSourceStack> root) {
         root.then(construir("temperatura"));
         root.then(construir("temp"));
+        // H3-F3: fuentes, aislamiento y curva de lava
+        root.then(Commands.literal("fuentes")
+                .requires(src -> src.hasPermission(0))
+                .executes(ctx -> mostrarFuentes(ctx.getSource())));
+        root.then(Commands.literal("aislamiento")
+                .requires(src -> src.hasPermission(0))
+                .executes(ctx -> mostrarAislamiento(ctx.getSource())));
+        root.then(Commands.literal("lava")
+                .requires(src -> src.hasPermission(0))
+                .executes(ctx -> mostrarLavaActual(ctx.getSource()))
+                .then(Commands.argument("y", IntegerArgumentType.integer(-64, 320))
+                        .executes(ctx -> mostrarLava(ctx.getSource(),
+                                IntegerArgumentType.getInteger(ctx, "y")))));
+    }
+
+    private static void lineas(CommandSourceStack src, java.util.List<String> ls) {
+        for (String l : ls) envia(src, l);
+    }
+
+    private static int mostrarFuentes(CommandSourceStack src) {
+        FuentesCalor.Limites l = FuentesCalor.Limites.POR_DEFECTO;
+        envia(src, "Fuentes de calor (máximo °C, H3-F3):");
+        envia(src, "  Fogata encendida: " + ModeloTemperatura.formatearCelsius(FuentesCalor.maxFogata())
+                + " °C (apagada: no calienta)");
+        envia(src, "  Carbón vegetal: " + ModeloTemperatura.formatearCelsius(FuentesCalor.maxCarbonVegetal(false))
+                + " °C · con fuelle: " + ModeloTemperatura.formatearCelsius(FuentesCalor.maxCarbonVegetal(true)) + " °C");
+        envia(src, "  Carbón mineral: " + ModeloTemperatura.formatearCelsius(FuentesCalor.maxCarbonMineral(false))
+                + " °C · con fuelle: " + ModeloTemperatura.formatearCelsius(FuentesCalor.maxCarbonMineral(true)) + " °C");
+        envia(src, "  Coque: " + ModeloTemperatura.formatearCelsius(FuentesCalor.maxCoque(false))
+                + " °C · con aire forzado: " + ModeloTemperatura.formatearCelsius(FuentesCalor.maxCoque(true)) + " °C");
+        envia(src, "  Lava: " + ModeloTemperatura.formatearCelsius(TemperaturaLava.temperatura(63))
+                + " °C en superficie (y>=63) → " + ModeloTemperatura.formatearCelsius(TemperaturaLava.temperatura(-40))
+                + " °C en y=-40 → " + ModeloTemperatura.formatearCelsius(TemperaturaLava.temperatura(-64))
+                + " °C en bedrock (y<=-64)");
+        return 1;
+    }
+
+    private static int mostrarAislamiento(CommandSourceStack src) {
+        Aislamiento.Parametros p = Aislamiento.activos();
+        envia(src, "Aislamiento refractario (pérdida relativa; menor = retiene más):");
+        envia(src, "  Sin aislamiento: pérdida " + pct(Aislamiento.perdidaBase(Aislamiento.Nivel.NINGUNO, p)));
+        for (Aislamiento.Nivel n : new Aislamiento.Nivel[]{Aislamiento.Nivel.NIVEL_1, Aislamiento.Nivel.NIVEL_2, Aislamiento.Nivel.NIVEL_3}) {
+            envia(src, "  " + n.name().replace("NIVEL_", "Nivel ") + " (" + n.bloqueId().replace("erosionflow:", "")
+                    + "): uso hasta " + ModeloTemperatura.formatearCelsius(Aislamiento.temperaturaMaximaUso(n, p))
+                    + " °C · pérdida " + pct(Aislamiento.perdidaBase(n, p))
+                    + " (retiene " + pct(Aislamiento.retencion(n, p)) + " del calor que perdería sin aislamiento)");
+        }
+        envia(src, "  El aislamiento no sube el máximo de la fuente; por encima del uso avisa y pierde eficacia.");
+        return 1;
+    }
+
+    private static String pct(double v) {
+        return Math.round(v * 100.0) + "%";
+    }
+
+    private static int mostrarLavaActual(CommandSourceStack src) {
+        try {
+            ServerPlayer player = src.getPlayerOrException();
+            return mostrarLava(src, player.blockPosition().getY());
+        } catch (CommandSyntaxException e) {
+            return mostrarLava(src, 63);
+        }
+    }
+
+    private static int mostrarLava(CommandSourceStack src, int y) {
+        double t = TemperaturaLava.temperatura(y);
+        envia(src, "Lava en y=" + y + ": " + ModeloTemperatura.formatearCelsius(t) + " °C (Temperatura: "
+                + ModeloTemperatura.formatearCelsius(t) + " °C · " + estadoTexto(t, "") + ")");
+        return 1;
     }
 
     private static ArgumentBuilder<CommandSourceStack, ?> construir(String nombre) {

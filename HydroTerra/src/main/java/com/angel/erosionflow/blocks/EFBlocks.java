@@ -115,6 +115,27 @@ public class EFBlocks {
     public static final RegistryObject<Block> BRASS_BLOCK = registerMetalBlock("brass_block");
     public static final RegistryObject<Block> STEEL_BLOCK = registerMetalBlock("steel_block");
 
+    // H3-F3: tres niveles de ladrillo refractario (aislamiento) y fuelle manual.
+    public static final RegistryObject<Block> FIRE_CLAY_BRICKS = registerSimple("fire_clay_bricks",
+            () -> new Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.CLAY).strength(2.0F, 6.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.STONE)
+                    .requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> SILICA_BRICKS = registerSimple("silica_bricks",
+            () -> new Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.QUARTZ).strength(2.5F, 7.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.STONE)
+                    .requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> MAGNESIA_BRICKS = registerSimple("magnesia_bricks",
+            () -> new Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY).strength(3.0F, 8.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.STONE)
+                    .requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> BELLOWS = registerSimple("bellows",
+            () -> new BellowsBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(1.6F, 3.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.WOOD)));
+
     private static RegistryObject<Block> registerMetalBlock(String name) {
         RegistryObject<Block> block = BLOCKS.register(name, () -> new Block(
                 net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()

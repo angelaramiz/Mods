@@ -145,3 +145,55 @@ aleaciones con rango (bronce, latón, acero) pasan a **fundido** al completar
 - **HeatSync** (canal `erosionflow:main`, protocolo 6): cada 20 ticks envía a
   cada jugador solo las entradas activas del mapa disperso en un radio de 64
   bloques (máx. ±48 en Y). Los bloques fríos no viajan.
+
+## Fuentes de calor y aislamiento (H3-F3)
+
+| Fuente | Máximo por defecto | Con aire forzado |
+|---|---:|---:|
+| Fogata encendida | 600 °C | 600 °C (el fuelle no la sube) |
+| Carbón vegetal | 900 °C | 1,150 °C (permite fundir cobre a 1,085 °C) |
+| Carbón mineral | 1,200 °C | 1,350 °C |
+| Coque (`erosionflow:coke` / `medium_coke_pile`) | 1,400 °C | 1,650 °C (acero/hierro) |
+| Lava | curva por profundidad de `TemperaturaLava` (1,200 → 2,000 °C) | — |
+
+- Una fogata apagada, un horno sin combustible o cualquier fuente apagada
+  deja de calentar (temperatura ambiente). `FuelTiers` sigue mapeando
+  carbón vegetal / carbón / coque sin cambiar el comportamiento de las
+  máquinas existentes.
+- **Fuelle manual** (`erosionflow:bellows`, disponible en creativo y con
+  receta de planchas + cuero): clic derecho inyecta aire forzado durante
+  100 ticks (`fuelleDuracionTicks`, 100–1,200). Las fuentes adyacentes usan
+  su máximo con aire forzado. No usa energía animal y expone
+  `AireForzado.activar(...)` para engancharlo después a manivela/rueda de agua.
+- **Tres niveles de ladrillo refractario** como aislamiento:
+
+| Nivel | Bloque | Material asociado | Uso máximo | Pérdida (antes de sobrecalentar) |
+|---|---|---|---:|---:|
+| 1 | `erosionflow:fire_clay_bricks` | `fire_clay` | 1,500 °C | 0.65 |
+| 2 | `erosionflow:silica_bricks` | `fire_brick` (sílice) | 1,700 °C | 0.45 |
+| 3 | `erosionflow:magnesia_bricks` | `fire_brick` (magnesita/dolomita) | 2,000 °C | 0.25 |
+| — | sin aislamiento | — | — | 1.00 |
+
+  La temperatura de uso es distinta del punto de fusión del material (H1:
+  `fire_brick` funde a 1,650–1,800 °C, pero el nivel 1 se usa hasta 1,500 °C).
+  Por encima de su uso el revestimiento conserva menos calor (el factor de
+  pérdida sube hacia 1.0), avisa y publica `EventoCicloCalor` para el
+  mantenimiento de H19; no se implementa H19 aquí. Cada nivel reduce más la
+  pérdida y **el aislamiento nunca sube el máximo de la fuente**. Los tres
+  bloques quedan en creativo **sin recetas de supervivencia** para no saltar
+  la progresión (cada nivel requerirá un horno del nivel anterior y Bessemer
+  sílice, H9/H11/H12).
+- Configurables en `erosionflow-server.toml`: `fuenteFogataC`,
+  `fuenteCarbonVegetalC`, `fuenteCarbonVegetalFuelleC`, `fuenteCarbonMineralC`,
+  `fuenteCarbonMineralFuelleC`, `fuenteCoqueC`, `fuenteCoqueAireForzadoC`,
+  `lavaTempSuperficie`, `lavaTempBedrock`, `lavaAlturaSuperficie`,
+  `lavaAlturaBedrock`, `lavaExponente`, `aislamientoNivel1UsoC`,
+  `aislamientoNivel2UsoC`, `aislamientoNivel3UsoC`,
+  `aislamientoPerdidaSin`, `aislamientoPerdidaNivel1`,
+  `aislamientoPerdidaNivel2`, `aislamientoPerdidaNivel3`,
+  `fuelleDuracionTicks`.
+- Comandos: `/erosionflow fuentes` (máximos de cada fuente con/sin aire
+  forzado), `/erosionflow aislamiento` (comparativa de pérdida de los tres
+  niveles) y `/erosionflow lava <y>` (temperatura de la lava a esa altura).
+  La curva de lava se aplica igual en cualquier dimensión por defecto; puede
+  ajustarse por configuración.

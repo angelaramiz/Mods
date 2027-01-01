@@ -40,7 +40,16 @@ public final class TemperaturaLava {
     public static final Parametros POR_DEFECTO = new Parametros(1200.0, 2000.0, 63, -64, 4.11);
 
     public static Parametros parametrosActivos() {
-        return POR_DEFECTO;
+        try {
+            return new Parametros(
+                    com.angel.erosionflow.config.EFConfig.LAVA_TEMP_SUPERFICIE_C.get(),
+                    com.angel.erosionflow.config.EFConfig.LAVA_TEMP_BEDROCK_C.get(),
+                    com.angel.erosionflow.config.EFConfig.LAVA_ALTURA_SUPERFICIE.get(),
+                    com.angel.erosionflow.config.EFConfig.LAVA_ALTURA_BEDROCK.get(),
+                    com.angel.erosionflow.config.EFConfig.LAVA_EXPONENTE.get()).seguros();
+        } catch (RuntimeException | LinkageError sinConfigCargada) {
+            return POR_DEFECTO;
+        }
     }
 
     public static double temperatura(int y) {
