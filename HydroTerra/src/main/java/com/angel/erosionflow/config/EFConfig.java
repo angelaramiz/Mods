@@ -15,50 +15,8 @@ public class EFConfig {
     public static final ForgeConfigSpec.BooleanValue ENABLE_ATMOSPHERE;
     /** H6: multiplicador general de contaminación (0 desactiva el sistema; 1 normal). */
     public static final ForgeConfigSpec.DoubleValue ESCALA_CONTAMINACION;
-    public static final ForgeConfigSpec.IntValue RISE_MAX_Y;
-
-    // ---- H3-F1: motor de temperatura ----
-    /** 2 = procesos térmicos al doble de velocidad (duración / 2). */
-    public static final ForgeConfigSpec.DoubleValue MULTIPLICADOR_TIEMPO;
-
-    // ---- H3-F3: fuentes de calor, lava y aislamiento refractario ----
-    public static final ForgeConfigSpec.IntValue FUELLE_DURACION_TICKS;
-    public static final ForgeConfigSpec.DoubleValue FUENTE_FOGATA_C;
-    public static final ForgeConfigSpec.DoubleValue FUENTE_CARBON_VEGETAL_C;
-    public static final ForgeConfigSpec.DoubleValue FUENTE_CARBON_VEGETAL_FUELLE_C;
-    public static final ForgeConfigSpec.DoubleValue FUENTE_CARBON_MINERAL_C;
-    public static final ForgeConfigSpec.DoubleValue FUENTE_CARBON_MINERAL_FUELLE_C;
-    public static final ForgeConfigSpec.DoubleValue FUENTE_COQUE_C;
-    public static final ForgeConfigSpec.DoubleValue FUENTE_COQUE_AIRE_FORZADO_C;
-    public static final ForgeConfigSpec.DoubleValue LAVA_TEMP_SUPERFICIE_C;
-    public static final ForgeConfigSpec.DoubleValue LAVA_TEMP_BEDROCK_C;
-    public static final ForgeConfigSpec.IntValue LAVA_ALTURA_SUPERFICIE;
-    public static final ForgeConfigSpec.IntValue LAVA_ALTURA_BEDROCK;
-    public static final ForgeConfigSpec.DoubleValue LAVA_EXPONENTE;
-    public static final ForgeConfigSpec.DoubleValue AISLAMIENTO_NIVEL1_USO_C;
-    public static final ForgeConfigSpec.DoubleValue AISLAMIENTO_NIVEL2_USO_C;
-    public static final ForgeConfigSpec.DoubleValue AISLAMIENTO_NIVEL3_USO_C;
-    public static final ForgeConfigSpec.DoubleValue AISLAMIENTO_PERDIDA_SIN;
-    public static final ForgeConfigSpec.DoubleValue AISLAMIENTO_PERDIDA_NIVEL1;
-    public static final ForgeConfigSpec.DoubleValue AISLAMIENTO_PERDIDA_NIVEL2;
-    public static final ForgeConfigSpec.DoubleValue AISLAMIENTO_PERDIDA_NIVEL3;
-
-    // ---- H3-F4: conducción y radiación limitadas ----
-    public static final ForgeConfigSpec.IntValue INTERVALO_CALOR_TICKS;
-    public static final ForgeConfigSpec.IntValue RADIO_RADIACION;
-    public static final ForgeConfigSpec.IntValue SALTOS_CONDUCCION;
-    public static final ForgeConfigSpec.DoubleValue COEF_CONDUCCION;
-    public static final ForgeConfigSpec.DoubleValue COEF_RADIACION;
-    public static final ForgeConfigSpec.DoubleValue TEMP_MAXIMA_MOTOR_C;
-
-    // ---- H3-F7: crisol, moldes y metal fundido ----
-    public static final ForgeConfigSpec.DoubleValue CRISOL_TERRACOTA_MAX_C;
-    public static final ForgeConfigSpec.DoubleValue CRISOL_REFRACTARIO_MAX_C;
-    public static final ForgeConfigSpec.IntValue TAU_CRISOL_TICKS;
-    public static final ForgeConfigSpec.IntValue COMBUSTIBLE_CRISOL_TICKS;
-    public static final ForgeConfigSpec.IntValue TAU_MOLDE_TICKS;
-    public static final ForgeConfigSpec.DoubleValue FUNDIDO_RECARGA_C;
-    public static final ForgeConfigSpec.IntValue FUNDIDO_TAU_TICKS;
+    /** H6-F3: altura máxima de una chimenea en bloques (1..64). */
+    public static final ForgeConfigSpec.IntValue CHIMENEA_ALTURA_MAX;
 
     static {
         BUILDER.push("erosionflow");
@@ -68,6 +26,8 @@ public class EFConfig {
                 .define("enableAtmosphere", true);
         ESCALA_CONTAMINACION = BUILDER.comment("H6: multiplicador general de contaminación (0 desactiva la emisión/simulación; 1 = normal)")
                 .defineInRange("contaminationScale", 1.0, 0.0, 10.0);
+        CHIMENEA_ALTURA_MAX = BUILDER.comment("H6-F3: altura máxima de una chimenea en bloques (tope 32 por defecto)")
+                .defineInRange("chimeneaAlturaMax", 32, 1, 64);
         RISE_MAX_Y = BUILDER.comment("Altura Y máxima a la que sube el humo antes de disiparse")
                 .defineInRange("atmosphereRiseMaxY", 250, -64, 320);
         MULTIPLICADOR_TIEMPO = BUILDER

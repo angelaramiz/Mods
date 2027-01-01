@@ -229,5 +229,20 @@
   "comando.erosionflow.viento_auto": "automatic",
   "comando.erosionflow.viento_fijado": "fixed",
   "comando.erosionflow.viento_fijar": "Wind fixed: %s° (%s), strength %s",
-  "comando.erosionflow.viento_quitar": "Automatic wind restored"
+  "comando.erosionflow.viento_quitar": "Automatic wind restored",
+  "block.erosionflow.chimney_brick": "Brick chimney",
+  "block.erosionflow.chimney_fire_clay": "Fire clay chimney",
+  "block.erosionflow.chimney_silica": "Silica chimney",
+  "block.erosionflow.chimney_magnesia": "Magnesia chimney",
+  "block.erosionflow.filter_ash": "Ash filter",
+  "block.erosionflow.filter_sulfur": "Sulfur filter",
+  "item.erosionflow.sulfur_residue": "Sulfur residue",
+  "message.erosionflow.filtro_vacio": "The filter is empty",
+  "message.erosionflow.filtro_retirado": "Filter emptied: %s byproduct(s) to inventory",
+  "jade.erosionflow.chimenea": "Chimney: %s blocks tall",
+  "jade.erosionflow.chimenea_obstruida": "Output obstructed!",
+  "jade.erosionflow.filtro": "Filter: %s/%s",
+  "jade.erosionflow.filtro_lleno_line": "Filter: %s/%s (full)",
+  "jade.erosionflow.filtro_lleno": "Full: right-click to collect byproducts",
+  "comando.erosionflow.contaminacion_limpiada": "Contamination cleared in this dimension"
 }

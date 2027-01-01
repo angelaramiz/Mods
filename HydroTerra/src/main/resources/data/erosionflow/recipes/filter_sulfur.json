@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PSP",
+    "SCS",
+    "PSP"
+  ],
+  "key": {
+    "P": {
+      "item": "erosionflow:steel_plate"
+    },
+    "S": {
+      "item": "erosionflow:steel_ingot"
+    },
+    "C": {
+      "item": "erosionflow:coke"
+    }
+  },
+  "result": {
+    "item": "erosionflow:filter_sulfur",
+    "count": 1
+  }
+}

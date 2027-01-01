@@ -48,6 +48,7 @@ public class CommonEvents {
             com.angel.erosionflow.atmos.RegistroEmisores.alCargarChunk(sl, lc);
             com.angel.erosionflow.atmos.AtmosphereTicker.encolarDeteccionEstaticas(sl, lc.getPos());
             com.angel.erosionflow.atmos.AtmosphereTicker.alCargarChunk(sl, lc.getPos());
+            com.angel.erosionflow.atmos.ConexionHumos.invalidar(sl);
         }
     }
 
@@ -59,6 +60,7 @@ public class CommonEvents {
             var atm = AtmosphereStorage.existing(sl);
             if (atm != null) atm.marcarTick(lc.getPos(), sl.getGameTime());
             com.angel.erosionflow.atmos.RegistroEmisores.limpiarChunk(sl, lc.getPos());
+            com.angel.erosionflow.atmos.ConexionHumos.limpiarChunk(sl, lc.getPos());
         }
     }
 
@@ -66,6 +68,7 @@ public class CommonEvents {
     public static void onNeighborNotify(net.minecraftforge.event.level.BlockEvent.NeighborNotifyEvent event) {
         if (event.getLevel() instanceof ServerLevel sl) {
             com.angel.erosionflow.atmos.RegistroEmisores.actualizar(sl, event.getPos());
+            com.angel.erosionflow.atmos.ConexionHumos.invalidar(sl);
         }
     }
 
@@ -85,6 +88,7 @@ public class CommonEvents {
         }
         if (event.getLevel() instanceof ServerLevel slBreak) {
             com.angel.erosionflow.atmos.RegistroEmisores.retirar(slBreak, event.getPos());
+            com.angel.erosionflow.atmos.ConexionHumos.invalidar(slBreak);
         }
         if (gas == null || !(event.getLevel() instanceof ServerLevel sl)) return;
         var storage = AtmosphereStorage.existing(sl);

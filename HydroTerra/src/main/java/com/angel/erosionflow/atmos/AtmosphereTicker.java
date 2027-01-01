@@ -86,15 +86,38 @@ public class AtmosphereTicker {
         long t0 = System.nanoTime();
         chunksProcesados++;
         int[] emitted = new int[AtmosGas.values().length];
+        AtmosphereStorage storage = AtmosphereStorage.get(level);
+        storage.marcarTick(pos, level.getGameTime());
+        boolean hayEmision = false;
         // H6-F1: solo emisores activos registrados (nada de recorrer BEs inactivos).
-        Emisiones.Tasa tasa = RegistroEmisores.tasaDeChunk(level, pos);
-        int[] em = tasa.aArreglo();
-        System.arraycopy(em, 0, emitted, 0, emitted.length);
+        // H6-F3: cada emisor pasa por su chimenea/filtros y se reparte a favor del viento.
+        for (RegistroEmisores.EmisorActivo activo : RegistroEmisores.emisoresActivosEnChunk(level, pos)) {
+            ConexionHumos.Conexion conexion = ConexionHumos.buscar(level, activo.pos());
+            Emisiones.Tasa trasFiltro = ConexionHumos.aplicarFiltros(level, conexion, activo.tasa());
+            if (trasFiltro.vacia()) continue;
+            for (Humos.Reparto reparto : ConexionHumos.repartir(level, conexion, trasFiltro)) {
+                ChunkPos destino = new ChunkPos(pos.x + reparto.dx(), pos.z + reparto.dz());
+                boolean local = reparto.dx() == 0 && reparto.dz() == 0;
+                if (local || level.getChunkSource().getChunkNow(destino.x, destino.z) == null) {
+                    // Si el chunk de dispersión no está cargado, su parte se queda
+                    // en el local (no se crean entradas en chunks descargados).
+                    int[] a = reparto.tasa().aArreglo();
+                    for (int i = 0; i < a.length; i++) emitted[i] += a[i];
+                    hayEmision |= !reparto.tasa().vacia();
+                } else if (ApiEmisiones.activo()) {
+                    for (AtmosGas gas : AtmosGas.values()) {
+                        int v = reparto.tasa().get(gas);
+                        if (v > 0) storage.add(destino, gas, v);
+                    }
+                    hayEmision = true;
+                }
+            }
+        }
         if (contaminado || estatico) {
             int[] wild = sampleStaticSources(level, pos);
             for (AtmosGas gas : AtmosGas.values()) emitted[gas.index] += wild[gas.index];
         }
-        boolean active = false;
+        boolean active = hayEmision;
         for (int i = 0; i < AtmosGas.values().length; i++) active |= emitted[i] > 0;
         active |= contaminado;
         growEmissionLayers(level, pos);
@@ -102,8 +125,6 @@ public class AtmosphereTicker {
             registrarMs(t0);
             return;
         }
-        AtmosphereStorage storage = AtmosphereStorage.get(level);
-        storage.marcarTick(pos, level.getGameTime());
         if (ApiEmisiones.activo()) {
             for (AtmosGas gas : AtmosGas.values()) {
                 if (emitted[gas.index] > 0) storage.add(pos, gas, emitted[gas.index]);
@@ -602,21 +623,21 @@ public class AtmosphereTicker {
             case CO2 -> EFBlocks.CO2_CONC.get();
             case CH4 -> EFBlocks.CH4_CONC.get();
             case N2O -> EFBlocks.N2O_CONC.get();
-            case SO2 -> EFBlocks.SO2_CONC.get();
-            case HFC -> EFBlocks.HFC_CONC.get();
-            case SF6 -> EFBlocks.SF6_CONC.get();
-            case STEAM -> EFBlocks.STEAM_CONC.get();
-            case CO, DUST -> null;
-        };
+            case SO2     static void growEmissionLayers(ServerLevel level, ChunkPos pos) {
+        int ops = 0;
+        for (RegistroEmisores.EmisorActivo activo : RegistroEmisores.emisoresActivosEnChunk(level, pos)) {
+            if (ops >= EMIT_LAYER_OPS_PER_TICK) return;
+            BlockEntity be = level.getBlockEntity(activo.pos());
+            AtmosGas gas = emitterLayerGas(be);
+            if (gas == null) continue;
+            ConexionHumos.Conexion conexion = ConexionHumos.buscar(level, activo.pos());
+            BlockPos inicio = conexion.tienePaso() && !conexion.obstruida()
+                    ? conexion.boca() : activo.pos().above();
+            if (growColumn(level, inicio, gas)) ops++;
+        }
     }
 
-    static boolean isAnyLayer(BlockState state) {
-        return state.getBlock() instanceof com.angel.erosionflow.blocks.SmogLayerBlock;
-    }
-
-    /**
-     * Gas de la COLUMNA visible por emisor (null si apagado o no emisor):
-     * uno solo por emisor (el dominante) para no multiplicar columnas.
+ominante) para no multiplicar columnas.
      * horno/alto horno→SO2? no: horno normal→CO2, alto horno→SO2,
      * hoguera→CO2, hoguera de almas→SO2.
      */

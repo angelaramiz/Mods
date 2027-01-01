@@ -184,3 +184,75 @@ paso fraccionario estocástico; las tasas están en `RECUP_*`:
 vecino descargado), `RecuperacionTest` (días de Minecraft, polvo antes que
 gases, lluvia/árboles, offline y eliminación de la entrada) y
 `SincronizacionAireTest`.
+
+## H6-F3 — Chimeneas y filtros
+
+### Chimeneas apilables
+
+Bloques normales (sin BlockEntity, sin voxels) que se apilan verticalmente:
+
+| Bloque | Era | Ladrillo/receta | Factor de dispersión |
+|---|---|---|---:|
+| `chimney_brick` | H9 Edad del Hierro | 7 `minecraft:brick` → 2 | 1.00 |
+| `chimney_fire_clay` | H10 Preindustrial | 7 `fire_clay_bricks` → 2 | 1.15 |
+| `chimney_silica` | H11 1.ª Revolución Industrial | 7 `silica_bricks` → 2 | 1.25 |
+| `chimney_magnesia` | H12 2.ª Revolución Industrial | 7 `magnesia_bricks` → 2 | 1.35 |
+
+- La chimenea se conecta al emisor colocándola **encima** o **junto a él**
+  (prioridad encima; si no, vecinos horizontales). `ConexionHumos` recorre la
+  pila de chimeneas y filtros, eleva el punto de emisión a la boca superior
+  (`boca`) y guarda la conexión en caché; la caché se invalida con una versión
+  por dimensión cuando cambian bloques (`NeighborNotifyEvent`, `BreakEvent`,
+  carga/descarga de chunk), nunca se recalcula cada tick.
+- Altura máxima configurable: `erosionflow.chimeneaAlturaMax` (32 por defecto;
+  1..64). Si hay más bloques de chimenea que el máximo, la salida se considera
+  obstruida. Si la boca está tapada por un bloque sólido o fluido, el emisor
+  emite **como si no tuviera chimenea** (contaminación local completa) y Jade
+  avisa «¡Salida obstruida!».
+- La chimenea **no elimina** contaminación: `Humos.repartir` conserva
+  exactamente la masa de cada gas. La fracción dispersada es
+  `min(0.80, 0.04 × factor_variante × altura)` y se reparte entre
+  `1 + min(4, altura/8)` chunks a favor del viento (dirección de rejilla de 8
+  rumbos según el viento actual), con pesos decrecientes; el resto queda en el
+  chunk local. Cuanto más alta es la chimenea, menor es la contaminación
+  local con la misma fuente y el mismo tiempo.
+- Si un chunk de dispersión no está cargado, su parte se queda en el chunk
+  local (no se crean entradas en chunks descargados). El humo visible de las
+  columnas (`growEmissionLayers`) sale por la boca superior de la chimenea.
+- La chimenea no duplica emisión: cada emisor activo se procesa una sola vez
+  por paso en `AtmosphereTicker.tickChunk` y su tasa pasa una sola vez por
+  filtros y reparto. Jade muestra «Chimenea: N bloques de altura».
+
+### Filtros
+
+| Bloque | Era | Capacidad | Polvo | CO | SO2 | Receta |
+|---|---|---:|---:|---:|---:|---|
+| `filter_ash` | H10 Preindustrial | 240 | 85 % | 25 % | 20 % | 6 `steel_ingot` + 2 `charcoal` + 1 `coke` |
+| `filter_sulfur` | H11 1.ª Revolución Industrial | 300 | 60 % | 40 % | 85 % | 4 `steel_plate` + 4 `steel_ingot` + 1 `coke` |
+
+- Los filtros se instalan en la pila: encima del emisor, entre el emisor y la
+  chimenea o encima de la chimenea. El gas pasa por los filtros de abajo hacia
+  arriba antes de dispersarse; cada uno captura solo polvo, CO y SO2 (el CO2 y
+  el resto de gases no se capturan). La captura consume capacidad; si se llena,
+  deja de capturar y el gas restante pasa igual (reduce la contaminación total
+  mientras tiene capacidad).
+- Ambos filtros son de una era posterior a la chimenea de ladrillo (H10/H11 >
+  H9) y sus recetas exigen acero; las chimeneas refractarias usan los tres
+  niveles de ladrillo de H3 sin recetas que entreguen ladrillos gratis.
+- Subproductos al retirar con clic derecho: `erosionflow:slag` (escoria/ceniza)
+  = `polvo_capturado / 80` y `erosionflow:sulfur_residue` (residuo de azufre) =
+  `so2_capturado / 30`. No hay bucle de recursos: la escoria no vuelve a metal
+  y el residuo de azufre es un subproducto sin receta de retorno. Al llenarse
+  el filtro avisa en Jade («Lleno: clic derecho para retirar subproductos») y
+  emite señal de comparador (0..15 según carga) hasta que el jugador lo vacía.
+- Solo los filtros que han capturado algo guardan datos en NBT
+  (`FiltroBlockEntity.saveAdditional` no escribe nada si está vacío).
+- `compat/jade/HumosJade` muestra altura/obstrucción de chimeneas y
+  carga/capacidad/lleno de filtros.
+
+### Pruebas
+
+`HumosTest` (alturas, conservación, viento, obstrucción), `FiltrosTest`
+(captura de cada filtro, capacidad, subproductos, eras) y
+`RecursosH6F3Test` (modelos, texturas 32×32, loot, traducciones, recetas y
+`docs/chains/contaminacion.md`).

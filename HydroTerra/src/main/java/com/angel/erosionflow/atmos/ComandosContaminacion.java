@@ -17,7 +17,10 @@ public final class ComandosContaminacion {
     public static void agregar(LiteralArgumentBuilder<CommandSourceStack> root) {
         root.then(Commands.literal("contaminacion")
                 .requires(src -> src.hasPermission(0))
-                .executes(ctx -> mostrar(ctx.getSource())));
+                .executes(ctx -> mostrar(ctx.getSource()))
+                .then(Commands.literal("limpiar")
+                        .requires(src -> src.hasPermission(2))
+                        .executes(ctx -> limpiar(ctx.getSource()))));
         // H6-F2: consulta y fijado del viento por dimensión.
         root.then(Commands.literal("viento")
                 .requires(src -> src.hasPermission(0))
@@ -32,6 +35,13 @@ public final class ComandosContaminacion {
                 .then(Commands.literal("quitar")
                         .requires(src -> src.hasPermission(2))
                         .executes(ctx -> quitarViento(ctx.getSource()))));
+    }
+
+    private static int limpiar(CommandSourceStack src) {
+        AtmosphereStorage st = AtmosphereStorage.existing(src.getLevel());
+        if (st != null) st.clearAll();
+        src.sendSuccess(() -> Component.translatable("comando.erosionflow.contaminacion_limpiada"), false);
+        return 1;
     }
 
     public static int mostrarViento(CommandSourceStack src) {

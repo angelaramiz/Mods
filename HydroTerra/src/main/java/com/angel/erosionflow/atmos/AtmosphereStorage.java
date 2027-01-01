@@ -163,6 +163,15 @@ public class AtmosphereStorage extends SavedData {
         return cambio;
     }
 
+    /** Borra toda la contaminación de la dimensión (comando de operador). */
+    public void clearAll() {
+        if (!levels.isEmpty() || !ultimoTick.isEmpty()) {
+            levels.clear();
+            ultimoTick.clear();
+            setDirty();
+        }
+    }
+
     /** Número de chunks que guardan algún gas (solo contaminados). */
     public int totalChunks() {
         return levels.size();

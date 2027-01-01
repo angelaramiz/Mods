@@ -117,6 +117,12 @@ public class EFBlockEntities {
                             .of(com.angel.erosionflow.multiblock.CrucibleBlockEntity::new,
                                     EFBlocks.CRUCIBLE.get(), EFBlocks.REFRACTORY_CRUCIBLE.get())
                             .build(null));
+    public static final RegistryObject<BlockEntityType<com.angel.erosionflow.blocks.FiltroBlockEntity>> FILTRO =
+            BLOCK_ENTITIES.register("filtro",
+                    () -> BlockEntityType.Builder
+                            .of(com.angel.erosionflow.blocks.FiltroBlockEntity::new,
+                                    EFBlocks.FILTER_ASH.get(), EFBlocks.FILTER_SULFUR.get())
+                            .build(null));
     public static final RegistryObject<BlockEntityType<com.angel.erosionflow.multiblock.MoldBlockEntity>> MOLD =
             BLOCK_ENTITIES.register("mold",
                     () -> BlockEntityType.Builder

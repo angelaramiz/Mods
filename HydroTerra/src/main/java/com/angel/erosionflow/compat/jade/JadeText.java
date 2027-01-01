@@ -103,6 +103,25 @@ public final class JadeText {
         return Component.translatable("jade.erosionflow.verb." + modulePath, result, percent);
     }
 
+    /** H6-F3: altura de la chimenea y aviso de salida obstruida. */
+    public static Component chimneyHeight(int altitud) {
+        return Component.translatable("jade.erosionflow.chimenea", altitud);
+    }
+
+    public static Component chimneyObstructed() {
+        return Component.translatable("jade.erosionflow.chimenea_obstruida");
+    }
+
+    /** H6-F3: estado del filtro (carga/capacidad) y aviso de lleno. */
+    public static Component filterStatus(int carga, int capacidad, boolean lleno) {
+        return Component.translatable(lleno ? "jade.erosionflow.filtro_lleno_line" : "jade.erosionflow.filtro",
+                carga, capacidad);
+    }
+
+    public static Component filterFull() {
+        return Component.translatable("jade.erosionflow.filtro_lleno");
+    }
+
     /** Limpieza de la bomba de aire: gas + nivel restante en el chunk. */
     public static Component scrubLine(Component gas, int level) {
         return Component.translatable("jade.erosionflow.scrub", gas, level);

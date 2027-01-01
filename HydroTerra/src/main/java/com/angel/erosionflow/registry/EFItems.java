@@ -74,6 +74,9 @@ public class EFItems {
     public static final RegistryObject<Item> BRASS_INGOT = dust("brass_ingot");
     public static final RegistryObject<Item> STEEL_INGOT = dust("steel_ingot");
 
+    // H6-F3: residuo de azufre de los filtros (azufre capturado del SO2).
+    public static final RegistryObject<Item> SULFUR_RESIDUE = dust("sulfur_residue");
+
     // H3-F6: escoria (sin valor metálico) y gota de metal fundido (conserva
     // material y mB cuando un lingote/lámina se funde en lava).
     public static final RegistryObject<Item> SLAG = ITEMS.register("slag",

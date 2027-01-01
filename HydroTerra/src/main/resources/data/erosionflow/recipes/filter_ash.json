@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "BCB",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "erosionflow:steel_ingot"
+    },
+    "B": {
+      "item": "minecraft:charcoal"
+    },
+    "C": {
+      "item": "erosionflow:coke"
+    }
+  },
+  "result": {
+    "item": "erosionflow:filter_ash",
+    "count": 1
+  }
+}

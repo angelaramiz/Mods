@@ -229,5 +229,20 @@
   "comando.erosionflow.viento_auto": "automático",
   "comando.erosionflow.viento_fijado": "fijado",
   "comando.erosionflow.viento_fijar": "Viento fijado: %s° (%s), fuerza %s",
-  "comando.erosionflow.viento_quitar": "Viento automático restaurado"
+  "comando.erosionflow.viento_quitar": "Viento automático restaurado",
+  "block.erosionflow.chimney_brick": "Chimenea de ladrillo",
+  "block.erosionflow.chimney_fire_clay": "Chimenea de arcilla refractaria",
+  "block.erosionflow.chimney_silica": "Chimenea de sílice",
+  "block.erosionflow.chimney_magnesia": "Chimenea de magnesita",
+  "block.erosionflow.filter_ash": "Filtro de ceniza",
+  "block.erosionflow.filter_sulfur": "Filtro de azufre",
+  "item.erosionflow.sulfur_residue": "Residuo de azufre",
+  "message.erosionflow.filtro_vacio": "El filtro está vacío",
+  "message.erosionflow.filtro_retirado": "Filtro vaciado: %s subproducto(s) al inventario",
+  "jade.erosionflow.chimenea": "Chimenea: %s bloques de altura",
+  "jade.erosionflow.chimenea_obstruida": "¡Salida obstruida!",
+  "jade.erosionflow.filtro": "Filtro: %s/%s",
+  "jade.erosionflow.filtro_lleno_line": "Filtro: %s/%s (lleno)",
+  "jade.erosionflow.filtro_lleno": "Lleno: clic derecho para retirar subproductos",
+  "comando.erosionflow.contaminacion_limpiada": "Contaminación eliminada en esta dimensión"
 }

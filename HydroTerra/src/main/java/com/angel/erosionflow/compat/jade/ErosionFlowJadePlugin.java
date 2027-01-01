@@ -61,6 +61,9 @@ public class ErosionFlowJadePlugin implements IWailaPlugin {
                 com.angel.erosionflow.multiblock.ScaffoldOutputFunnelBlockEntity.class}) {
             registration.registerBlockDataProvider(TemperaturaJade.INSTANCE, cls);
         }
+        // H6-F3: estado de los filtros (solo datos si capturaron algo).
+        registration.registerBlockDataProvider(HumosJade.INSTANCE,
+                com.angel.erosionflow.blocks.FiltroBlockEntity.class);
         // H6-F1: emisiones de emisores activos (hornos, calderas, crisoles, fogatas).
         for (Class<? extends net.minecraft.world.level.block.entity.BlockEntity> cls : new Class[]{
                 net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.class,
@@ -116,6 +119,11 @@ public class ErosionFlowJadePlugin implements IWailaPlugin {
         // H3-F2: temperatura en todos los bloques (la jerarquía cubre subclases).
         registration.registerBlockComponent(TemperaturaJade.INSTANCE,
                 net.minecraft.world.level.block.Block.class);
+        // H6-F3: chimeneas y filtros.
+        registration.registerBlockComponent(HumosJade.INSTANCE,
+                com.angel.erosionflow.blocks.ChimeneaBlock.class);
+        registration.registerBlockComponent(HumosJade.INSTANCE,
+                com.angel.erosionflow.blocks.FiltroBlock.class);
         // H6-F1: emisiones de emisores activos.
         for (Class<? extends net.minecraft.world.level.block.Block> cls : new Class[]{
                 net.minecraft.world.level.block.FurnaceBlock.class,

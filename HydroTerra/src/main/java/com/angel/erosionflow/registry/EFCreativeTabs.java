@@ -131,6 +131,14 @@ public class EFCreativeTabs {
                         output.accept(EFBlocks.ACID_PUDDLE.get());
                         output.accept(EFBlocks.COARSE_GRAVEL.get());
                         output.accept(EFBlocks.ACID_MUD.get());
+                        // H6-F3: chimeneas, filtros y residuo de azufre.
+                        output.accept(EFBlocks.CHIMNEY_BRICK.get());
+                        output.accept(EFBlocks.CHIMNEY_FIRE_CLAY.get());
+                        output.accept(EFBlocks.CHIMNEY_SILICA.get());
+                        output.accept(EFBlocks.CHIMNEY_MAGNESIA.get());
+                        output.accept(EFBlocks.FILTER_ASH.get());
+                        output.accept(EFBlocks.FILTER_SULFUR.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.SULFUR_RESIDUE.get());
                     })
                     .build());
 }

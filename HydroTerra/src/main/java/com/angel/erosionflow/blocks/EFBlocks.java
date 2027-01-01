@@ -162,6 +162,40 @@ public class EFBlocks {
     public static final RegistryObject<Block> BELLOWS = registerSimple("bellows",
             () -> new BellowsBlock(bellowsProperties()));
 
+    // H6-F3: chimeneas apilables (4 variantes por era) y filtros (2 eras).
+    public static final RegistryObject<Block> CHIMNEY_BRICK = registerSimple("chimney_brick",
+            () -> new ChimeneaBlock(com.angel.erosionflow.atmos.EraContaminacion.CHIMENEA_LADRILLO,
+                    chimeneaProps(MapColor.COLOR_RED)));
+    public static final RegistryObject<Block> CHIMNEY_FIRE_CLAY = registerSimple("chimney_fire_clay",
+            () -> new ChimeneaBlock(com.angel.erosionflow.atmos.EraContaminacion.CHIMENEA_ARCILLA,
+                    chimeneaProps(MapColor.COLOR_ORANGE)));
+    public static final RegistryObject<Block> CHIMNEY_SILICA = registerSimple("chimney_silica",
+            () -> new ChimeneaBlock(com.angel.erosionflow.atmos.EraContaminacion.CHIMENEA_SILICE,
+                    chimeneaProps(MapColor.QUARTZ)));
+    public static final RegistryObject<Block> CHIMNEY_MAGNESIA = registerSimple("chimney_magnesia",
+            () -> new ChimeneaBlock(com.angel.erosionflow.atmos.EraContaminacion.CHIMENEA_MAGNESITA,
+                    chimeneaProps(MapColor.COLOR_GRAY)));
+    public static final RegistryObject<Block> FILTER_ASH = registerSimple("filter_ash",
+            () -> new FiltroBlock(com.angel.erosionflow.atmos.Filtros.TipoFiltro.CENIZA,
+                    filtroProps(MapColor.METAL)));
+    public static final RegistryObject<Block> FILTER_SULFUR = registerSimple("filter_sulfur",
+            () -> new FiltroBlock(com.angel.erosionflow.atmos.Filtros.TipoFiltro.AZUFRE,
+                    filtroProps(MapColor.COLOR_LIGHT_BLUE)));
+
+    private static net.minecraft.world.level.block.state.BlockBehaviour.Properties chimeneaProps(MapColor color) {
+        return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                .mapColor(color).strength(2.0F, 6.0F)
+                .sound(net.minecraft.world.level.block.SoundType.STONE)
+                .requiresCorrectToolForDrops();
+    }
+
+    private static net.minecraft.world.level.block.state.BlockBehaviour.Properties filtroProps(MapColor color) {
+        return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                .mapColor(color).strength(3.0F, 7.0F)
+                .sound(net.minecraft.world.level.block.SoundType.METAL)
+                .requiresCorrectToolForDrops();
+    }
+
     /** Propiedades del fuelle (H6-F0): sin oclusión para que no deje ver un parche de cielo debajo. */
     public static net.minecraft.world.level.block.state.BlockBehaviour.Properties bellowsProperties() {
         return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()

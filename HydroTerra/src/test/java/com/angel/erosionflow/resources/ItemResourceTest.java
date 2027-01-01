@@ -60,7 +60,9 @@ public class ItemResourceTest extends BootstrapTest {
             "gold_plate", "aluminum_plate", "bronze_plate", "brass_plate", "steel_plate",
             "tin_plate", "lead_plate", "zinc_plate", "silver_plate", "aluminum_ingot",
             "hammer", "tongs", "gloves", "steel_sword",
-            "leather_apron", "insulated_suit", "thermal_suit");
+            "leather_apron", "insulated_suit", "thermal_suit",
+            // H6-F3: residuo de azufre de los filtros.
+            "sulfur_residue");
 
     /** Ids de los ítems registrados en EFItems (nombre de campo en minúsculas). */
     private static List<String> itemIdsDeEFItems() {
