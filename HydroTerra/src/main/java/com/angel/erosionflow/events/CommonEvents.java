@@ -146,7 +146,7 @@ public class CommonEvents {
             node = Commands.argument(names[i], executor).then(node);
         }
         var set = Commands.literal("set").requires(src -> src.hasPermission(2)).then(node);
-        event.getDispatcher().register(Commands.literal("erosionflow")
+        var root = Commands.literal("erosionflow")
                 .then(Commands.literal("air")
                         .requires(src -> src.hasPermission(0))
                         .executes(ctx -> showAir(ctx.getSource()))
@@ -171,7 +171,9 @@ public class CommonEvents {
                                         com.mojang.brigadier.arguments.StringArgumentType.greedyString())
                                 .executes(ctx -> showAleacion(ctx.getSource(),
                                         com.mojang.brigadier.arguments.StringArgumentType.getString(
-                                                ctx, "mezcla"))))));
+                                                ctx, "mezcla")))));
+        com.angel.erosionflow.temperatura.ComandosTermicos.agregar(root);
+        event.getDispatcher().register(root);
     }
 
     /** Lista las aleaciones definidas (H1-F3). */

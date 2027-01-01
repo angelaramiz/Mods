@@ -119,7 +119,8 @@
   "jei.erosionflow.structure_layers": "Layers left to right: y2 (top), y1, y0 (bottom). Fluid ports attach outside.",
   "jei.erosionflow.duration": "Duration: %s ticks (÷ tier)",
   "item.erosionflow.iron_plate": "Iron Plate",
-  "item.erosionflow.copper_plate": "Copper Plate",  "gui.erosionflow.controller": "Control panel",
+  "item.erosionflow.copper_plate": "Copper Plate",
+  "gui.erosionflow.controller": "Control panel",
   "gui.erosionflow.formed": "Formed · tier %s · size %s",
   "gui.erosionflow.fail": "NOT FORMED",
   "gui.erosionflow.needs": "Requires: 8 corner frames, funnel on top, hopper below, controller on a face, module at center",
@@ -145,5 +146,10 @@
   "item.erosionflow.brass_ingot": "Brass ingot",
   "block.erosionflow.brass_block": "Brass block",
   "item.erosionflow.steel_ingot": "Steel ingot",
-  "block.erosionflow.steel_block": "Steel block"
+  "block.erosionflow.steel_block": "Steel block",
+  "estado.erosionflow.frio": "cold",
+  "estado.erosionflow.tibio": "warm",
+  "estado.erosionflow.caliente": "hot",
+  "estado.erosionflow.al_rojo": "red-hot",
+  "estado.erosionflow.fundido": "molten"
 }

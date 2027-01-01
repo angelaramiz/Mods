@@ -119,7 +119,8 @@
   "jei.erosionflow.structure_layers": "Capas de izq. a der.: y2 (arriba), y1, y0 (abajo). Puertos de fluido pegados fuera.",
   "jei.erosionflow.duration": "Duración: %s ticks (÷ tier)",
   "item.erosionflow.iron_plate": "Lámina de hierro",
-  "item.erosionflow.copper_plate": "Lámina de cobre",  "gui.erosionflow.controller": "Panel de control",
+  "item.erosionflow.copper_plate": "Lámina de cobre",
+  "gui.erosionflow.controller": "Panel de control",
   "gui.erosionflow.formed": "Formada · tier %s · tamaño %s",
   "gui.erosionflow.fail": "SIN FORMAR",
   "gui.erosionflow.needs": "Requiere: 8 marcos en esquinas, embudo arriba, tolva abajo, controlador en cara, módulo al centro",
@@ -145,5 +146,10 @@
   "item.erosionflow.brass_ingot": "Lingote de latón",
   "block.erosionflow.brass_block": "Bloque de latón",
   "item.erosionflow.steel_ingot": "Lingote de acero",
-  "block.erosionflow.steel_block": "Bloque de acero"
+  "block.erosionflow.steel_block": "Bloque de acero",
+  "estado.erosionflow.frio": "frío",
+  "estado.erosionflow.tibio": "tibio",
+  "estado.erosionflow.caliente": "caliente",
+  "estado.erosionflow.al_rojo": "al rojo",
+  "estado.erosionflow.fundido": "fundido"
 }

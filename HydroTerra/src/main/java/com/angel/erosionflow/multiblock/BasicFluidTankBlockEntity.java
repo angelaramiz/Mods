@@ -23,7 +23,23 @@ import org.jetbrains.annotations.NotNull;
  * lado para el finder solo si... no, el finder pide puertos; el tanque
  * es almacenamiento manual/pipes).
  */
-public class BasicFluidTankBlockEntity extends BlockEntity implements BucketTank, Rustable {
+public class BasicFluidTankBlockEntity extends BlockEntity implements BucketTank, Rustable,
+        com.angel.erosionflow.temperatura.TermicaBlockEntity {
+    /** Muestra térmica del bloque/tanque en NBT (H3-F1). */
+    private final com.angel.erosionflow.temperatura.DatosTermicos termica =
+            new com.angel.erosionflow.temperatura.DatosTermicos();
+
+    @Override
+    public com.angel.erosionflow.temperatura.DatosTermicos datosTermicos() {
+        return termica;
+    }
+
+    /** Temperatura actual del fluido almacenado (H3-F1), calculada al consultar. */
+    public double getTemperaturaFluido(long ahora) {
+        net.minecraftforge.fluids.FluidStack stored = tank.getFluid();
+        if (stored.isEmpty()) return com.angel.erosionflow.temperatura.ModeloTemperatura.AMBIENTE_C;
+        return com.angel.erosionflow.temperatura.Termica.leerTemperaturaFluido(stored, ahora);
+    }
     public static final int TANK_MB = 50000;
 
     private final FluidTank tank = new FluidTank(TANK_MB) {
@@ -104,10 +120,11 @@ public class BasicFluidTankBlockEntity extends BlockEntity implements BucketTank
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
+    public void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tank.writeToNBT(tag);
         tag.putInt("Rust", rust);
+        termica.escribirNBT(tag);
     }
 
     @Override
@@ -115,5 +132,6 @@ public class BasicFluidTankBlockEntity extends BlockEntity implements BucketTank
         super.load(tag);
         tank.readFromNBT(tag);
         rust = tag.getInt("Rust");
+        termica.leerNBT(tag);
     }
 }
