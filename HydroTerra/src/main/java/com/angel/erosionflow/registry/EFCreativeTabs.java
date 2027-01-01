@@ -104,6 +104,11 @@ public class EFCreativeTabs {
                         output.accept(com.angel.erosionflow.registry.EFItems.ZINC_PLATE.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.SILVER_PLATE.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.ALUMINUM_INGOT.get());
+                        // H3-F8: herramientas de forja, protección y espada.
+                        output.accept(com.angel.erosionflow.registry.EFItems.HAMMER.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.TONGS.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.GLOVES.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.STEEL_SWORD.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.ACID_WATER_BUCKET.get());
                         output.accept(EFBlocks.CO2_LAYER.get());
                         output.accept(EFBlocks.CH4_LAYER.get());

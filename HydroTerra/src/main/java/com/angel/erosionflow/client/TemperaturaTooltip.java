@@ -27,7 +27,7 @@ public final class TemperaturaTooltip {
     @SubscribeEvent
     public static void onItemTooltip(ItemTooltipEvent event) {
         ItemStack stack = event.getItemStack();
-        if (stack.isEmpty() || !Termica.tieneTemperatura(stack)) return;
+        if (stack.isEmpty()) return;
         long ahora;
         var level = Minecraft.getInstance().level;
         if (level != null) {
@@ -35,10 +35,19 @@ public final class TemperaturaTooltip {
         } else {
             ahora = stack.getTag() != null ? stack.getTag().getLong(Termica.TAG_TICK) : 0L;
         }
-        double temp = Termica.leerTemperaturaItem(stack, ahora, EFConfig.velocidadTermica());
-        if (ModeloTemperatura.esAmbiente(temp)) return;
-        Material material = ModeloTemperatura.materialDeObjeto(Termica.idItem(stack),
-                ClientMaterialCache.tabla());
-        event.getToolTip().add(FormatoTemperatura.linea(temp, material));
+        if (Termica.tieneTemperatura(stack)) {
+            double temp = Termica.leerTemperaturaItem(stack, ahora, EFConfig.velocidadTermica());
+            if (!ModeloTemperatura.esAmbiente(temp)) {
+                Material material = ModeloTemperatura.materialDeObjeto(Termica.idItem(stack),
+                        ClientMaterialCache.tabla());
+                event.getToolTip().add(FormatoTemperatura.linea(temp, material));
+            }
+        }
+        var tratamiento = com.angel.erosionflow.temperatura.TratamientoAcero.leer(stack);
+        if (tratamiento != com.angel.erosionflow.temperatura.TratamientoAcero.Tratamiento.NINGUNO) {
+            event.getToolTip().add(net.minecraft.network.chat.Component.translatable(
+                    "tooltip.erosionflow.tratamiento",
+                    net.minecraft.network.chat.Component.translatable(tratamiento.translationKey())));
+        }
     }
 }

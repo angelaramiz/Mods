@@ -2,6 +2,7 @@ package com.angel.erosionflow.temperatura;
 
 import com.angel.erosionflow.ErosionFlow;
 import com.angel.erosionflow.config.EFConfig;
+import com.angel.erosionflow.materiales.Material;
 import com.angel.erosionflow.materiales.Materiales;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -45,6 +46,8 @@ public class TemperaturaEventos {
 
     /** Solo item entities relevantes (con temperatura o material convertible). */
     private static final Map<ServerLevel, Set<ItemEntity>> SUELTOS =
+            Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<ItemEntity, Boolean> EN_AGUA =
             Collections.synchronizedMap(new WeakHashMap<>());
 
     private TemperaturaEventos() {}
@@ -115,6 +118,19 @@ public class TemperaturaEventos {
             long tick = tag.getLong(DatosTermicos.TAG_TICK);
             long dt = Math.max(0L, ahora - tick);
             boolean agua = ie.isInWater() || ie.isInWaterRainOrBubble();
+            boolean estabaEnAgua = Boolean.TRUE.equals(EN_AGUA.get(ie));
+            if (agua) EN_AGUA.put(ie, Boolean.TRUE); else EN_AGUA.remove(ie);
+            if (agua && !estabaEnAgua) {
+                // Temple del acero (H3-F8): solo al entrar en agua dentro de 800–900 °C
+                String matId = Materiales.asociacionDe(Termica.idItem(stack))
+                        .map(a -> a.materialId()).orElse("");
+                if (TratamientoAcero.esAcero(matId)) {
+                    double tempEntrada = Termica.leerTemperaturaItem(stack, ahora, vel);
+                    var tr = TratamientoAcero.leer(stack);
+                    var nuevo = TratamientoAcero.templar(matId, tempEntrada, tr);
+                    if (nuevo != tr) TratamientoAcero.escribir(stack, nuevo);
+                }
+            }
             double tau = ModeloTemperatura.tauTicksObjeto(Termica.idItem(stack),
                     Materiales.tablaActiva(), vel);
             if (agua) tau *= ModeloTemperatura.FACTOR_TAU_AGUA;
@@ -173,6 +189,37 @@ public class TemperaturaEventos {
         }
         if (Termica.tieneTemperatura(player.getOffhandItem())) {
             Termica.actualizarTemperaturaItem(player.getOffhandItem(), ahora, vel);
+        }
+        // Quemadura de ítems calientes en las manos y protección (H3-F8)
+        ItemStack guantes = null;
+        for (ItemStack st : player.getInventory().items) {
+            if (!st.isEmpty() && st.is(com.angel.erosionflow.registry.EFItems.GLOVES.get())) {
+                guantes = st; break;
+            }
+        }
+        if (guantes == null && player.getOffhandItem().is(com.angel.erosionflow.registry.EFItems.GLOVES.get())) {
+            guantes = player.getOffhandItem();
+        }
+        for (int mano = 0; mano < 2; mano++) {
+            ItemStack enMano = mano == 0 ? player.getMainHandItem() : player.getOffhandItem();
+            if (enMano.isEmpty()) continue;
+            double temp = Termica.leerTemperaturaItem(enMano, ahora, vel);
+            if (temp <= ModeloTemperatura.SEGURO_C) continue;
+            ItemStack otra = mano == 0 ? player.getOffhandItem() : player.getMainHandItem();
+            boolean tenazas = otra.is(com.angel.erosionflow.registry.EFItems.TONGS.get());
+            String matId = Materiales.asociacionDe(Termica.idItem(enMano))
+                    .map(a -> a.materialId()).orElse("");
+            Material mat = matId.isEmpty() ? null : Materiales.tablaActiva().porId(matId).orElse(null);
+            if (player.isCreative() || player.isSpectator()) continue;
+            double danio = ProteccionCalor.danioManoPorSegundo(temp, mat, tenazas, guantes != null, false);
+            if (danio > 0) {
+                player.hurt(sl.damageSources().onFire(), (float) danio);
+            } else if (tenazas && !otra.isEmpty()) {
+                final EquipmentSlot ranuraProteccion = mano == 0 ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
+                otra.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(ranuraProteccion));
+            } else if (guantes != null && !guantes.isEmpty()) {
+                guantes.hurtAndBreak(1, player, p -> {});
+            }
         }
     }
 

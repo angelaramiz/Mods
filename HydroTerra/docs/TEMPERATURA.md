@@ -377,3 +377,34 @@ Comprobaciones concretas por profundidad:
 - Recetas: crisol (7 bolas de arcilla), crisol refractario (crisol + 8
   ladrillos de arcilla refractaria), moldes (arcilla/terracota); ver
   `docs/chains/temperatura.md`.
+
+## Forja, temple y quemaduras (H3-F8)
+
+- **Forja manual** (`ForgeEventos`): martillo en la mano principal + lingote
+  de metal ya elaborado caliente en la otra mano sobre un yunque vanilla
+  (clic derecho) convierte 1 lingote en 1 lámina del mismo metal, conserva
+  su temperatura, gasta 1 de durabilidad del martillo y suena el yunque.
+  Si la temperatura está fuera de la ventana se rechaza con mensaje claro y
+  **no se consume** el lingote. Ventanas por defecto: hierro 800–1,250 °C;
+  acero 800–1,200 °C; resto de metales `[0.52 × fusionMax, 0.81 × fusionMax]`
+  (p. ej. cobre 564–879 °C, estaño 121–188 °C, oro 553–862 °C), documentadas
+  y calculadas en `VentanaForja`.
+- **Tratamiento del acero** (`TratamientoAcero`, NBT `efTratamiento`):
+  - Temple: acero a 800–900 °C y enfriado rápidamente en agua -> `templado`
+    (+2 daño en espada de acero, multiplicador de durabilidad 0.8, más
+    frágil). Templar fuera de rango deja sin tratar (`ninguno`).
+  - Revenido: recalentar un `templado` de 20 °C subiendo hasta 200–400 °C
+    -> `revenido` (+1 daño, durabilidad ×1.2). Enfriar no da revenido.
+  - Recalentar por encima de 900 °C elimina el tratamiento.
+  - La espada de acero (`erosionflow:steel_sword`) muestra tratamiento y
+    efecto en tooltip; el comando `/erosionflow temp set item` aplica
+    correctamente temple/revenido/sobrecalentamiento al cambiar la
+    temperatura de un acero en mano.
+- **Quemaduras al sostener**: un ítem a más de 50 °C en la mano quema al
+  jugador cada segundo (1/2/3/4 PV/s según estado). Las **tenazas**
+  (`erosionflow:tongs`, en la otra mano) o los **guantes**
+  (`erosionflow:gloves`, en el inventario) protegen por completo; ambos
+  pierden 1 de durabilidad por segundo de uso real. Creativo/espectador no
+  reciben daño. Se documenta cómo se equipan (otra mano / inventario).
+- Recetas: martillo (3 hierro + 2 palos), tenazas (5 hierro), guantes
+  (6 cuero), espada de acero (2 lingotes de acero + palo).

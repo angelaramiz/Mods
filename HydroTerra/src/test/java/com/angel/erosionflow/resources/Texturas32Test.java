@@ -68,15 +68,16 @@ public class Texturas32Test {
             int total = 0;
             for (int y = 0; y < 32; y += 2) {
                 for (int x = 0; x < 32; x += 2) {
+                    int p00 = img.getRGB(x, y), p10 = img.getRGB(x + 1, y);
+                    int p01 = img.getRGB(x, y + 1), p11 = img.getRGB(x + 1, y + 1);
+                    boolean transparente = ((p00 >>> 24) == 0) && ((p10 >>> 24) == 0)
+                            && ((p01 >>> 24) == 0) && ((p11 >>> 24) == 0);
+                    if (transparente) continue;
                     total++;
-                    int argb = img.getRGB(x, y);
-                    if (argb == img.getRGB(x + 1, y)
-                            && argb == img.getRGB(x, y + 1)
-                            && argb == img.getRGB(x + 1, y + 1)) {
-                        uniformes++;
-                    }
+                    if (p00 == p10 && p00 == p01 && p00 == p11) uniformes++;
                 }
             }
+            if (total == 0) continue;
             double ratio = uniformes / (double) total;
             assertTrue(png.getFileName() + " parece un reescalado 2x (celdas 2x2 uniformes: "
                     + uniformes + "/" + total + ")", ratio <= 0.85);

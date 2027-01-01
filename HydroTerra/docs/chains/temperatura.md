@@ -37,3 +37,15 @@ Las láminas nuevas (`gold_plate`, `aluminum_plate`, `bronze_plate`,
 `silver_plate`) y el aluminio (`aluminum_ingot`, `aluminum_block`) se
 obtienen por colada en moldes o están en creativo; **no hay receta desde
 bauxita** para el aluminio (su obtención es por electrólisis, en otra era).
+
+## Forja y protección (H3-F8)
+
+| Receta | Entrada | Salida |
+|---|---|---|
+| `hammer` | 3 lingotes de hierro + 2 palos (III/S·S) | 1 `erosionflow:hammer` |
+| `tongs` | 5 lingotes de hierro (I·I/·I·/I·I) | 1 `erosionflow:tongs` |
+| `gloves` | 6 cueros (L·L/LLL/L·L) | 1 `erosionflow:gloves` |
+| `steel_sword` | 2 lingotes de acero + palo | 1 `erosionflow:steel_sword` |
+
+El temple (agua) y revenido del acero son procesos térmicos, no recetas de
+crafteo; las ventanas de forja y reglas están en `docs/TEMPERATURA.md`.

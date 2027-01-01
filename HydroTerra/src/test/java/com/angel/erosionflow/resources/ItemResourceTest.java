@@ -58,7 +58,8 @@ public class ItemResourceTest extends BootstrapTest {
             "bronze_ingot", "brass_ingot", "steel_ingot",
             "slag", "molten_drop",
             "gold_plate", "aluminum_plate", "bronze_plate", "brass_plate", "steel_plate",
-            "tin_plate", "lead_plate", "zinc_plate", "silver_plate", "aluminum_ingot");
+            "tin_plate", "lead_plate", "zinc_plate", "silver_plate", "aluminum_ingot",
+            "hammer", "tongs", "gloves", "steel_sword");
 
     /** Ids de los ítems registrados en EFItems (nombre de campo en minúsculas). */
     private static List<String> itemIdsDeEFItems() {

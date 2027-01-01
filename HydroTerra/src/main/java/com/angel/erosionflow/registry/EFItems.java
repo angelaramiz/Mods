@@ -94,6 +94,23 @@ public class EFItems {
     public static final RegistryObject<Item> SILVER_PLATE = dust("silver_plate");
     public static final RegistryObject<Item> ALUMINUM_INGOT = dust("aluminum_ingot");
 
+    // H3-F8: martillo, tenazas, guantes y espada de acero.
+    public static final RegistryObject<Item> HAMMER = ITEMS.register("hammer",
+            () -> new com.angel.erosionflow.items.ItemTermico(
+                    new Item.Properties().durability(128),
+                    com.angel.erosionflow.items.ItemTermico.Tipo.MARTILLO));
+    public static final RegistryObject<Item> TONGS = ITEMS.register("tongs",
+            () -> new com.angel.erosionflow.items.ItemTermico(
+                    new Item.Properties().durability(128),
+                    com.angel.erosionflow.items.ItemTermico.Tipo.TENAZAS));
+    public static final RegistryObject<Item> GLOVES = ITEMS.register("gloves",
+            () -> new com.angel.erosionflow.items.ItemTermico(
+                    new Item.Properties().durability(128),
+                    com.angel.erosionflow.items.ItemTermico.Tipo.GUANTES));
+    public static final RegistryObject<Item> STEEL_SWORD = ITEMS.register("steel_sword",
+            () -> new com.angel.erosionflow.items.ItemEspadaAcero(
+                    net.minecraft.world.item.Tiers.IRON, 3, -2.4F, new Item.Properties()));
+
     /** Cubeta de ácido (recoge fuentes de agua ácida; dispensadores la sirven: es Dispensible). */
     public static final RegistryObject<Item> ACID_WATER_BUCKET = ITEMS.register("acid_water_bucket",
             () -> new net.minecraft.world.item.BucketItem(

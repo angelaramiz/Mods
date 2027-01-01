@@ -199,6 +199,17 @@ public final class ComandosTermicos {
         }
     }
 
+    private static void fijarItemConTratamiento(ItemStack stack, double grados, long ahora) {
+        double vel = velocidad();
+        double anterior = Termica.leerTemperaturaItem(stack, ahora, vel);
+        String matId = com.angel.erosionflow.materiales.Materiales
+                .asociacionDe(Termica.idItem(stack)).map(a -> a.materialId()).orElse("");
+        var tr = TratamientoAcero.leer(stack);
+        Termica.escribirTemperaturaItem(stack, grados, ahora);
+        var nuevo = TratamientoAcero.recalentar(matId, anterior, grados, tr);
+        if (nuevo != tr) TratamientoAcero.escribir(stack, nuevo);
+    }
+
     private static int fijarItem(CommandContext<CommandSourceStack> ctx, double grados) {
         try {
             ServerPlayer player = ctx.getSource().getPlayerOrException();
@@ -207,7 +218,7 @@ public final class ComandosTermicos {
                 envia(ctx.getSource(), "No tienes ningún ítem en la mano principal");
                 return 0;
             }
-            Termica.escribirTemperaturaItem(stack, grados, ahora(ctx.getSource()));
+            fijarItemConTratamiento(stack, grados, ahora(ctx.getSource()));
             envia(ctx.getSource(), "Temperatura fijada: " + ModeloTemperatura.formatearCelsius(
                     Math.max(ModeloTemperatura.AMBIENTE_C, grados)) + " °C en "
                     + stack.getHoverName().getString());
@@ -257,7 +268,7 @@ public final class ComandosTermicos {
         try {
             ServerPlayer player = ctx.getSource().getPlayerOrException();
             if (!player.getMainHandItem().isEmpty()) {
-                Termica.escribirTemperaturaItem(player.getMainHandItem(), grados, ahora(ctx.getSource()));
+                fijarItemConTratamiento(player.getMainHandItem(), grados, ahora(ctx.getSource()));
                 hecho++;
             }
             BlockPos pos = bloqueMirado(player);
