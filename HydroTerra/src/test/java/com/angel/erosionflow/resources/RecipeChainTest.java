@@ -105,7 +105,11 @@ public class RecipeChainTest {
             "tin_block_from_ingots", "tin_ingots_from_block",
             "lead_block_from_ingots", "lead_ingots_from_block",
             "zinc_block_from_ingots", "zinc_ingots_from_block",
-            "silver_block_from_ingots", "silver_ingots_from_block");
+            "silver_block_from_ingots", "silver_ingots_from_block",
+            // H1-F3: formas de las aleaciones (bronce, latón y acero), 9 <-> 1.
+            "bronze_block_from_ingots", "bronze_ingots_from_block",
+            "brass_block_from_ingots", "brass_ingots_from_block",
+            "steel_block_from_ingots", "steel_ingots_from_block");
 
     /** Fundición vainilla de polvos a lingotes (hierro y cobre; el resto no tiene lingote). */
     private static final Set<String> FUNDICION = Set.of("smelt_iron", "smelt_copper");

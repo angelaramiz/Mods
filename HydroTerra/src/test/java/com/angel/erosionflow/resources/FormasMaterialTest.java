@@ -41,12 +41,13 @@ public class FormasMaterialTest {
     private static final Path ASSETS = ROOT.resolve("assets/erosionflow");
     private static final Path DATA = ROOT.resolve("data");
 
-    /** Metales con lingote y bloque propios (H1-F2; H1-F3 añade bronce, latón y acero). */
+    /** Metales con lingote y bloque propios (H1-F2 + aleaciones de H1-F3). */
     private static final List<String> METALES = List.of(
-            "tin", "lead", "zinc", "silver");
+            "tin", "lead", "zinc", "silver", "bronze", "brass", "steel");
 
     private static final Set<String> INGOTS = Set.of(
-            "tin_ingot", "lead_ingot", "zinc_ingot", "silver_ingot");
+            "tin_ingot", "lead_ingot", "zinc_ingot", "silver_ingot",
+            "bronze_ingot", "brass_ingot", "steel_ingot");
 
     private static JsonObject leer(Path p) throws IOException {
         assertTrue("falta " + p, Files.exists(p));
@@ -248,10 +249,15 @@ public class FormasMaterialTest {
             assertEquals(metal, block.materialId());
             assertEquals(FormaMaterial.BLOQUE, block.forma());
             assertTrue(block.esMetalElaborado());
-            // El polvo existente se conserva como POLVO.
-            AsociacionMaterial polvo = Materiales.asociacionDe("erosionflow:" + metal + "_powder")
-                    .orElseThrow();
-            assertEquals(FormaMaterial.POLVO, polvo.forma());
+            // Los metales base conservan su polvo existente como POLVO; las
+            // aleaciones (H1-F3) no tienen polvo.
+            if (List.of("tin", "lead", "zinc", "silver").contains(metal)) {
+                AsociacionMaterial polvo = Materiales.asociacionDe("erosionflow:" + metal + "_powder")
+                        .orElseThrow();
+                assertEquals(FormaMaterial.POLVO, polvo.forma());
+            } else {
+                assertTrue(Materiales.asociacionDe("erosionflow:" + metal + "_powder").isEmpty());
+            }
         }
     }
 

@@ -258,6 +258,13 @@ public final class Materiales {
         asociar(a, "erosionflow:silver_powder", "silver", FormaMaterial.POLVO);
         asociar(a, "erosionflow:silver_ingot", "silver", FormaMaterial.LINGOTE);
         asociar(a, "erosionflow:silver_block", "silver", FormaMaterial.BLOQUE);
+        // Aleaciones (H1-F3): lingote y bloque de bronce, latón y acero.
+        asociar(a, "erosionflow:bronze_ingot", "bronze", FormaMaterial.LINGOTE);
+        asociar(a, "erosionflow:bronze_block", "bronze", FormaMaterial.BLOQUE);
+        asociar(a, "erosionflow:brass_ingot", "brass", FormaMaterial.LINGOTE);
+        asociar(a, "erosionflow:brass_block", "brass", FormaMaterial.BLOQUE);
+        asociar(a, "erosionflow:steel_ingot", "steel", FormaMaterial.LINGOTE);
+        asociar(a, "erosionflow:steel_block", "steel", FormaMaterial.BLOQUE);
         // Bauxita: mena de aluminio (no se funde directamente; requiere electrólisis).
         asociar(a, "erosionflow:bauxite_powder", "aluminum", FormaMaterial.MENA);
         return Collections.unmodifiableMap(a);

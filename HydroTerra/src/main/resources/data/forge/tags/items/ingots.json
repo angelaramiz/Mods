@@ -4,6 +4,9 @@
     "#forge:ingots/tin",
     "#forge:ingots/lead",
     "#forge:ingots/zinc",
-    "#forge:ingots/silver"
+    "#forge:ingots/silver",
+    "#forge:ingots/bronze",
+    "#forge:ingots/brass",
+    "#forge:ingots/steel"
   ]
 }

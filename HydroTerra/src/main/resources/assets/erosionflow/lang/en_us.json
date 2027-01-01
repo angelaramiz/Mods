@@ -139,5 +139,11 @@
   "item.erosionflow.zinc_ingot": "Zinc ingot",
   "block.erosionflow.zinc_block": "Zinc block",
   "item.erosionflow.silver_ingot": "Silver ingot",
-  "block.erosionflow.silver_block": "Silver block"
+  "block.erosionflow.silver_block": "Silver block",
+  "item.erosionflow.bronze_ingot": "Bronze ingot",
+  "block.erosionflow.bronze_block": "Bronze block",
+  "item.erosionflow.brass_ingot": "Brass ingot",
+  "block.erosionflow.brass_block": "Brass block",
+  "item.erosionflow.steel_ingot": "Steel ingot",
+  "block.erosionflow.steel_block": "Steel block"
 }

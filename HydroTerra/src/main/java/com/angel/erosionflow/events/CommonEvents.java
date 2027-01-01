@@ -161,7 +161,36 @@ public class CommonEvents {
                                         com.mojang.brigadier.arguments.StringArgumentType.greedyString())
                                 .executes(ctx -> showMaterial(ctx.getSource(),
                                         com.mojang.brigadier.arguments.StringArgumentType.getString(
-                                                ctx, "material"))))));
+                                                ctx, "material")))))
+                .then(Commands.literal("aleaciones")
+                        .requires(src -> src.hasPermission(0))
+                        .executes(ctx -> showAleaciones(ctx.getSource())))
+                .then(Commands.literal("aleacion")
+                        .requires(src -> src.hasPermission(0))
+                        .then(Commands.argument("mezcla",
+                                        com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                                .executes(ctx -> showAleacion(ctx.getSource(),
+                                        com.mojang.brigadier.arguments.StringArgumentType.getString(
+                                                ctx, "mezcla"))))));
+    }
+
+    /** Lista las aleaciones definidas (H1-F3). */
+    private static int showAleaciones(net.minecraft.commands.CommandSourceStack src) {
+        enviarLineas(src, com.angel.erosionflow.materiales.FormatoAleacion.listarTodas());
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** Evalúa una mezcla en el juego: {@code /erosionflow aleacion cobre:9 estaño:1}. */
+    private static int showAleacion(net.minecraft.commands.CommandSourceStack src, String texto) {
+        try {
+            var mezcla = com.angel.erosionflow.materiales.Aleaciones.parsear(texto);
+            var resultado = com.angel.erosionflow.materiales.Aleaciones.evaluar(mezcla);
+            enviarLineas(src, com.angel.erosionflow.materiales.FormatoAleacion.describir(resultado));
+            return resultado.valida() ? Command.SINGLE_SUCCESS : 0;
+        } catch (IllegalArgumentException e) {
+            enviarLineas(src, "Mezcla rechazada (SINTAXIS): " + e.getMessage());
+            return 0;
+        }
     }
 
     /** Lista la tabla activa de materiales (H1-F1). */

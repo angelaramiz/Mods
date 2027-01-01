@@ -69,6 +69,11 @@ public class EFItems {
     public static final RegistryObject<Item> ZINC_INGOT = dust("zinc_ingot");
     public static final RegistryObject<Item> SILVER_INGOT = dust("silver_ingot");
 
+    // Lingotes de las aleaciones de H1-F3: bronce, latón y acero.
+    public static final RegistryObject<Item> BRONZE_INGOT = dust("bronze_ingot");
+    public static final RegistryObject<Item> BRASS_INGOT = dust("brass_ingot");
+    public static final RegistryObject<Item> STEEL_INGOT = dust("steel_ingot");
+
     /** Cubeta de ácido (recoge fuentes de agua ácida; dispensadores la sirven: es Dispensible). */
     public static final RegistryObject<Item> ACID_WATER_BUCKET = ITEMS.register("acid_water_bucket",
             () -> new net.minecraft.world.item.BucketItem(

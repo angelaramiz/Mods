@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "bronze_block",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "erosionflow:bronze_ingot"
+    }
+  },
+  "result": {
+    "item": "erosionflow:bronze_block",
+    "count": 1
+  }
+}

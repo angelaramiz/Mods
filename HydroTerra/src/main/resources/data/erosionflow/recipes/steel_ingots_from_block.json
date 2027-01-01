@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "steel_ingot",
+  "ingredients": [
+    {
+      "item": "erosionflow:steel_block"
+    }
+  ],
+  "result": {
+    "item": "erosionflow:steel_ingot",
+    "count": 9
+  }
+}

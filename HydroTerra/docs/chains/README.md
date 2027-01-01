@@ -12,6 +12,7 @@ el build falla.
 - [water.md](water.md): circuito cerrado del agua.
 - [rules.md](rules.md): reglas que cruzan todas las rutas.
 - [materiales.md](materiales.md): formas de material (lingotes ↔ bloques).
+- [aleaciones.md](aleaciones.md): aleaciones por composición (bronce, latón, acero).
 
 ## Cómo modificar una ruta
 

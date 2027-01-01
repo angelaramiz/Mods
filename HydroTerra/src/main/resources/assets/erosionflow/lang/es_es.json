@@ -139,5 +139,11 @@
   "item.erosionflow.zinc_ingot": "Lingote de zinc",
   "block.erosionflow.zinc_block": "Bloque de zinc",
   "item.erosionflow.silver_ingot": "Lingote de plata",
-  "block.erosionflow.silver_block": "Bloque de plata"
+  "block.erosionflow.silver_block": "Bloque de plata",
+  "item.erosionflow.bronze_ingot": "Lingote de bronce",
+  "block.erosionflow.bronze_block": "Bloque de bronce",
+  "item.erosionflow.brass_ingot": "Lingote de latón",
+  "block.erosionflow.brass_block": "Bloque de latón",
+  "item.erosionflow.steel_ingot": "Lingote de acero",
+  "block.erosionflow.steel_block": "Bloque de acero"
 }

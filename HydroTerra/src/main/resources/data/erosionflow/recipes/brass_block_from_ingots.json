@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "brass_block",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "erosionflow:brass_ingot"
+    }
+  },
+  "result": {
+    "item": "erosionflow:brass_block",
+    "count": 1
+  }
+}

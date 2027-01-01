@@ -49,6 +49,9 @@ Los ítems y bloques existentes se asocian a un material y a una **forma**
   `lead_ingot`, `zinc_ingot`, `silver_ingot` (`LINGOTE`) y sus bloques
   `tin_block`, `lead_block`, `zinc_block`, `silver_block` (`BLOQUE`). Sus
   recetas reversibles 9 ↔ 1 están en [chains/materiales.md](chains/materiales.md).
+- Formas de aleaciones (H1-F3): `bronze_ingot`/`bronze_block`,
+  `brass_ingot`/`brass_block`, `steel_ingot`/`steel_block` (`LINGOTE` y
+  `BLOQUE`). Composición y recetas en [chains/aleaciones.md](chains/aleaciones.md).
 
 Las mezclas como `mineral_dust` o `deep_mineral_dust` no tienen material único
 y no se asocian. `FormaMaterial#esMena()` y `FormaMaterial#fundible()` (o
@@ -104,3 +107,15 @@ Material: Hierro [iron]
 
 Un material desconocido no lanza error: responde con
 `Material desconocido: "…". Disponibles: …` y devuelve 0 sin romper nada.
+
+## Aleaciones por composición (H1-F3)
+
+```text
+/erosionflow aleaciones
+/erosionflow aleacion cobre:9 estaño:1      # → 10× Bronce (1,000 °C)
+/erosionflow aleacion cobre:9 estaño:2      # rechazada (proporción inválida)
+```
+
+Las definiciones (bronce 9:1, latón 3:1, acero 99:1), la evaluación de
+mezclas y las recetas de sus formas están en
+[chains/aleaciones.md](chains/aleaciones.md).

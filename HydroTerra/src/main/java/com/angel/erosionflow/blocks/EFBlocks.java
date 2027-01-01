@@ -110,6 +110,10 @@ public class EFBlocks {
     public static final RegistryObject<Block> LEAD_BLOCK = registerMetalBlock("lead_block");
     public static final RegistryObject<Block> ZINC_BLOCK = registerMetalBlock("zinc_block");
     public static final RegistryObject<Block> SILVER_BLOCK = registerMetalBlock("silver_block");
+    // Bloques de las aleaciones de H1-F3: bronce, latón y acero.
+    public static final RegistryObject<Block> BRONZE_BLOCK = registerMetalBlock("bronze_block");
+    public static final RegistryObject<Block> BRASS_BLOCK = registerMetalBlock("brass_block");
+    public static final RegistryObject<Block> STEEL_BLOCK = registerMetalBlock("steel_block");
 
     private static RegistryObject<Block> registerMetalBlock(String name) {
         RegistryObject<Block> block = BLOCKS.register(name, () -> new Block(

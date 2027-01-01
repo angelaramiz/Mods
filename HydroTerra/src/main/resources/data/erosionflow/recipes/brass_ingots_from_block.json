@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "brass_ingot",
+  "ingredients": [
+    {
+      "item": "erosionflow:brass_block"
+    }
+  ],
+  "result": {
+    "item": "erosionflow:brass_ingot",
+    "count": 9
+  }
+}

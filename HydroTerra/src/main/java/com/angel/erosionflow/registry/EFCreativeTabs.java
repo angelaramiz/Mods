@@ -71,6 +71,13 @@ public class EFCreativeTabs {
                         output.accept(EFBlocks.LEAD_BLOCK.get());
                         output.accept(EFBlocks.ZINC_BLOCK.get());
                         output.accept(EFBlocks.SILVER_BLOCK.get());
+                        // H1-F3: formas de las aleaciones (bronce, latón y acero).
+                        output.accept(com.angel.erosionflow.registry.EFItems.BRONZE_INGOT.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.BRASS_INGOT.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.STEEL_INGOT.get());
+                        output.accept(EFBlocks.BRONZE_BLOCK.get());
+                        output.accept(EFBlocks.BRASS_BLOCK.get());
+                        output.accept(EFBlocks.STEEL_BLOCK.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.ACID_WATER_BUCKET.get());
                         output.accept(EFBlocks.CO2_LAYER.get());
                         output.accept(EFBlocks.CH4_LAYER.get());
