@@ -32,7 +32,7 @@ import static org.junit.Assert.*;
 /**
  * H1-F2: registro y recursos de las formas metálicas (lingote + bloque) de
  * estaño, plomo, zinc y plata (H1-F3 añade bronce, latón y acero). Cada ítem y
- * bloque nuevo debe tener modelo, textura propia 16x16, traducciones, tabla de
+ * bloque nuevo debe tener modelo, textura propia 32x32, traducciones, tabla de
  * botín, etiquetas Forge y la conversión reversible 9 lingotes <-> 1 bloque.
  */
 public class FormasMaterialTest {
@@ -65,12 +65,12 @@ public class FormasMaterialTest {
         return out;
     }
 
-    private static BufferedImage png16(Path p) throws IOException {
+    private static BufferedImage png32(Path p) throws IOException {
         assertTrue("falta textura " + p, Files.exists(p));
         BufferedImage img = ImageIO.read(p.toFile());
         assertNotNull("PNG ilegible: " + p, img);
-        assertEquals(p + " debe ser 16x16 (ancho)", 16, img.getWidth());
-        assertEquals(p + " debe ser 16x16 (alto)", 16, img.getHeight());
+        assertEquals(p + " debe ser 32x32 (ancho)", 32, img.getWidth());
+        assertEquals(p + " debe ser 32x32 (alto)", 32, img.getHeight());
         return img;
     }
 
@@ -97,7 +97,7 @@ public class FormasMaterialTest {
             String layer0 = modelo.getAsJsonObject("textures").get("layer0").getAsString();
             assertEquals("textura propia para " + id, "erosionflow:item/" + id, layer0);
             Path png = ASSETS.resolve("textures/item/" + id + ".png");
-            png16(png);
+            png32(png);
             String bytes = Base64.getEncoder().encodeToString(Files.readAllBytes(png));
             assertTrue("textura de lingote duplicada: " + id, huellas.add(bytes));
             for (String idioma : List.of("en_us", "es_es")) {
@@ -127,7 +127,7 @@ public class FormasMaterialTest {
             String all = blockModel.getAsJsonObject("textures").get("all").getAsString();
             assertEquals("erosionflow:block/" + id, all);
             Path png = ASSETS.resolve("textures/block/" + id + ".png");
-            png16(png);
+            png32(png);
             String bytes = Base64.getEncoder().encodeToString(Files.readAllBytes(png));
             assertTrue("textura de bloque duplicada: " + id, huellas.add(bytes));
             // modelo de ítem del bloque

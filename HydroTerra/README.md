@@ -174,7 +174,7 @@ soporte primitivo, puerto de entrada, puerto de salida, tanque básico, bomba.
 
 Ítems (15 en `registry/EFItems.java`): `stone_dust`, `mineral_dust`, `coal_powder`, `coke`,
 `iron/copper/tin/bauxite/magnesium/impure_gold` (línea superficie),
-`silver/lead/zinc/nickel/cobalt_powder` (línea profunda). Cada uno con textura propia 16×16 en
+`silver/lead/zinc/nickel/cobalt_powder` (línea profunda). Cada uno con textura propia 32×32 en
 `assets/erosionflow/textures/item/<id>.png` + modelo + lang ES/EN (lo clava `ItemResourceTest`).
 
 Fluidos (`registry/EFFluids.java`): `dirty_water` (+ fluyente) y `creosote_oil` (+ fluyente).

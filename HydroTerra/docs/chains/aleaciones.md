@@ -48,7 +48,7 @@ materiales como `LINGOTE`/`BLOQUE` (metal ya elaborado):
 | Latón | `erosionflow:brass_ingot` | `erosionflow:brass_block` | `brass_block_from_ingots`, `brass_ingots_from_block` |
 | Acero | `erosionflow:steel_ingot` | `erosionflow:steel_block` | `steel_block_from_ingots`, `steel_ingots_from_block` |
 
-Cada metal tiene además modelo, textura propia 16x16, traducciones en `en_us`
+Cada metal tiene además modelo, textura propia 32x32, traducciones en `en_us`
 y `es_es`, tabla de botín y etiquetas Forge `forge:ingots/<aleación>` /
 `forge:storage_blocks/<aleación>`. Las únicas recetas de crafteo que producen
 estos lingotes son las de bloque → 9 lingotes; no hay atajos desde mena ni

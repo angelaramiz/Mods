@@ -32,7 +32,7 @@ import static org.junit.Assert.assertTrue;
  * Contrato de recursos de los ítems (polvos de {@link EFItems}): cada ítem
  * registrado debe llevar su modelo {@code item/generated} con textura
  * DENTRO del propio mod (namespace {@code erosionflow}), el PNG debe existir
- * y ser 16x16, y el nombre debe existir en ambos idiomas.
+ * y ser 32x32, y el nombre debe existir en ambos idiomas.
  *
  * <p>Sustituye el atajo histórico de reutilizar pólvora/piedra luminosa
  * vanilla: el mod debe ser independiente también en arte. La verificación
@@ -118,7 +118,7 @@ public class ItemResourceTest extends BootstrapTest {
     // ------------------------------------------------------------------
 
     @Test
-    public void texturasDeLosPolvos_sonPng16x16() throws Exception {
+    public void texturasDeLosPolvos_sonPng32x32() throws Exception {
         for (String id : itemIdsDeEFItems()) {
             JsonObject modelo = modeloDe(id);
             Path png = texturaPropia(modelo.getAsJsonObject("textures").get("layer0").getAsString());
@@ -126,8 +126,8 @@ public class ItemResourceTest extends BootstrapTest {
             assertTrue("el modelo " + id + " no apunta a textura propia", Files.exists(png));
             BufferedImage img = ImageIO.read(png.toFile());
             assertNotNull("no es un PNG legible: " + png, img);
-            assertEquals("el PNG de " + id + " no es 16x16", 16, img.getWidth());
-            assertEquals("el PNG de " + id + " no es 16x16", 16, img.getHeight());
+            assertEquals("el PNG de " + id + " no es 32x32", 32, img.getWidth());
+            assertEquals("el PNG de " + id + " no es 32x32", 32, img.getHeight());
         }
     }
 
