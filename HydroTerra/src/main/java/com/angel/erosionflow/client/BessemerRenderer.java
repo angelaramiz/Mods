@@ -55,12 +55,13 @@ public class BessemerRenderer implements BlockEntityRenderer<BessemerControllerB
             renderFlama(pose, buffers, llama, gameTime, partialTick);
             pose.popPose();
         }
-        // Animación de giro SOLO visual del recipiente (no mueve bloques reales)
+        // Animación de giro SOLO visual del recipiente sobre la boca (no mueve bloques reales)
         if (be.animadorActivo()) {
             pose.pushPose();
-            pose.translate(0.5, 2.35 + 0.08 * Math.sin((gameTime + partialTick) * 0.15), 0.5);
+            pose.translate(dx + 0.5, dy + 1.55 + 0.08 * Math.sin((gameTime + partialTick) * 0.15), dz + 0.5);
             pose.mulPose(Axis.YP.rotationDegrees(((gameTime % 360) + partialTick) * 6.0f));
             pose.mulPose(Axis.ZP.rotationDegrees(18.0f));
+            pose.scale(1.25f, 1.25f, 1.25f);
             pose.translate(-0.24, -0.28, -0.24);
             renderRecipiente(pose, buffers);
             pose.popPose();

@@ -146,7 +146,7 @@ El controlador y Jade muestran el bloque y el motivo exactos.
 ## Animación de giro (solo renderizador)
 
 El renderizador del **controlador** (`BessemerRenderer`) dibuja un recipiente
-pequeño girando sobre el controlador durante la carga o la colada
+pequeño girando sobre la boca del convertidor durante la carga o la colada
 (`animTicks`), además de la llama sobre la boca. Es solo una animación visual:
 los bloques reales del multibloque (carcasa, sílice, boca, válvula, salida)
 son bloques normales que **nunca se mueven, giran ni se vuelcan**, y no existe
