@@ -224,5 +224,10 @@
   "jade.erosionflow.emits_rates": "Emite: %s",
   "jade.erosionflow.emits_pair": "%s %s/s",
   "comando.erosionflow.contaminacion": "Contaminación chunk [%s,%s]: CO2=%s CH4=%s N2O=%s SO2=%s HFC=%s SF6=%s vapor=%s CO=%s polvo=%s (tier %s, domina %s)",
-  "comando.erosionflow.contaminacion_emisores": "  Emisores activos: %s en el chunk, %s en la dimensión · emisión: %s /s"
+  "comando.erosionflow.contaminacion_emisores": "  Emisores activos: %s en el chunk, %s en la dimensión · emisión: %s /s",
+  "comando.erosionflow.viento_info": "Viento: %s° (%s), fuerza %s · %s",
+  "comando.erosionflow.viento_auto": "automático",
+  "comando.erosionflow.viento_fijado": "fijado",
+  "comando.erosionflow.viento_fijar": "Viento fijado: %s° (%s), fuerza %s",
+  "comando.erosionflow.viento_quitar": "Viento automático restaurado"
 }

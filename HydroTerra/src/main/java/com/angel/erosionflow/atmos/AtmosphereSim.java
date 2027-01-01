@@ -40,19 +40,23 @@ public final class AtmosphereSim {
      * quedar limpio. El polvo se deposita antes que los gases y el vapor
      * condensa rápido.
      */
-    public static final float RECUP_CO2 = 0.00020f;
-    public static final float RECUP_CH4 = 0.00025f;
-    public static final float RECUP_N2O = 0.00022f;
-    public static final float RECUP_SO2 = 0.00013f;
-    public static final float RECUP_HFC = 0.00015f;
-    public static final float RECUP_SF6 = 0.00008f;
+    public static final float RECUP_CO2 = 0.000128f;
+    public static final float RECUP_CH4 = 0.00016f;
+    public static final float RECUP_N2O = 0.00014f;
+    public static final float RECUP_SO2 = 0.000085f;
+    public static final float RECUP_HFC = 0.00010f;
+    public static final float RECUP_SF6 = 0.00005f;
     public static final float RECUP_STEAM = 0.00500f;
-    public static final float RECUP_CO = 0.00018f;
+    public static final float RECUP_CO = 0.000115f;
     public static final float RECUP_DUST = 0.00400f;
     /** Lavado extra de recuperación cuando llueve (fracción por segundo). */
     public static final float RECUP_LLUVIA = 0.00040f;
     /** Bono máximo de árboles cercanos en la recuperación (fracción). */
     public static final float RECUP_ARBOLES = 0.00005f;
+    /** Fracción de la masa que el viento arrastra por paso (fuerza 1, peso 1). */
+    public static final float ADVECTION = 0.05f;
+    /** Peso lateral del viento respecto al primario (0.2 = 20 %). */
+    public static final float WIND_SIDE = 0.20f;
 
     /** Tier 0 (limpio) a 4 (tóxico) según el gas dominante. */
     public static int tierOf(int amount) {
@@ -152,6 +156,101 @@ public final class AtmosphereSim {
             }
         }
         return best;
+    }
+
+    // ------------------------------------------------------------------
+    // H6-F2: viento, dispersión con viento y recuperación natural
+    // ------------------------------------------------------------------
+
+    /**
+     * Pesos de los 4 vecinos en orden {+x, -x, +z, -z} para un viento de
+     * dirección {@code angulo} (radianes; 0 = +x, PI/2 = +z) y fuerza 0..1.
+     * Con viento la mayor parte va en la dirección del viento y una parte
+     * menor a los lados; sin viento queda una difusión isotrópica pequeña.
+     */
+    public static float[] windWeights(float angulo, float fuerza) {
+        float s = Math.max(0f, Math.min(1f, fuerza));
+        double dx = Math.cos(angulo);
+        double dz = Math.sin(angulo);
+        double latX = WIND_SIDE * Math.abs(dz);
+        double latZ = WIND_SIDE * Math.abs(dx);
+        double[] raw = {
+                Math.max(0.0, dx) + latX,
+                Math.max(0.0, -dx) + latX,
+                Math.max(0.0, dz) + latZ,
+                Math.max(0.0, -dz) + latZ};
+        double suma = raw[0] + raw[1] + raw[2] + raw[3];
+        float[] out = new float[4];
+        if (suma <= 0) {
+            for (int i = 0; i < 4; i++) out[i] = 0.25f;
+            return out;
+        }
+        for (int i = 0; i < 4; i++) {
+            float dir = (float) (raw[i] / suma);
+            out[i] = s * dir + (1f - s) * 0.25f;
+        }
+        return out;
+    }
+
+    /** Flujo de un gas hacia un vecino con viento (gradiente + arrastre). */
+    public static int outflowWind(int self, int neighbor, float weight, float fuerza) {
+        if (self <= 0 || weight <= 0f) return 0;
+        float s = Math.max(0f, Math.min(1f, fuerza));
+        double gradiente = Math.max(0, self - neighbor) * SPREAD * weight;
+        double arrastre = self * ADVECTION * s * weight;
+        double raw = gradiente + arrastre;
+        if (raw <= 0.0) return 0;
+        if (self > neighbor) return Math.max(1, (int) Math.round(raw));
+        return (int) Math.round(raw);
+    }
+
+    /**
+     * Transferencias de un chunk a sus 4 vecinos en orden {+x,-x,+z,-z},
+     * respetando el tope del vecino y la masa del origen. Los vecinos no
+     * cargados no reciben nada (no se crean entradas ni se cargan chunks).
+     */
+    public static int[] transferenciasConViento(int self, int[] vecinos, boolean[] cargados,
+                                                float[] pesos, float fuerza) {
+        int[] flujos = new int[4];
+        if (self <= 0) return flujos;
+        int restante = self;
+        for (int i = 0; i < 4; i++) {
+            if (!cargados[i] || pesos[i] <= 0f) continue;
+            int vecino = vecinos.length > i ? vecinos[i] : 0;
+            int hueco = CAP - Math.max(0, vecino);
+            if (hueco <= 0) continue;
+            int flujo = outflowWind(self, vecino, pesos[i], fuerza);
+            flujo = Math.min(flujo, Math.min(restante, hueco));
+            if (flujo > 0) {
+                flujos[i] = flujo;
+                restante -= flujo;
+            }
+            if (restante <= 0) break;
+        }
+        return flujos;
+    }
+
+    /** Paso de recuperación natural (H6-F2) con parte fraccionaria estocástica. */
+    public static int recuperar(int amount, float rate, boolean raining, boolean arboles, double rnd) {
+        if (amount <= 0) return 0;
+        double total = Math.max(0f, rate)
+                + (raining ? RECUP_LLUVIA : 0.0)
+                + (arboles ? RECUP_ARBOLES : 0.0);
+        double esperado = amount * total;
+        int perdida = (int) Math.floor(esperado);
+        double frac = esperado - perdida;
+        if (rnd >= 0.0 && rnd < frac) perdida++;
+        perdida = Math.max(0, Math.min(amount, perdida));
+        return amount - perdida;
+    }
+
+    /** Recuperación determinista de un chunk descargado tras {@code segundos}. */
+    public static int recuperarTiempo(int amount, float rate, double segundos) {
+        if (amount <= 0) return 0;
+        if (segundos <= 0 || rate <= 0) return amount;
+        double next = amount * Math.exp(-rate * segundos);
+        if (next < 0.5) return 0;
+        return Math.max(0, Math.min(amount, (int) Math.floor(next)));
     }
 
     /** Mezcla un canal 0..1 hacia el color del gas según el factor. */

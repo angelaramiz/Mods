@@ -104,3 +104,83 @@ sin duplicar emisiones. Respeta `enableAtmosphere` y `contaminationScale`.
 `EmisionesTest`, `RegistroEmisoresTest`, `AtmosphereStorageTest` (migración de 3,
 4 y 7 gases), `AtmosGasTest` (índices 7 y 8), `JadeTextTest` y
 `AtmosphereGatesTest`.
+
+## H6-F2 — Acumulación, viento y recuperación
+
+### Viento por dimensión
+
+`com.angel.erosionflow.atmos.Viento` define dirección (ángulo en radianes;
+0° = +X/Este, 90° = +Z/Sur) y fuerza 0..1. Sin viento fijado es determinista
+a partir de la semilla de la dimensión y el tick de juego (`Viento.para`):
+el ángulo gira muy despacio (~4 días por vuelta) con una oscilación suave y la
+fuerza varía entre 0.25 y 0.85, siempre de forma gradual. El viento fijado por
+un operador se guarda en `AtmosphereStorage` (`vientoFijo/angulo/fuerza`).
+
+- `/erosionflow viento` muestra dirección (grados y cardinal), fuerza y si es
+  automático o fijado.
+- `/erosionflow viento fijar <grados> <fuerza>` (permiso 2) lo fija para las
+  pruebas y `/erosionflow viento quitar` (permiso 2) vuelve al automático.
+
+### Dispersión con viento (`AtmosphereSim`)
+
+`windWeights(angulo, fuerza)` reparte pesos entre los 4 vecinos {+X, -X, +Z, -Z}:
+la dirección del viento recibe la mayor parte, los dos lados una parte menor
+(20 % de peso lateral cada uno antes de normalizar) y el sentido contrario
+al viento no recibe arrastre; al bajar la fuerza se mezcla con una difusión
+isotrópica (25 % por vecino) para conservar la difusión pequeña en calma.
+`transferenciasConViento` suma gradiente (3 % del excedente × peso) y arrastre
+(5 % de la masa propia × fuerza × peso por paso) y:
+
+- solo transfiere entre chunks cargados (`ChunkTracker` + `getChunkNow`); si el
+  vecino está descargado no se le envía nada y **no se crea entrada ni se carga
+  el chunk**;
+- conserva la masa al transferir entre chunks cargados;
+- respeta el tope `CAP` del vecino (si está lleno no acepta más y la masa se
+  queda en el origen).
+
+### Recuperación natural
+
+`AtmosphereSim.recuperar` aplica por paso (≈1 s por chunk) una tasa lenta con
+paso fraccionario estocástico; las tasas están en `RECUP_*`:
+
+| Gas | Tasa/s | Notas |
+|---|---:|---|
+| CO2 | 0.000128 | un chunk a 10,000 se limpia en ~3 días de Minecraft |
+| CH4 | 0.00016 | |
+| N2O | 0.00014 | |
+| SO2 | 0.000085 | resiste más que el CO2 |
+| HFC | 0.00010 | |
+| SF6 | 0.00005 | el más estable |
+| CO | 0.000115 | |
+| Polvo | 0.004 | se deposita antes que todos los gases |
+| Vapor | 0.005 | condensa rápido |
+
+- La lluvia añade `RECUP_LLUVIA = 0.0004` por segundo a todos los gases.
+- Los árboles cercanos añaden hasta `RECUP_ARBOLES = 0.00005`; se calcula con
+  un muestreo de 4 columnas con heightmap (hojas/troncos), sin recorrer bloques.
+- Sin valores negativos; cuando todos los gases llegan a cero,
+  `AtmosphereStorage.shift` elimina la entrada del chunk (`hasAny` falso,
+  `totalChunks` baja).
+- Al descargar un chunk se guarda su último tick (`ultimoTick`, persistido en
+  NBT); al volver a cargarlo `AtmosphereTicker.alCargarChunk` aplica
+  `recuperarTiempo` (exponencial determinista, en seco) por los segundos
+  transcurridos. Los chunks descargados no se simulan continuamente.
+
+### Procesado y sincronización
+
+- `AtmosphereTicker.tickChunk` solo procesa chunks con emisores activos,
+  contaminación o fuentes estáticas conocidas (`debeProcesar`); el resto se
+  omite (`chunksOmitidos`). Los chunk con emisores activos o contaminación
+  marcan `marcarTick`.
+- `Net.syncAir` guarda por jugador el último estado enviado de cada chunk:
+  solo manda chunks contaminados cercanos (radio 3) cuyo valor cambió
+  (`SincronizacionAire.cambioRelevante`); al quedar limpio envía una entrada en
+  ceros para apagar la niebla y reutiliza `ClientAirCache`. No reenvía estados
+  idénticos.
+
+### Pruebas
+
+`VientoTest`, `DispersionVientoTest` (dos direcciones, conservación, tope y
+vecino descargado), `RecuperacionTest` (días de Minecraft, polvo antes que
+gases, lluvia/árboles, offline y eliminación de la entrada) y
+`SincronizacionAireTest`.

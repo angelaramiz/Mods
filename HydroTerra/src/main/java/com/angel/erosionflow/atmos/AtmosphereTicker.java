@@ -80,6 +80,7 @@ public class AtmosphereTicker {
         boolean estatico = RegistroEmisores.esChunkEstatico(level, pos);
         if (!debeProcesar(conEmisores, contaminado, estatico)) {
             chunksOmitidos++;
+            if (existing != null) existing.marcarTick(pos, level.getGameTime());
             return;
         }
         long t0 = System.nanoTime();
@@ -102,6 +103,7 @@ public class AtmosphereTicker {
             return;
         }
         AtmosphereStorage storage = AtmosphereStorage.get(level);
+        storage.marcarTick(pos, level.getGameTime());
         if (ApiEmisiones.activo()) {
             for (AtmosGas gas : AtmosGas.values()) {
                 if (emitted[gas.index] > 0) storage.add(pos, gas, emitted[gas.index]);
@@ -125,13 +127,41 @@ public class AtmosphereTicker {
         msAcumulados += msUltimoPaso;
         pasos++;
     }
+
+    /** H6-F2: recuperación de un chunk descargado al volver a cargarlo. */
+    public static void alCargarChunk(ServerLevel level, ChunkPos pos) {
+        if (level == null || pos == null) return;
+        AtmosphereStorage st = AtmosphereStorage.existing(level);
+        if (st == null) return;
+        long ahora = level.getGameTime();
+        long antes = st.ultimoTick(pos);
+        if (antes > 0 && ahora > antes && ApiEmisiones.activo()) {
+            st.recuperarOffline(pos, Math.min((ahora - antes) / 20.0, 60.0 * 60 * 24 * 30));
+        }
+        st.marcarTick(pos, ahora);
+    }
+
+    /** H6-F2: ¿el chunk tiene algún árbol? Muestreo de 4 columnas, sin recorrer bloques. */
+    static boolean chunkTieneArboles(ServerLevel level, ChunkPos pos) {
+        for (int i = 0; i < 4; i++) {
+            int x = pos.getMinBlockX() + level.random.nextInt(16);
+            int z = pos.getMinBlockZ() + level.random.nextInt(16);
+            BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING,
+                    new BlockPos(x, level.getMinBuildHeight(), z));
+            BlockPos bajo = top.below();
+            BlockState st = level.getBlockState(bajo);
+            if (st.is(net.minecraft.tags.BlockTags.LEAVES) || st.is(net.minecraft.tags.BlockTags.LOGS)) {
+                return true;
+            }
+            BlockState st2 = level.getBlockState(bajo.below());
+            if (st2.is(net.minecraft.tags.BlockTags.LEAVES) || st2.is(net.minecraft.tags.BlockTags.LOGS)) {
+                return true;
+            }
+        }
+        return false;
+    }
     private static final java.util.Map<ServerLevel, java.util.ArrayDeque<ChunkPos>> PENDIENTES_ESTATICAS =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
-
-    private static final class PendienteEstaticas {
-        static final java.util.Map<ServerLevel, java.util.ArrayDeque<ChunkPos>> MAP =
-                new java.util.WeakHashMap<>();
-    }
 
     /** Encola la detección de fuentes estáticas para el siguiente tick (no dentro de ChunkEvent.Load). */
     public static void encolarDeteccionEstaticas(ServerLevel level, ChunkPos pos) {
@@ -430,20 +460,36 @@ public class AtmosphereTicker {
         }
         return false;
     }
-    /** Reparte el 3% del gradiente a cada vecino cargado (4-vecindad). */
+    /**
+     * H6-F2: difusión con viento. La mayor parte del flujo va en la dirección
+     * del viento y una parte menor a los lados; sin viento queda la difusión
+     * isotrópica pequeña. Solo entre chunks cargados, conservando masa y
+     * respetando el tope; nunca crea entradas en chunks descargados ni carga
+     * chunks nuevos.
+     */
     static void diffuse(ServerLevel level, AtmosphereStorage storage, ChunkPos pos) {
         Set<ChunkPos> loaded = ChunkTracker.getLoaded(level.dimension());
-        int[][] neighborLevels = new int[4][];
         ChunkPos[] neighbors = {
                 new ChunkPos(pos.x + 1, pos.z), new ChunkPos(pos.x - 1, pos.z),
                 new ChunkPos(pos.x, pos.z + 1), new ChunkPos(pos.x, pos.z - 1)};
-        for (int i = 0; i < 4; i++) neighborLevels[i] = storage.copyOf(neighbors[i]);
+        boolean[] cargados = new boolean[4];
+        int[][] neighborLevels = new int[4][];
+        for (int i = 0; i < 4; i++) {
+            cargados[i] = loaded.contains(neighbors[i])
+                    && level.getChunkSource().getChunkNow(neighbors[i].x, neighbors[i].z) != null;
+            neighborLevels[i] = storage.copyOf(neighbors[i]);
+        }
+        Viento.Datos viento = Viento.de(level);
+        float[] pesos = AtmosphereSim.windWeights(viento.anguloRad(), viento.fuerza());
         int[] self = storage.copyOf(pos);
         for (AtmosGas gas : AtmosGas.values()) {
+            int[] vecinos = new int[4];
+            for (int i = 0; i < 4; i++) vecinos[i] = neighborLevels[i][gas.index];
+            int[] flujos = AtmosphereSim.transferenciasConViento(
+                    self[gas.index], vecinos, cargados, pesos, viento.fuerza());
             for (int i = 0; i < 4; i++) {
-                int flow = AtmosphereSim.outflow(self[gas.index], neighborLevels[i][gas.index]);
+                int flow = flujos[i];
                 if (flow <= 0) continue;
-                if (!loaded.contains(neighbors[i])) continue; // sin sumideros al vacío
                 storage.shift(pos, gas, -flow);
                 storage.shift(neighbors[i], gas, flow);
                 self[gas.index] -= flow;
@@ -642,11 +688,21 @@ public class AtmosphereTicker {
         return false;
     }
 
+    /**
+     * Recuperación natural (H6-F2): lenta, sin negativos, hasta que el
+     * almacenamiento elimina la entrada del chunk limpio. La lluvia lava un
+     * poco más y los árboles cercanos (muestreo de 4 columnas) ayudan apenas.
+     */
     static void decay(ServerLevel level, AtmosphereStorage storage, ChunkPos pos) {
-        boolean raining = level.isRaining();        int[] self = storage.copyOf(pos);
+        boolean raining = level.isRaining();
+        boolean arboles = chunkTieneArboles(level, pos);
+        int[] self = storage.copyOf(pos);
         for (AtmosGas gas : AtmosGas.values()) {
-            int next = AtmosphereSim.decay(self[gas.index], AtmosphereSim.decayRateFor(gas), raining);
-            storage.shift(pos, gas, next - self[gas.index]);
+            int antes = self[gas.index];
+            if (antes <= 0) continue;
+            int next = AtmosphereSim.recuperar(antes, AtmosphereSim.recoveryRateFor(gas),
+                    raining, arboles, level.random.nextDouble());
+            if (next != antes) storage.shift(pos, gas, next - antes);
         }
     }
 

@@ -47,6 +47,7 @@ public class CommonEvents {
             // H6-F1: restaura emisores activos y detecta fuentes estáticas una sola vez.
             com.angel.erosionflow.atmos.RegistroEmisores.alCargarChunk(sl, lc);
             com.angel.erosionflow.atmos.AtmosphereTicker.encolarDeteccionEstaticas(sl, lc.getPos());
+            com.angel.erosionflow.atmos.AtmosphereTicker.alCargarChunk(sl, lc.getPos());
         }
     }
 
@@ -55,6 +56,8 @@ public class CommonEvents {
         if (!(event.getLevel() instanceof ServerLevel sl)) return;
         if (event.getChunk() instanceof LevelChunk lc) {
             ChunkTracker.remove(sl.dimension(), lc.getPos());
+            var atm = AtmosphereStorage.existing(sl);
+            if (atm != null) atm.marcarTick(lc.getPos(), sl.getGameTime());
             com.angel.erosionflow.atmos.RegistroEmisores.limpiarChunk(sl, lc.getPos());
         }
     }
@@ -139,6 +142,11 @@ public class CommonEvents {
         event.setResult(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
         sl.playSound(null, target, net.minecraft.sounds.SoundEvents.BUCKET_FILL,
                 net.minecraft.sounds.SoundSource.NEUTRAL, 1.0F, 1.0F);
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        Net.limpiarJugador(event.getEntity().getUUID());
     }
 
     @SubscribeEvent

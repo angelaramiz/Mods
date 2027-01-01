@@ -21,6 +21,12 @@ public class AtmosphereStorage extends SavedData {
     public static final String STORAGE_KEY = "erosionflow_atmosphere";
 
     private final Map<ChunkPos, int[]> levels = new HashMap<>();
+    /** H6-F2: último tick de juego en que el chunk estuvo cargado (recuperación offline). */
+    private final Map<ChunkPos, Long> ultimoTick = new HashMap<>();
+    /** H6-F2: viento fijado por operador (si no, determinista por semilla/tiempo). */
+    private boolean vientoFijo;
+    private float vientoAngulo;
+    private float vientoFuerza;
 
     public static AtmosphereStorage get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(
@@ -83,7 +89,8 @@ public class AtmosphereStorage extends SavedData {
         if (next != slot[gas.index]) {
             slot[gas.index] = next;
             setDirty();
-        } else if (next == 0 && isClean(slot)) {
+        }
+        if (next == 0 && isClean(slot)) {
             levels.remove(pos);
         }
     }
@@ -97,6 +104,63 @@ public class AtmosphereStorage extends SavedData {
     public boolean hasAny(ChunkPos pos) {
         int[] slot = levels.get(pos);
         return slot != null && !isClean(slot);
+    }
+
+    // ---- H6-F2: viento fijo y última vez visto por chunk ----
+
+    public boolean vientoFijo() { return vientoFijo; }
+    public float vientoAngulo() { return vientoAngulo; }
+    public float vientoFuerza() { return vientoFuerza; }
+
+    /** Fija el viento en radianes y fuerza 0..1 (comando de operador). */
+    public void fijarViento(float anguloRad, float fuerza) {
+        vientoFijo = true;
+        vientoAngulo = anguloRad;
+        vientoFuerza = Math.max(0f, Math.min(1f, fuerza));
+        setDirty();
+    }
+
+    public void quitarViento() {
+        if (!vientoFijo) return;
+        vientoFijo = false;
+        setDirty();
+    }
+
+    public long ultimoTick(ChunkPos pos) {
+        Long v = ultimoTick.get(pos);
+        return v == null ? 0L : v;
+    }
+
+    public void marcarTick(ChunkPos pos, long tick) {
+        if (pos == null) return;
+        ultimoTick.put(pos, tick);
+    }
+
+    /**
+     * Recuperación determinista de un chunk que estuvo descargado durante
+     * {@code segundos} (sin lluvia ni árboles conocidos). Devuelve true si
+     * cambió algo. Al quedar limpio se elimina la entrada.
+     */
+    public boolean recuperarOffline(ChunkPos pos, double segundos) {
+        int[] slot = levels.get(pos);
+        if (slot == null || segundos <= 0) return false;
+        boolean cambio = false;
+        for (AtmosGas gas : AtmosGas.values()) {
+            int antes = slot[gas.index];
+            if (antes <= 0) continue;
+            int despues = AtmosphereSim.recuperarTiempo(antes,
+                    AtmosphereSim.recoveryRateFor(gas), segundos);
+            if (despues != antes) {
+                slot[gas.index] = despues;
+                cambio = true;
+            }
+        }
+        if (isClean(slot)) {
+            levels.remove(pos);
+            cambio = true;
+        }
+        if (cambio) setDirty();
+        return cambio;
     }
 
     /** Número de chunks que guardan algún gas (solo contaminados). */
@@ -118,9 +182,17 @@ public class AtmosphereStorage extends SavedData {
             entry.putInt("x", e.getKey().x);
             entry.putInt("z", e.getKey().z);
             entry.putIntArray("v", e.getValue().clone());
+            long t = ultimoTick(e.getKey());
+            if (t != 0L) entry.putLong("t", t);
             list.add(entry);
         }
         tag.put("chunks", list);
+        if (vientoFijo) {
+            CompoundTag v = new CompoundTag();
+            v.putFloat("angulo", vientoAngulo);
+            v.putFloat("fuerza", vientoFuerza);
+            tag.put("viento", v);
+        }
         return tag;
     }
 
@@ -147,7 +219,15 @@ public class AtmosphereStorage extends SavedData {
                 System.arraycopy(old, 0, v, 0, 7);
             }
             if (v.length != AtmosGas.values().length) continue;
-            data.levels.put(new ChunkPos(entry.getInt("x"), entry.getInt("z")), v.clone());
+            ChunkPos cp = new ChunkPos(entry.getInt("x"), entry.getInt("z"));
+            data.levels.put(cp, v.clone());
+            if (entry.contains("t")) data.ultimoTick.put(cp, entry.getLong("t"));
+        }
+        if (tag.contains("viento")) {
+            CompoundTag v = tag.getCompound("viento");
+            data.vientoFijo = true;
+            data.vientoAngulo = v.getFloat("angulo");
+            data.vientoFuerza = v.getFloat("fuerza");
         }
         return data;
     }

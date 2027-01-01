@@ -15,8 +15,12 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
@@ -95,19 +99,38 @@ public class Net {
                 new PanelSync(containerId, data));
     }
 
-    /** Envía a cada jugador los niveles no nulos de su vecindad. */
+    /** Último estado enviado a cada jugador por chunk (H6-F2: solo cambios). */
+    private static final Map<UUID, Map<Long, int[]>> ULTIMO_ENVIO = new ConcurrentHashMap<>();
+
+    public static void limpiarJugador(UUID id) {
+        ULTIMO_ENVIO.remove(id);
+    }
+
+    /**
+     * Envía a cada jugador solo los chunks contaminados cercanos cuyo nivel
+     * cambió de forma relevante desde el último envío (reutiliza
+     * ClientAirCache en el cliente). Si un chunk queda limpio se envía una
+     * entrada en ceros para apagar la niebla de inmediato.
+     */
     public static void syncAir(ServerLevel level) {
+        if (channel == null) return;
         for (ServerPlayer player : level.players()) {
             ChunkPos center = player.chunkPosition();
+            Map<Long, int[]> antes = ULTIMO_ENVIO.computeIfAbsent(player.getUUID(), k -> new HashMap<>());
             List<AirSync.Entry> entries = new ArrayList<>();
             for (int dx = -SYNC_RADIUS; dx <= SYNC_RADIUS; dx++) {
                 for (int dz = -SYNC_RADIUS; dz <= SYNC_RADIUS; dz++) {
                     ChunkPos cp = new ChunkPos(center.x + dx, center.z + dz);
                     int[] v = AtmosphereStorage.peek(level, cp);
-                    int sum = 0;
-                    for (int g : v) sum += g;
-                    if (sum > 0) {
+                    boolean contaminado = com.angel.erosionflow.atmos.SincronizacionAire.contaminado(v);
+                    int[] previo = antes.get(cp.toLong());
+                    if (!com.angel.erosionflow.atmos.SincronizacionAire.cambioRelevante(previo, v)) continue;
+                    if (contaminado) {
                         entries.add(new AirSync.Entry(cp.x, cp.z, v));
+                        antes.put(cp.toLong(), v.clone());
+                    } else if (previo != null) {
+                        entries.add(new AirSync.Entry(cp.x, cp.z, new int[v.length]));
+                        antes.remove(cp.toLong());
                     }
                 }
             }
