@@ -139,6 +139,8 @@ public class EFCreativeTabs {
                         output.accept(EFBlocks.FILTER_ASH.get());
                         output.accept(EFBlocks.FILTER_SULFUR.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.SULFUR_RESIDUE.get());
+                        // H6-F4: máscara antigás.
+                        output.accept(com.angel.erosionflow.registry.EFItems.MASK.get());
                     })
                     .build());
 }

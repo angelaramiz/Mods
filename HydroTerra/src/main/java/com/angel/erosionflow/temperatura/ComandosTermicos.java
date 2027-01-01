@@ -340,6 +340,23 @@ public final class ComandosTermicos {
         envia(src, "  Metal fundido activo: " + FundidosActivos.activos(sl)
                 + " · Motor térmico: " + String.format(java.util.Locale.ROOT, "%.3f ms/paso prom (último %d ms, %d pasos)",
                         MotorCalor.msPromedio(), MotorCalor.msUltimoPaso(), MotorCalor.pasosEjecutados()));
+        // H6-F4: métricas del motor de contaminación.
+        long contaminados = 0;
+        long emisores = 0;
+        for (ServerLevel lvl : sl.getServer().getAllLevels()) {
+            var atm = com.angel.erosionflow.atmos.AtmosphereStorage.existing(lvl);
+            if (atm != null) contaminados += atm.totalChunks();
+            emisores += com.angel.erosionflow.atmos.RegistroEmisores.totalActivos(lvl);
+        }
+        envia(src, "  Contaminación: chunks contaminados=" + contaminados
+                + " · emisores activos=" + emisores);
+        envia(src, String.format(java.util.Locale.ROOT,
+                "  Motor de contaminación: %.4f ms/paso prom (último %.3f ms, %d pasos; chunks procesados %d, omitidos %d)",
+                com.angel.erosionflow.atmos.AtmosphereTicker.msPromedio(),
+                com.angel.erosionflow.atmos.AtmosphereTicker.msUltimoPaso(),
+                com.angel.erosionflow.atmos.AtmosphereTicker.pasosEjecutados(),
+                com.angel.erosionflow.atmos.AtmosphereTicker.chunksProcesados(),
+                com.angel.erosionflow.atmos.AtmosphereTicker.chunksOmitidos()));
         envia(src, "  Ítems calientes en cofres: no se tickean (0 por tick; se calculan al consultarlos)");
         if (MetricasServidor.midiendo()) envia(src, "  Medición en curso...");
         return 1;

@@ -2,7 +2,7 @@ package com.angel.erosionflow.client;
 
 import com.angel.erosionflow.ErosionFlow;
 import com.angel.erosionflow.atmos.AtmosGas;
-import com.angel.erosionflow.atmos.AtmosphereSim;
+import com.angel.erosionflow.atmos.Efectos;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -56,9 +56,10 @@ public class AcidRainClient {
             acidHere = false;
             return;
         }
+        Efectos.Config cfg = EfectosCliente.config();
         boolean acid = level.isRainingAt(mc.player.blockPosition())
-                && ClientAirCache.levels(new ChunkPos(mc.player.blockPosition()))[AtmosGas.SO2.index]
-                        >= AtmosphereSim.HAZE;
+                && Efectos.hayLluviaAcida(
+                        ClientAirCache.levels(new ChunkPos(mc.player.blockPosition())), true, cfg);
         acidHere = acid;
         if (acid) {
             level.setRainLevel(MUTED_RAIN);
@@ -104,6 +105,7 @@ public class AcidRainClient {
         BufferBuilder buf = tesselator.getBuilder();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         java.util.Map<ChunkPos, Boolean> acidByChunk = new java.util.HashMap<>();
+        Efectos.Config cfg = EfectosCliente.config();
         int batch = 0;
         for (int j1 = k - l; j1 <= k + l; ++j1) {
             for (int k1 = i - l; k1 <= i + l; ++k1) {
@@ -127,7 +129,7 @@ public class AcidRainClient {
                     ChunkPos cp = new ChunkPos(k1 >> 4, j1 >> 4);
                     Boolean acid = acidByChunk.get(cp);
                     if (acid == null) {
-                        acid = ClientAirCache.levels(cp)[AtmosGas.SO2.index] >= AtmosphereSim.HAZE;
+                        acid = Efectos.hayLluviaAcida(ClientAirCache.levels(cp), true, cfg);
                         acidByChunk.put(cp, acid);
                     }
                     want = acid ? 1 : 2;

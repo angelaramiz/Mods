@@ -15,3 +15,12 @@ de las chimeneas. El residuo de azufre (`erosionflow:sulfur_residue`) y la
 escoria (`erosionflow:slag`) salen de retirar los subproductos de los filtros
 con clic derecho.
 
+## Máscara antigás (H6-F4)
+
+| Receta | Era | Entrada | Salida |
+|---|---|---|---|
+| `mask` | H6 / supervivencia | 3 cueros + 2 carbones vegetales (`minecraft:charcoal`), sin forma | 1 `erosionflow:mask` |
+
+Se equipa en la ranura de la cabeza (casco) y protege del daño por respirar
+aire muy contaminado; no protege del calor. El filtro de ceniza y el de azufre
+también están documentados arriba y en `docs/CONTAMINACION.md`.

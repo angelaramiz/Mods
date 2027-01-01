@@ -244,5 +244,8 @@
   "jade.erosionflow.filtro": "Filter: %s/%s",
   "jade.erosionflow.filtro_lleno_line": "Filter: %s/%s (full)",
   "jade.erosionflow.filtro_lleno": "Full: right-click to collect byproducts",
-  "comando.erosionflow.contaminacion_limpiada": "Contamination cleared in this dimension"
+  "comando.erosionflow.contaminacion_limpiada": "Contamination cleared in this dimension",
+  "item.erosionflow.mask": "Gas mask",
+  "tooltip.erosionflow.mask": "Protects against polluted air when worn on the head.",
+  "tooltip.erosionflow.mask_hint": "Equip in the helmet slot. Does not protect against heat."
 }

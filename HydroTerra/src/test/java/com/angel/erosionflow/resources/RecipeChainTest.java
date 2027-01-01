@@ -121,7 +121,9 @@ public class RecipeChainTest {
             "leather_apron", "insulated_suit", "thermal_suit",
             // H6-F3: chimeneas por era y filtros (posteriores a las chimeneas).
             "chimney_brick", "chimney_fire_clay", "chimney_silica", "chimney_magnesia",
-            "filter_ash", "filter_sulfur");
+            "filter_ash", "filter_sulfur",
+            // H6-F4: máscara antigás.
+            "mask");
 
     /** Fundición vainilla de polvos a lingotes (hierro y cobre; el resto no tiene lingote). */
     private static final Set<String> FUNDICION = Set.of("smelt_iron", "smelt_copper");

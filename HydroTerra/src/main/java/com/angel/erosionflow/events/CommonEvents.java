@@ -154,6 +154,13 @@ public class CommonEvents {
     }
 
     @SubscribeEvent
+    public static void onPlayerLogin(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
+            Net.sendEfectos(sp);
+        }
+    }
+
+    @SubscribeEvent
     public static void onRegisterCommands(net.minecraftforge.event.RegisterCommandsEvent event) {
         // 7 gases: co2 ch4 n2o so2 hfc sf6 vapor (orden del enum, índice = gas).
         // H6-F1: 9 gases (CO y polvo al final, índices estables 7 y 8).
@@ -161,9 +168,9 @@ public class CommonEvents {
         var executor = com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 10000);
         com.mojang.brigadier.builder.ArgumentBuilder<net.minecraft.commands.CommandSourceStack, ?> node =
                 Commands.argument(names[6], executor).executes(ctx -> {
-                    var player = ctx.getSource().getPlayerOrException();
-                    var level = player.serverLevel();
-                    var pos = new net.minecraft.world.level.ChunkPos(player.blockPosition());
+                    var level = ctx.getSource().getLevel();
+                    var pos = new net.minecraft.world.level.ChunkPos(
+                            net.minecraft.core.BlockPos.containing(ctx.getSource().getPosition()));
                     AtmosphereStorage storage = AtmosphereStorage.get(level);
                     for (com.angel.erosionflow.atmos.AtmosGas gas : com.angel.erosionflow.atmos.AtmosGas.values()) {
                         storage.set(pos, gas, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, names[gas.index]));
@@ -264,9 +271,9 @@ public class CommonEvents {
     }
 
     private static int showAir(net.minecraft.commands.CommandSourceStack src) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
-        var player = src.getPlayerOrException();
-        var level = player.serverLevel();
-        var pos = new net.minecraft.world.level.ChunkPos(player.blockPosition());
+        var level = src.getLevel();
+        var pos = new net.minecraft.world.level.ChunkPos(
+                net.minecraft.core.BlockPos.containing(src.getPosition()));
         int[] v = AtmosphereStorage.peek(level, pos);
         int tier = AtmosphereSim.chunkTier(v);
         StringBuilder sb = new StringBuilder("Aire chunk [" + pos.x + "," + pos.z + "]:");

@@ -244,5 +244,8 @@
   "jade.erosionflow.filtro": "Filtro: %s/%s",
   "jade.erosionflow.filtro_lleno_line": "Filtro: %s/%s (lleno)",
   "jade.erosionflow.filtro_lleno": "Lleno: clic derecho para retirar subproductos",
-  "comando.erosionflow.contaminacion_limpiada": "Contaminación eliminada en esta dimensión"
+  "comando.erosionflow.contaminacion_limpiada": "Contaminación eliminada en esta dimensión",
+  "item.erosionflow.mask": "Máscara antigás",
+  "tooltip.erosionflow.mask": "Protege del aire contaminado al llevarla en la cabeza.",
+  "tooltip.erosionflow.mask_hint": "Se equipa en la ranura de la cabeza. No protege del calor."
 }

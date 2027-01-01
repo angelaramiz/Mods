@@ -32,7 +32,7 @@ import java.util.function.Supplier;
  * segura en servidor dedicado (las lambdas cliente nunca se enlazan allí).</p>
  */
 public class Net {
-    private static final String PROTOCOL = "6";
+    private static final String PROTOCOL = "7";
     /** Cada cuántos ticks se sincroniza el aire a cada jugador (5 s). */
     public static final int GAS_SYNC_INTERVAL = 100;
     /** Radio de chunks sincronizados alrededor del jugador (7x7). */
@@ -54,6 +54,8 @@ public class Net {
                 Net::handleMaterial, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         channel.registerMessage(3, HeatSync.class, HeatSync::encode, HeatSync::new,
                 Net::handleHeat, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        channel.registerMessage(4, EfectosSync.class, EfectosSync::encode, EfectosSync::new,
+                Net::handleEfectos, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     private static void handleMaterial(MaterialSync msg, Supplier<NetworkEvent.Context> ctx) {
@@ -78,6 +80,19 @@ public class Net {
     public static void sendCalor(ServerPlayer player, HeatSync msg) {
         if (channel == null || player == null) return;
         channel.send(PacketDistributor.PLAYER.with(() -> player), msg);
+    }
+
+    private static void handleEfectos(EfectosSync msg, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> com.angel.erosionflow.client.EfectosCliente.update(msg)));
+        ctx.get().setPacketHandled(true);
+    }
+
+    /** Envía al jugador la configuración visual de efectos (H6-F4). */
+    public static void sendEfectos(ServerPlayer player) {
+        if (channel == null || player == null) return;
+        channel.send(PacketDistributor.PLAYER.with(() -> player),
+                EfectosSync.desde(com.angel.erosionflow.atmos.Efectos.actual()));
     }
 
     private static void handleAir(AirSync msg, Supplier<NetworkEvent.Context> ctx) {

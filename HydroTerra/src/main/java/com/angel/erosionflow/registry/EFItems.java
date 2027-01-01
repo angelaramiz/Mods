@@ -77,6 +77,10 @@ public class EFItems {
     // H6-F3: residuo de azufre de los filtros (azufre capturado del SO2).
     public static final RegistryObject<Item> SULFUR_RESIDUE = dust("sulfur_residue");
 
+    // H6-F4: máscara antigás (protege del aire contaminado en la cabeza).
+    public static final RegistryObject<Item> MASK = ITEMS.register("mask",
+            () -> new com.angel.erosionflow.items.ItemMascara(new Item.Properties().stacksTo(1)));
+
     // H3-F6: escoria (sin valor metálico) y gota de metal fundido (conserva
     // material y mB cuando un lingote/lámina se funde en lava).
     public static final RegistryObject<Item> SLAG = ITEMS.register("slag",

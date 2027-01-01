@@ -97,6 +97,9 @@ public final class MetricasServidor {
         ticksTranscurridos = 0;
         ticksObjetivo = Math.max(20, segundos * 20);
         sumaMs = 0; maxMs = 0; minTps = 20.0; sumaTps = 0; nTps = 0;
+        // H6-F4: métricas por tramo (línea base vs carga) para ambos motores.
+        MotorCalor.reiniciarMetricas();
+        com.angel.erosionflow.atmos.AtmosphereTicker.reiniciarMetricas();
     }
 
     private static void finalizarMedicion() {
@@ -107,16 +110,27 @@ public final class MetricasServidor {
         long activos = 0;
         long msMotor = 0;
         long ultimoPaso = 0;
+        long contaminados = 0;
+        long emisores = 0;
         if (servidorMedicion != null) {
             for (ServerLevel sl : servidorMedicion.getAllLevels()) {
                 activos += MapaCalor.get(sl).tamano();
+                var atm = com.angel.erosionflow.atmos.AtmosphereStorage.existing(sl);
+                if (atm != null) contaminados += atm.totalChunks();
+                emisores += com.angel.erosionflow.atmos.RegistroEmisores.totalActivos(sl);
             }
             msMotor = MotorCalor.msAcumulados();
             ultimoPaso = MotorCalor.msUltimoPaso();
         }
         final String linea = String.format(java.util.Locale.ROOT,
-                "ErosionFlow medición %ds: TPS prom %.2f (mín %.2f), MSPT prom %.2f ms (máx %d ms), bloques activos %d, motor ms acum %d (último paso %d ms)",
-                ticksObjetivo / 20, promedioTps, minTps, promedioMs, maxMs, activos, msMotor, ultimoPaso);
+                "ErosionFlow medición %ds: TPS prom %.2f (mín %.2f), MSPT prom %.2f ms (máx %d ms), bloques activos %d, motor térmico ms acum %d (último paso %d ms), chunks contaminados %d, emisores activos %d, motor contaminación ms acum %.3f (último paso %.3f ms, %d pasos, chunks procesados %d, omitidos %d)",
+                ticksObjetivo / 20, promedioTps, minTps, promedioMs, maxMs, activos, msMotor, ultimoPaso,
+                contaminados, emisores,
+                com.angel.erosionflow.atmos.AtmosphereTicker.msAcumulados(),
+                com.angel.erosionflow.atmos.AtmosphereTicker.msUltimoPaso(),
+                com.angel.erosionflow.atmos.AtmosphereTicker.pasosEjecutados(),
+                com.angel.erosionflow.atmos.AtmosphereTicker.chunksProcesados(),
+                com.angel.erosionflow.atmos.AtmosphereTicker.chunksOmitidos());
         ErosionFlow.LOGGER.info("{}", linea);
         if (servidorMedicion != null) {
             Component comp = Component.literal(linea);

@@ -35,11 +35,16 @@ public class AtmosphereGatesTest extends BootstrapTest {
         assertEquals(0, AtmosphereTicker.acidRainAttempts(5000, false));
         assertEquals(0, AtmosphereTicker.acidRainAttempts(0, true));
         assertEquals(0, AtmosphereTicker.acidRainAttempts(399, true));
+        // H6-F4: con la configuración predeterminada la lluvia ácida ya no
+        // empieza a 400: solo con contaminación alta (>= 1,800).
+        assertEquals(0, AtmosphereTicker.acidRainAttempts(400, true));
+        assertEquals(0, AtmosphereTicker.acidRainAttempts(1799, true));
     }
 
     @Test
-    public void acidRain_lloviendoYSo2_alcanza() {
-        assertEquals(5, AtmosphereTicker.acidRainAttempts(400, true));
+    public void acidRain_lloviendoYSo2_alto_alcanza() {
+        // H6-F4: umbral alto 1,800 (antes 400 en H3).
+        assertEquals(5, AtmosphereTicker.acidRainAttempts(1800, true));
         assertEquals(5, AtmosphereTicker.acidRainAttempts(9000, true));
     }
 

@@ -256,3 +256,118 @@ Bloques normales (sin BlockEntity, sin voxels) que se apilan verticalmente:
 (captura de cada filtro, capacidad, subproductos, eras) y
 `RecursosH6F3Test` (modelos, texturas 32×32, loot, traducciones, recetas y
 `docs/chains/contaminacion.md`).
+
+## H6-F4 — Efectos
+
+### Nivel general del chunk
+
+El nivel general es la **mayor concentración entre los gases dañinos** (todos
+menos el vapor de agua; incluye CO2, CH4, N2O, SO2, HFC, SF6, CO y polvo):
+
+- **Limpio**: `< 400` (`umbralContaminacionBajo`).
+- **Bajo**: `>= 400` y `< 1,800` → neblina visible y hojas pardas.
+- **Alto**: `>= 1,800` (`umbralContaminacionAlto`) → lluvia ácida (si además
+  llueve de verdad) y daño al respirar.
+
+El vapor nunca cuenta como contaminación dañina.
+
+### Efectos
+
+- **Neblina** (`SmogClientEvents`): se reutiliza la niebla existente pero con
+  `Efectos.factorNeblina`: 0 en aire limpio, 0.25–0.60 en contaminación baja y
+  0.60–1.0 en alta, multiplicada por `intensidadNeblina`. El color lo pone el
+  gas dañino dominante (sin vapor).
+- **Hojas pardas** (`ColoresHojas`): tinte visual por chunk en el cliente
+  (`RegisterColorHandlersEvent.Block`) que mezcla el color de follaje original
+  hacia `#9C6B2F` según el nivel (25 % en el umbral bajo hasta 90 % en alto,
+  por `intensidadHojas`). No reemplaza ni destruye bloques; cuando el aire se
+  limpia el color vuelve exactamente al original.
+- **Lluvia ácida** (`AtmosphereTicker.acidRainConConfig`): solo con nivel alto,
+  lluvia real y `efectoLluviaAcida`; ya no empieza a 400 (umbral viejo de H3
+  actualizado en `acidRainAttempts` y `acidRainWears` a 1800). Por chunk y paso
+  respeta el presupuesto `presupuestoBloquesLluvia` (2 intentos por defecto):
+  - daña cultivos expuestos (`CropBlock`/`StemBlock`, reduce edad y puede
+    romperlos) con `probabilidadCultivo` (0.35) si `efectoDanioCultivos`;
+  - degrada algunos bloques expuestos (suelo/roca por `CorrosionRule`/
+    `AcidChain.next`, con probabilidad 1/4 por intento) si `efectoDanioBloques`;
+  - nunca toca bloques con BlockEntity (contenedores, máquinas) ni bloques del
+    propio mod; solo actúa donde `canSeeSky` (los refugios con techo protegen);
+  - siembra charcos/film ácido con probabilidad baja reutilizando `seedAcid`.
+  La cadena antigua de corrosión/ácido se aplica una sola vez por este método
+  unificado (no hay doble aplicación); `AcidRainClient` solo pinta la lluvia
+  verde cuando `Efectos.hayLluviaAcida` es cierto.
+- **Daño al respirar** (`applyAirEffects`): con nivel alto, jugador en
+  supervivencia/aventura y sin máscara, `danioJugador` (1.0 = medio corazón)
+  cada `intervaloDanioJugadorTicks` (100 ticks = 5 s): daño moderado, no mata
+  en pocos segundos. Creativo y espectador son inmunes. El daño usa la fuente
+  mágica del juego.
+- **Máscara antigás** (`erosionflow:mask`): se equipa en la ranura de la cabeza
+  (casco) y protege del daño por aire contaminado mientras `mascaraProtege`
+  esté activo; el tooltip lo indica. No protege del calor ni de otros daños.
+  Receta: 3 cueros + 2 carbones vegetales (sin forma).
+- **Coordinación con efectos antiguos**: los efectos de hambre/náusea (tiers
+  4500/8000) y los de bichos siguen disponibles pero bajo
+  `efectoAireAdicional` y el interruptor general; la lluvia ácida antigua ya
+  no se ejecuta aparte. Todo se apaga con `efectosContaminacion=false`.
+
+### Configuración (`EFConfig`, sección `contaminacion_efectos`)
+
+| Clave | Defecto | Uso |
+|---|---:|---|
+| `contaminationScale` | 1.0 | multiplicador general de contaminación (0 desactiva emisión/simulación) |
+| `efectosContaminacion` | true | interruptor general de efectos |
+| `efectoNeblina` | true | neblina |
+| `efectoHojasPardas` | true | tinte pardo de hojas |
+| `efectoLluviaAcida` | true | lluvia ácida (visual y daño) |
+| `efectoDanioCultivos` | true | daño a cultivos |
+| `efectoDanioBloques` | true | daño a bloques expuestos |
+| `efectoDanioJugador` | true | daño al respirar |
+| `efectoAireAdicional` | true | hambre/náusea y efectos de bichos en tiers altos |
+| `mascaraProtege` | true | la máscara anula el daño por aire |
+| `umbralContaminacionBajo` | 400 | umbral de contaminación baja |
+| `umbralContaminacionAlto` | 1800 | umbral de contaminación alta |
+| `intensidadNeblina` | 1.0 | 0..3 |
+| `intensidadHojas` | 1.0 | 0..1 |
+| `danioJugador` | 1.0 | daño por golpe (medio corazón) |
+| `intervaloDanioJugadorTicks` | 100 | ticks entre golpes |
+| `presupuestoBloquesLluvia` | 2 | intentos por chunk y paso |
+| `probabilidadCultivo` | 0.35 | probabilidad de dañar cultivo por intento |
+| `multiplicadorRecuperacion` | 1.0 | 0 desactiva la recuperación natural |
+| `chimeneaAlturaMax` | 32 | altura máxima de chimenea (H6-F3) |
+
+Los valores visuales (interruptores, umbrales e intensidades de neblina/hojas)
+se sincronizan al cliente con `EfectosSync` al entrar al mundo.
+
+### Rendimiento
+
+`/erosionflow rendimiento` muestra además chunks contaminados, emisores activos
+y el coste del motor de contaminación (ms/paso promedio, último paso, pasos,
+chunks procesados y omitidos). `MetricasServidor` reinicia las métricas de
+ambos motores al iniciar `/erosionflow rendimiento medir <s>` y escribe en el
+log y el chat TPS promedio/mínimo, MSPT promedio/máximo, bloques activos,
+métricas térmicas y de contaminación.
+
+Pruebas: `EfectosTest` (umbrales, configurabilidad, niebla, hojas, lluvia con y
+sin lluvia, alta/baja, daño con/sin máscara, creativo inmune, sincronización),
+`AtmosphereGatesTest` (umbral alto 1,800), `RecursosH6F4Test` y la prueba de
+que chunks limpios y emisores apagados no se procesan.
+
+### Medición real de TPS y MSPT (cliente Forge 1.20.1 en vivo, 65 s por tramo)
+
+Escenario (`/erosionflow rendimiento medir 65`): 100 emisores activos
+(fogatas encendidas con chimenea de ladrillo y filtro de ceniza/azufre
+alternados) repartidos en 4 chunks, 56 chunks sembrados con contaminación
+moderada que se dispersan hasta 636 chunks contaminados, y carga de H3 de
+500 bloques calientes + 1,000 pilas calientes en barriles (500 bloques activos
+en el mapa disperso). Registro en `logs/benchmark-tps-mspt.txt`.
+
+| Tramo (65 s) | TPS prom | TPS mín | MSPT prom | MSPT máx | Chunks contaminados | Emisores activos | Motor contaminación (acum / pasos) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Línea base | 20.00 | 19.96 | 4.77 ms | 30 ms | 0 | 0 | 0.000 ms / 0 pasos (45,656 chunks omitidos) |
+| Bajo carga | 20.00 | 19.98 | 5.56 ms | 24 ms | 636 | 100 | 435.899 ms / 34,981 pasos (0.0125 ms/paso prom; último 0.006 ms) |
+
+El servidor se mantiene en 20 TPS sin caída notable; el motor de contaminación
+consume ~0.436 s repartidos en 65 s (≈0.0125 ms por paso de chunk procesado)
+frente a 535 ms acumulados del motor térmico de H3 en el mismo tramo. Capturas
+en vivo: `H6-F4-rendimiento-base.png`, `H6-F4-rendimiento-carga-activa.png`,
+`H6-F4-rendimiento-bajo-carga.png`, `H6-F4-rendimiento-tras-limpiar.png`.

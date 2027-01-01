@@ -18,6 +18,70 @@ public class EFConfig {
     /** H6-F3: altura máxima de una chimenea en bloques (1..64). */
     public static final ForgeConfigSpec.IntValue CHIMENEA_ALTURA_MAX;
 
+    // ---- H6-F4: efectos de contaminación (todos configurables) ----
+    public static final ForgeConfigSpec.BooleanValue CONTAMINACION_EFECTOS;
+    public static final ForgeConfigSpec.BooleanValue EFECTO_NEBLINA;
+    public static final ForgeConfigSpec.BooleanValue EFECTO_HOJAS;
+    public static final ForgeConfigSpec.BooleanValue EFECTO_LLUVIA_ACIDA;
+    public static final ForgeConfigSpec.BooleanValue EFECTO_DANIO_CULTIVOS;
+    public static final ForgeConfigSpec.BooleanValue EFECTO_DANIO_BLOQUES;
+    public static final ForgeConfigSpec.BooleanValue EFECTO_DANIO_JUGADOR;
+    public static final ForgeConfigSpec.BooleanValue EFECTO_AIRE_ADICIONAL;
+    public static final ForgeConfigSpec.BooleanValue MASCARA_PROTEGE;
+    public static final ForgeConfigSpec.IntValue UMBRAL_CONTAMINACION_BAJO;
+    public static final ForgeConfigSpec.IntValue UMBRAL_CONTAMINACION_ALTO;
+    public static final ForgeConfigSpec.DoubleValue INTENSIDAD_NEBLINA;
+    public static final ForgeConfigSpec.DoubleValue INTENSIDAD_HOJAS;
+    public static final ForgeConfigSpec.DoubleValue DANIO_JUGADOR;
+    public static final ForgeConfigSpec.IntValue INTERVALO_DANIO_JUGADOR_TICKS;
+    public static final ForgeConfigSpec.IntValue PRESUPUESTO_BLOQUES_LLUVIA;
+    public static final ForgeConfigSpec.DoubleValue PROBABILIDAD_CULTIVO;
+    public static final ForgeConfigSpec.DoubleValue MULTIPLICADOR_RECUPERACION;
+    public static final ForgeConfigSpec.IntValue RISE_MAX_Y;
+
+    // ---- H3-F1: motor de temperatura ----
+    /** 2 = procesos térmicos al doble de velocidad (duración / 2). */
+    public static final ForgeConfigSpec.DoubleValue MULTIPLICADOR_TIEMPO;
+
+    // ---- H3-F3: fuentes de calor, lava y aislamiento refractario ----
+    public static final ForgeConfigSpec.IntValue FUELLE_DURACION_TICKS;
+    public static final ForgeConfigSpec.DoubleValue FUENTE_FOGATA_C;
+    public static final ForgeConfigSpec.DoubleValue FUENTE_CARBON_VEGETAL_C;
+    public static final ForgeConfigSpec.DoubleValue FUENTE_CARBON_VEGETAL_FUELLE_C;
+    public static final ForgeConfigSpec.DoubleValue FUENTE_CARBON_MINERAL_C;
+    public static final ForgeConfigSpec.DoubleValue FUENTE_CARBON_MINERAL_FUELLE_C;
+    public static final ForgeConfigSpec.DoubleValue FUENTE_COQUE_C;
+    public static final ForgeConfigSpec.DoubleValue FUENTE_COQUE_AIRE_FORZADO_C;
+    public static final ForgeConfigSpec.DoubleValue LAVA_TEMP_SUPERFICIE_C;
+    public static final ForgeConfigSpec.DoubleValue LAVA_TEMP_BEDROCK_C;
+    public static final ForgeConfigSpec.IntValue LAVA_ALTURA_SUPERFICIE;
+    public static final ForgeConfigSpec.IntValue LAVA_ALTURA_BEDROCK;
+    public static final ForgeConfigSpec.DoubleValue LAVA_EXPONENTE;
+    public static final ForgeConfigSpec.DoubleValue AISLAMIENTO_NIVEL1_USO_C;
+    public static final ForgeConfigSpec.DoubleValue AISLAMIENTO_NIVEL2_USO_C;
+    public static final ForgeConfigSpec.DoubleValue AISLAMIENTO_NIVEL3_USO_C;
+    public static final ForgeConfigSpec.DoubleValue AISLAMIENTO_PERDIDA_SIN;
+    public static final ForgeConfigSpec.DoubleValue AISLAMIENTO_PERDIDA_NIVEL1;
+    public static final ForgeConfigSpec.DoubleValue AISLAMIENTO_PERDIDA_NIVEL2;
+    public static final ForgeConfigSpec.DoubleValue AISLAMIENTO_PERDIDA_NIVEL3;
+
+    // ---- H3-F4: conducción y radiación limitadas ----
+    public static final ForgeConfigSpec.IntValue INTERVALO_CALOR_TICKS;
+    public static final ForgeConfigSpec.IntValue RADIO_RADIACION;
+    public static final ForgeConfigSpec.IntValue SALTOS_CONDUCCION;
+    public static final ForgeConfigSpec.DoubleValue COEF_CONDUCCION;
+    public static final ForgeConfigSpec.DoubleValue COEF_RADIACION;
+    public static final ForgeConfigSpec.DoubleValue TEMP_MAXIMA_MOTOR_C;
+
+    // ---- H3-F7: crisol, moldes y metal fundido ----
+    public static final ForgeConfigSpec.DoubleValue CRISOL_TERRACOTA_MAX_C;
+    public static final ForgeConfigSpec.DoubleValue CRISOL_REFRACTARIO_MAX_C;
+    public static final ForgeConfigSpec.IntValue TAU_CRISOL_TICKS;
+    public static final ForgeConfigSpec.IntValue COMBUSTIBLE_CRISOL_TICKS;
+    public static final ForgeConfigSpec.IntValue TAU_MOLDE_TICKS;
+    public static final ForgeConfigSpec.DoubleValue FUNDIDO_RECARGA_C;
+    public static final ForgeConfigSpec.IntValue FUNDIDO_TAU_TICKS;
+
     static {
         BUILDER.push("erosionflow");
         LITH_TICK_INTERVAL = BUILDER.comment("Intervalo en ticks entre procesos de litificación por chunk")
@@ -107,6 +171,44 @@ public class EFConfig {
                 .defineInRange("fundidoRecargaC", 150.0, 1.0, 2000.0);
         FUNDIDO_TAU_TICKS = BUILDER.comment("Constante de tiempo de enfriamiento del metal fundido en el mundo (ticks)")
                 .defineInRange("fundidoTauTicks", 600, 10, 10000);
+        BUILDER.pop();
+        BUILDER.push("contaminacion_efectos");
+        CONTAMINACION_EFECTOS = BUILDER.comment("H6-F4: interruptor general de los efectos de contaminación")
+                .define("efectosContaminacion", true);
+        EFECTO_NEBLINA = BUILDER.comment("H6-F4: neblina visible con contaminación baja o alta")
+                .define("efectoNeblina", true);
+        EFECTO_HOJAS = BUILDER.comment("H6-F4: hojas pardas (tinte visual por chunk) con contaminación")
+                .define("efectoHojasPardas", true);
+        EFECTO_LLUVIA_ACIDA = BUILDER.comment("H6-F4: lluvia ácida con contaminación alta y lluvia")
+                .define("efectoLluviaAcida", true);
+        EFECTO_DANIO_CULTIVOS = BUILDER.comment("H6-F4: la lluvia ácida daña cultivos expuestos")
+                .define("efectoDanioCultivos", true);
+        EFECTO_DANIO_BLOQUES = BUILDER.comment("H6-F4: la lluvia ácida daña algunos bloques expuestos")
+                .define("efectoDanioBloques", true);
+        EFECTO_DANIO_JUGADOR = BUILDER.comment("H6-F4: respirar aire muy contaminado daña al jugador")
+                .define("efectoDanioJugador", true);
+        EFECTO_AIRE_ADICIONAL = BUILDER.comment("H6-F4: efectos antiguos de hambre/náusea en tiers muy altos (4500/8000)")
+                .define("efectoAireAdicional", true);
+        MASCARA_PROTEGE = BUILDER.comment("H6-F4: la máscara protege del daño por aire contaminado")
+                .define("mascaraProtege", true);
+        UMBRAL_CONTAMINACION_BAJO = BUILDER.comment("H6-F4: umbral de contaminación baja (nivel general del chunk)")
+                .defineInRange("umbralContaminacionBajo", 400, 1, 10000);
+        UMBRAL_CONTAMINACION_ALTO = BUILDER.comment("H6-F4: umbral de contaminación alta (lluvia ácida y daño al jugador)")
+                .defineInRange("umbralContaminacionAlto", 1800, 2, 10000);
+        INTENSIDAD_NEBLINA = BUILDER.comment("H6-F4: intensidad de la neblina (0 = sin neblina; 1 = normal)")
+                .defineInRange("intensidadNeblina", 1.0, 0.0, 3.0);
+        INTENSIDAD_HOJAS = BUILDER.comment("H6-F4: intensidad del tinte pardo de las hojas (0 = sin cambio; 1 = normal)")
+                .defineInRange("intensidadHojas", 1.0, 0.0, 1.0);
+        DANIO_JUGADOR = BUILDER.comment("H6-F4: daño por respiro contaminado en cada intervalo (1.0 = medio corazón)")
+                .defineInRange("danioJugador", 1.0, 0.0, 20.0);
+        INTERVALO_DANIO_JUGADOR_TICKS = BUILDER.comment("H6-F4: ticks entre daños por aire contaminado")
+                .defineInRange("intervaloDanioJugadorTicks", 100, 20, 2400);
+        PRESUPUESTO_BLOQUES_LLUVIA = BUILDER.comment("H6-F4: máximo de intentos de daño a cultivos/bloques por chunk y paso")
+                .defineInRange("presupuestoBloquesLluvia", 2, 0, 32);
+        PROBABILIDAD_CULTIVO = BUILDER.comment("H6-F4: probabilidad por intento de dañar un cultivo expuesto")
+                .defineInRange("probabilidadCultivo", 0.35, 0.0, 1.0);
+        MULTIPLICADOR_RECUPERACION = BUILDER.comment("H6-F4: multiplica la velocidad de recuperación natural (0 = sin recuperación)")
+                .defineInRange("multiplicadorRecuperacion", 1.0, 0.0, 5.0);
         BUILDER.pop();
         SPEC = BUILDER.build();
     }
