@@ -13,6 +13,8 @@ public class EFConfig {
 
     public static final ForgeConfigSpec.IntValue LITH_TICK_INTERVAL;
     public static final ForgeConfigSpec.BooleanValue ENABLE_ATMOSPHERE;
+    /** H6: multiplicador general de contaminación (0 desactiva el sistema; 1 normal). */
+    public static final ForgeConfigSpec.DoubleValue ESCALA_CONTAMINACION;
     public static final ForgeConfigSpec.IntValue RISE_MAX_Y;
 
     // ---- H3-F1: motor de temperatura ----
@@ -64,6 +66,8 @@ public class EFConfig {
                 .defineInRange("lithificationTickInterval", 20, 1, 1200);
         ENABLE_ATMOSPHERE = BUILDER.comment("Activa la simulación de gases atmosféricos (emisión, difusión, niebla)")
                 .define("enableAtmosphere", true);
+        ESCALA_CONTAMINACION = BUILDER.comment("H6: multiplicador general de contaminación (0 desactiva la emisión/simulación; 1 = normal)")
+                .defineInRange("contaminationScale", 1.0, 0.0, 10.0);
         RISE_MAX_Y = BUILDER.comment("Altura Y máxima a la que sube el humo antes de disiparse")
                 .defineInRange("atmosphereRiseMaxY", 250, -64, 320);
         MULTIPLICADOR_TIEMPO = BUILDER

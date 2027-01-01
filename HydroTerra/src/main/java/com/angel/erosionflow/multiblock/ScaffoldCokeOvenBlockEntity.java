@@ -46,11 +46,10 @@ public class ScaffoldCokeOvenBlockEntity extends ScaffoldModuleBlockEntity {
     @Override
     protected void onActiveTick(Level level, BlockPos pos) {
         if (!(level instanceof net.minecraft.server.level.ServerLevel sl)) return;
-        // Gas de coquería: CH4 + CO2 al aire (la pirolisis del carbón los suelta).
-        var chunk = new net.minecraft.world.level.ChunkPos(pos);
-        var storage = com.angel.erosionflow.atmos.AtmosphereStorage.get(sl);
-        storage.add(chunk, com.angel.erosionflow.atmos.AtmosGas.CH4, 4);
-        storage.add(chunk, com.angel.erosionflow.atmos.AtmosGas.CO2, 4);
+        // H6-F1: gas de coquería por el motor central de emisores.
+        if (sl.getGameTime() % 20 == 0) {
+            com.angel.erosionflow.atmos.RegistroEmisores.actualizar(sl, pos);
+        }
         // Y ventea vapor por la chimenea (1 capa cada ~80 ticks).
         if (sl.random.nextInt(4) != 0) return;
         BlockPos above = pos.above().above();

@@ -28,8 +28,31 @@ public final class AtmosphereSim {
     public static final float DECAY_HFC = 0.001f;
     public static final float DECAY_SF6 = 0.0005f;
     public static final float DECAY_STEAM = 0.02f;
+    public static final float DECAY_CO = 0.0012f;
+    public static final float DECAY_DUST = 0.008f;
     /** Lavado extra por lluvia (combustión y vapor; el SO2 resiste más). */
     public static final float RAIN_WASH = 0.02f;
+
+    /**
+     * Tasas de recuperación natural (H6-F2), por segundo y por gas. Mucho
+     * más lentas que el decaimiento antiguo: sin emisiones, un chunk con
+     * contaminación alta tarda del orden de 2 a 4 días de Minecraft en
+     * quedar limpio. El polvo se deposita antes que los gases y el vapor
+     * condensa rápido.
+     */
+    public static final float RECUP_CO2 = 0.00020f;
+    public static final float RECUP_CH4 = 0.00025f;
+    public static final float RECUP_N2O = 0.00022f;
+    public static final float RECUP_SO2 = 0.00013f;
+    public static final float RECUP_HFC = 0.00015f;
+    public static final float RECUP_SF6 = 0.00008f;
+    public static final float RECUP_STEAM = 0.00500f;
+    public static final float RECUP_CO = 0.00018f;
+    public static final float RECUP_DUST = 0.00400f;
+    /** Lavado extra de recuperación cuando llueve (fracción por segundo). */
+    public static final float RECUP_LLUVIA = 0.00040f;
+    /** Bono máximo de árboles cercanos en la recuperación (fracción). */
+    public static final float RECUP_ARBOLES = 0.00005f;
 
     /** Tier 0 (limpio) a 4 (tóxico) según el gas dominante. */
     public static int tierOf(int amount) {
@@ -86,6 +109,23 @@ public final class AtmosphereSim {
             case HFC -> DECAY_HFC;
             case SF6 -> DECAY_SF6;
             case STEAM -> DECAY_STEAM;
+            case CO -> DECAY_CO;
+            case DUST -> DECAY_DUST;
+        };
+    }
+
+    /** Tasa de recuperación natural lenta (H6-F2) por gas. */
+    public static float recoveryRateFor(AtmosGas gas) {
+        return switch (gas) {
+            case CO2 -> RECUP_CO2;
+            case CH4 -> RECUP_CH4;
+            case N2O -> RECUP_N2O;
+            case SO2 -> RECUP_SO2;
+            case HFC -> RECUP_HFC;
+            case SF6 -> RECUP_SF6;
+            case STEAM -> RECUP_STEAM;
+            case CO -> RECUP_CO;
+            case DUST -> RECUP_DUST;
         };
     }
 

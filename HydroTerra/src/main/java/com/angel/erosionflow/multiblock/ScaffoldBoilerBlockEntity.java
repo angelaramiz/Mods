@@ -41,6 +41,7 @@ public class ScaffoldBoilerBlockEntity extends ScaffoldModuleBlockEntity {
     private static final String TAG_BURN = "BurnTicks";
     private static final String TAG_STEAM_LEFT = "SteamLeft";
     private static final String TAG_STEAM_TIMER = "SteamTimer";
+    private static final String TAG_FUEL_ID = "FuelId";
 
     /** Ticks restantes del ciclo de combustión actual. */
     private int burnTicks;
@@ -48,6 +49,8 @@ public class ScaffoldBoilerBlockEntity extends ScaffoldModuleBlockEntity {
     private int steamLeft;
     /** Ticks para la próxima cuota de vapor. */
     private int steamTimer;
+    /** H6-F1: combustible realmente consumido en el ciclo actual (para emisiones). */
+    private String combustibleId = "";
 
     public ScaffoldBoilerBlockEntity(BlockPos pos, BlockState state) {
         super(EFBlockEntities.SCAFFOLD_BOILER.get(), pos, state);
@@ -60,6 +63,11 @@ public class ScaffoldBoilerBlockEntity extends ScaffoldModuleBlockEntity {
     /** Ticks restantes del ciclo (para pintar el estado en vivo). */
     public int getBurnTicks() {
         return Math.max(0, burnTicks);
+    }
+
+    /** H6-F1: id del combustible que arde en el ciclo actual. */
+    public String combustibleId() {
+        return combustibleId;
     }
 
     @Override
@@ -87,10 +95,8 @@ public class ScaffoldBoilerBlockEntity extends ScaffoldModuleBlockEntity {
         boolean changed = false;
         if (burnTicks > 0 && level instanceof net.minecraft.server.level.ServerLevel sl) {
             burnTicks -= 20;
-            // CO2 al aire del chunk mientras arde.
-            com.angel.erosionflow.atmos.AtmosphereStorage.get(sl)
-                    .add(new net.minecraft.world.level.ChunkPos(pos),
-                            com.angel.erosionflow.atmos.AtmosGas.CO2, CO2_PER_SECOND);
+            // H6-F1: las emisiones de combustión salen del motor central de
+            // emisores (RegistroEmisores/Emisiones), no de un add directo.
             // Vapor por la chimenea (1 capa cada ~80 ticks).
             ventSteam(sl, pos);
             // Microcuota de vapor a los puertos (25 mb cada 40 ticks de quemado).
@@ -103,6 +109,9 @@ public class ScaffoldBoilerBlockEntity extends ScaffoldModuleBlockEntity {
         }
         if (burnTicks <= 0 && tryIgnite(level, pos)) {
             changed = true;
+        }
+        if (burnTicks <= 0 && level instanceof net.minecraft.server.level.ServerLevel sl2) {
+            com.angel.erosionflow.atmos.RegistroEmisores.actualizar(sl2, pos);
         }
         return changed;
     }
@@ -151,6 +160,8 @@ public class ScaffoldBoilerBlockEntity extends ScaffoldModuleBlockEntity {
         FluidStack need = new FluidStack(Fluids.WATER, WATER_PER_CYCLE);
         if (ScaffoldFluidPortBlockEntity.availableIn(inPorts, Fluids.WATER) < WATER_PER_CYCLE) return false;
         ScaffoldFluidPortBlockEntity.drainHandlers(inPorts, need, FluidAction.EXECUTE);
+        combustibleId = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getKey(peek.getItem()).getPath();
         funnel.consumeBuffer(1);
         // El agua deja su sal al evaporar (1 por ciclo, abajo o por la boca).
         ItemStack leftover = insertAcross(itemOutputs(level, pos, true),
@@ -164,6 +175,9 @@ public class ScaffoldBoilerBlockEntity extends ScaffoldModuleBlockEntity {
         steamLeft = STEAM_PER_CYCLE;
         steamTimer = STEAM_EVERY_TICKS;
         addWear();
+        if (level instanceof net.minecraft.server.level.ServerLevel sl) {
+            com.angel.erosionflow.atmos.RegistroEmisores.actualizar(sl, pos);
+        }
         setChanged();
         return true;
     }
@@ -189,6 +203,7 @@ public class ScaffoldBoilerBlockEntity extends ScaffoldModuleBlockEntity {
         tag.putInt(TAG_BURN, burnTicks);
         tag.putInt(TAG_STEAM_LEFT, steamLeft);
         tag.putInt(TAG_STEAM_TIMER, steamTimer);
+        tag.putString(TAG_FUEL_ID, combustibleId);
     }
 
     @Override
@@ -197,5 +212,6 @@ public class ScaffoldBoilerBlockEntity extends ScaffoldModuleBlockEntity {
         burnTicks = tag.getInt(TAG_BURN);
         steamLeft = tag.getInt(TAG_STEAM_LEFT);
         steamTimer = tag.getInt(TAG_STEAM_TIMER);
+        combustibleId = tag.getString(TAG_FUEL_ID);
     }
 }

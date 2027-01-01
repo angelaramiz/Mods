@@ -54,6 +54,15 @@ public class AtmosGasTest {
     }
 
     @Test
+    public void gasesDeH6_seAnadenAlFinalSinMoverLosIndices() {
+        assertEquals(7, AtmosGas.CO.index);
+        assertEquals(8, AtmosGas.DUST.index);
+        assertEquals(9, AtmosGas.values().length);
+        assertEquals(AtmosGas.Affinity.NEUTRAL, AtmosGas.CO.affinity);
+        assertEquals(AtmosGas.Affinity.NEUTRAL, AtmosGas.DUST.affinity);
+    }
+
+    @Test
     public void losColores_sonDistintosYDeTinteCorrecto() {
         for (AtmosGas a : AtmosGas.values()) {
             for (AtmosGas b : AtmosGas.values()) {

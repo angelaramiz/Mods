@@ -61,6 +61,16 @@ public class ErosionFlowJadePlugin implements IWailaPlugin {
                 com.angel.erosionflow.multiblock.ScaffoldOutputFunnelBlockEntity.class}) {
             registration.registerBlockDataProvider(TemperaturaJade.INSTANCE, cls);
         }
+        // H6-F1: emisiones de emisores activos (hornos, calderas, crisoles, fogatas).
+        for (Class<? extends net.minecraft.world.level.block.entity.BlockEntity> cls : new Class[]{
+                net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.class,
+                net.minecraft.world.level.block.entity.CampfireBlockEntity.class,
+                com.angel.erosionflow.multiblock.ScaffoldBoilerBlockEntity.class,
+                com.angel.erosionflow.multiblock.ScaffoldSmelterBlockEntity.class,
+                com.angel.erosionflow.multiblock.ScaffoldCokeOvenBlockEntity.class,
+                com.angel.erosionflow.multiblock.CrucibleBlockEntity.class}) {
+            registration.registerBlockDataProvider(EmisionesJade.INSTANCE, cls);
+        }
     }
 
     @Override
@@ -106,5 +116,17 @@ public class ErosionFlowJadePlugin implements IWailaPlugin {
         // H3-F2: temperatura en todos los bloques (la jerarquía cubre subclases).
         registration.registerBlockComponent(TemperaturaJade.INSTANCE,
                 net.minecraft.world.level.block.Block.class);
+        // H6-F1: emisiones de emisores activos.
+        for (Class<? extends net.minecraft.world.level.block.Block> cls : new Class[]{
+                net.minecraft.world.level.block.FurnaceBlock.class,
+                net.minecraft.world.level.block.BlastFurnaceBlock.class,
+                net.minecraft.world.level.block.SmokerBlock.class,
+                net.minecraft.world.level.block.CampfireBlock.class,
+                com.angel.erosionflow.blocks.ScaffoldBoilerBlock.class,
+                com.angel.erosionflow.blocks.ScaffoldSmelterBlock.class,
+                com.angel.erosionflow.blocks.ScaffoldCokeOvenBlock.class,
+                com.angel.erosionflow.blocks.CrucibleBlock.class}) {
+            registration.registerBlockComponent(EmisionesJade.INSTANCE, cls);
+        }
     }
 }

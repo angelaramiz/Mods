@@ -25,6 +25,12 @@ public class ScaffoldSmelterBlockEntity extends ScaffoldModuleBlockEntity
         implements com.angel.erosionflow.temperatura.MaquinaTermica {
     /** Creosota consumida por cocción (mb). */
     static final int CREOSOTE_PER_JOB = 100;
+    /** H6-F1: combustible resuelto para el último trabajo (id y tier). */
+    private String ultimoCombustibleId = "";
+    private int ultimoCombustibleTier = 0;
+
+    public String ultimoCombustibleId() { return ultimoCombustibleId; }
+    public int ultimoCombustibleTier() { return ultimoCombustibleTier; }
 
     public ScaffoldSmelterBlockEntity(BlockPos pos, BlockState state) {
         super(EFBlockEntities.SCAFFOLD_SMELTER.get(), pos, state);
@@ -60,19 +66,10 @@ public class ScaffoldSmelterBlockEntity extends ScaffoldModuleBlockEntity
 
     @Override
     protected void applyFinishFluids(Level level, BlockPos pos, ErosionFlowRecipe recipe, int lane) {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel sl)) return;
-        // Gases de la combustión según el combustible usado.
-        var chunk = new ChunkPos(pos);
-        var storage = com.angel.erosionflow.atmos.AtmosphereStorage.get(sl);
-        int tier = jobHeat[lane];
-        switch (tier) {
-            case FuelTiers.CREOSOTE -> storage.add(chunk, com.angel.erosionflow.atmos.AtmosGas.CO2, 10);
-            case FuelTiers.CHARCOAL -> storage.add(chunk, com.angel.erosionflow.atmos.AtmosGas.CO2, 15);
-            case FuelTiers.COAL -> {
-                storage.add(chunk, com.angel.erosionflow.atmos.AtmosGas.CO2, 20);
-                storage.add(chunk, com.angel.erosionflow.atmos.AtmosGas.SO2, 6);
-            }
-            default -> { /* sin combustible: no hay gases de quemado */ }
+        // H6-F1: las emisiones salen del motor central mientras la fundidora
+        // procesa (RegistroEmisores), sin add directo aquí (no se duplica).
+        if (level instanceof net.minecraft.server.level.ServerLevel sl) {
+            com.angel.erosionflow.atmos.RegistroEmisores.actualizar(sl, pos);
         }
     }
 
@@ -89,7 +86,11 @@ public class ScaffoldSmelterBlockEntity extends ScaffoldModuleBlockEntity
             FluidStack drained = ScaffoldFluidPortBlockEntity.drainHandlers(ports,
                     new FluidStack(com.angel.erosionflow.registry.EFFluids.CREOSOTE_OIL.get(), CREOSOTE_PER_JOB),
                     FluidAction.EXECUTE);
-            if (!drained.isEmpty()) return FuelTiers.CREOSOTE;
+            if (!drained.isEmpty()) {
+                ultimoCombustibleId = "erosionflow:creosote_oil";
+                ultimoCombustibleTier = FuelTiers.CREOSOTE;
+                return FuelTiers.CREOSOTE;
+            }
         }
         // 2. Sólido: del buffer del embudo de entrada.
         if (level.getBlockEntity(pos.above()) instanceof ScaffoldFunnelBlockEntity funnel) {
@@ -99,10 +100,22 @@ public class ScaffoldSmelterBlockEntity extends ScaffoldModuleBlockEntity
                 int tier = FuelTiers.tierForFuel(path);
                 if (tier != FuelTiers.NONE) {
                     funnel.consumeBuffer(1);
+                    ultimoCombustibleId = path;
+                    ultimoCombustibleTier = tier;
                     return tier;
                 }
             }
         }
+        ultimoCombustibleId = "";
+        ultimoCombustibleTier = FuelTiers.NONE;
         return FuelTiers.NONE;
+    }
+
+    @Override
+    protected void onActiveTick(Level level, BlockPos pos) {
+        if (level instanceof net.minecraft.server.level.ServerLevel sl
+                && sl.getGameTime() % 20 == 0) {
+            com.angel.erosionflow.atmos.RegistroEmisores.actualizar(sl, pos);
+        }
     }
 }

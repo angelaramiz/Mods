@@ -28,7 +28,7 @@ public class JadeTextTest {
         assertEquals("jade.erosionflow.air", keyOf(c));
         Object[] args = ((TranslatableContents) c.getContents()).getArgs();
         assertEquals(500, args[0]);
-        assertEquals(1, args[7]);
+        assertEquals(1, args[9]); // H6-F1: CO y polvo añaden dos args; el tier pasa al índice 9
     }
 
     @Test

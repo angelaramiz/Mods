@@ -99,6 +99,16 @@ public class AtmosphereStorage extends SavedData {
         return slot != null && !isClean(slot);
     }
 
+    /** Número de chunks que guardan algún gas (solo contaminados). */
+    public int totalChunks() {
+        return levels.size();
+    }
+
+    /** Copia de las posiciones contaminadas (para comandos y métricas). */
+    public java.util.Set<ChunkPos> chunksContaminados() {
+        return java.util.Collections.unmodifiableSet(levels.keySet());
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag) {
         ListTag list = new ListTag();
@@ -129,6 +139,12 @@ public class AtmosphereStorage extends SavedData {
                 v[AtmosGas.CO2.index] = old[0];
                 v[AtmosGas.SO2.index] = old[1];
                 if (old.length == 4) v[AtmosGas.STEAM.index] = old[3];
+            } else if (v.length == 7) {
+                // H6-F1: los mundos de H3 (7 gases) conservan sus índices y
+                // reciben ceros para los nuevos CO y polvo (7 → 9).
+                int[] old = v;
+                v = new int[AtmosGas.values().length];
+                System.arraycopy(old, 0, v, 0, 7);
             }
             if (v.length != AtmosGas.values().length) continue;
             data.levels.put(new ChunkPos(entry.getInt("x"), entry.getInt("z")), v.clone());

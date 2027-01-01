@@ -2,6 +2,8 @@ package com.angel.erosionflow.compat.jade;
 
 import com.angel.erosionflow.atmos.AtmosGas;
 import com.angel.erosionflow.atmos.AtmosphereSim;
+import com.angel.erosionflow.atmos.Emisiones;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -33,9 +35,8 @@ public final class JadeText {
     }
 
     /**
-     * Línea de calidad del aire con los 7 gases, o null en aire limpio
-     * (para no spamear el tooltip mirando cualquier horno apagado... ese
-     * caso lo filtra el proveedor; aquí solo el aire).
+     * Línea de calidad del aire con los 9 gases (H6-F1: incluye CO y polvo),
+     * o null en aire limpio.
      */
     public static Component airLine(int[] levels) {
         int tier = AtmosphereSim.chunkTier(levels);
@@ -48,7 +49,24 @@ public final class JadeText {
                 levels.length > AtmosGas.HFC.index ? levels[AtmosGas.HFC.index] : 0,
                 levels.length > AtmosGas.SF6.index ? levels[AtmosGas.SF6.index] : 0,
                 levels.length > AtmosGas.STEAM.index ? levels[AtmosGas.STEAM.index] : 0,
+                levels.length > AtmosGas.CO.index ? levels[AtmosGas.CO.index] : 0,
+                levels.length > AtmosGas.DUST.index ? levels[AtmosGas.DUST.index] : 0,
                 tier);
+    }
+
+    /** Emisiones de un emisor activo: «CO2 18, SO2 5, CO 3, polvo 6». */
+    public static Component emitsRates(Emisiones.Tasa tasa) {
+        MutableComponent mezcla = Component.empty();
+        boolean primero = true;
+        for (AtmosGas gas : AtmosGas.values()) {
+            int v = tasa.get(gas);
+            if (v <= 0) continue;
+            if (!primero) mezcla.append(Component.literal(", "));
+            primero = false;
+            mezcla.append(Component.translatable("jade.erosionflow.emits_pair", gasName(gas), v));
+        }
+        Component texto = primero ? Component.translatable("jade.erosionflow.air_clean") : mezcla;
+        return Component.translatable("jade.erosionflow.emits_rates", texto);
     }
 
     /** Estado de la máquina: formada con su tier, o sin formar. */

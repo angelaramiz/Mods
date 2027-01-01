@@ -24,7 +24,11 @@ public enum AtmosGas {
     /** Hexafluoruro de azufre: púrpura, el GEI más potente (aún sin emisor). */
     SF6(0xA05AC8, Affinity.NEUTRAL),
     /** Vapor de agua (H2O): blanquecino, neutro, condensa rápido (la lluvia lo lava). */
-    STEAM(0xCFE0E8, Affinity.NEUTRAL);
+    STEAM(0xCFE0E8, Affinity.NEUTRAL),
+    /** Monóxido de carbono (H6-F1): gas incoloro/azulado muy tóxico de combustión incompleta. */
+    CO(0x8FA2B8, Affinity.NEUTRAL),
+    /** Polvo/partículas (H6-F1): marrón, se deposita antes que los gases. */
+    DUST(0x9A7B5A, Affinity.NEUTRAL);
 
     public enum Affinity { NEUTRAL, ACIDIC }
 

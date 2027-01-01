@@ -81,6 +81,46 @@ public class AtmosphereStorageTest {
     }
 
     @Test
+    public void migracion_mundosDe7Gases_agregaCerosParaCOyPolvo() {
+        // H6-F1: mundo de H3 con 7 gases → 9 gases, mismos índices.
+        int[] old = {700, 80, 60, 300, 20, 40, 250};
+        CompoundTag entry = new CompoundTag();
+        entry.putInt("x", 9);
+        entry.putInt("z", 4);
+        entry.putIntArray("v", old);
+        CompoundTag tag = new CompoundTag();
+        tag.put("chunks", new net.minecraft.nbt.ListTag());
+        tag.getList("chunks", 10).add(entry);
+
+        AtmosphereStorage loaded = AtmosphereStorage.load(tag);
+        int[] v = loaded.copyOf(new ChunkPos(9, 4));
+
+        assertEquals(AtmosGas.values().length, v.length);
+        for (int i = 0; i < 7; i++) assertEquals(old[i], v[i]);
+        assertEquals(0, v[AtmosGas.CO.index]);
+        assertEquals(0, v[AtmosGas.DUST.index]);
+    }
+
+    @Test
+    public void migracion_mundosDe3Gases_agregaCeros() {
+        int[] old = {500, 200, 0};
+        CompoundTag entry = new CompoundTag();
+        entry.putInt("x", -1);
+        entry.putInt("z", 7);
+        entry.putIntArray("v", old);
+        CompoundTag tag = new CompoundTag();
+        tag.put("chunks", new net.minecraft.nbt.ListTag());
+        tag.getList("chunks", 10).add(entry);
+        int[] v = AtmosphereStorage.load(tag).copyOf(new ChunkPos(-1, 7));
+        assertEquals(AtmosGas.values().length, v.length);
+        assertEquals(500, v[AtmosGas.CO2.index]);
+        assertEquals(200, v[AtmosGas.SO2.index]);
+        assertEquals(0, v[AtmosGas.STEAM.index]);
+        assertEquals(0, v[AtmosGas.CO.index]);
+        assertEquals(0, v[AtmosGas.DUST.index]);
+    }
+
+    @Test
     public void save_omiteChunksLimpios() {
         AtmosphereStorage storage = new AtmosphereStorage();
 

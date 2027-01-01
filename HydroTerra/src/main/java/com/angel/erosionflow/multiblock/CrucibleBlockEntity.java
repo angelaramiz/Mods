@@ -146,6 +146,9 @@ public class CrucibleBlockEntity extends BlockEntity implements TermicaBlockEnti
         combustibleId = itemId;
         combustibleRestante = Math.min(24000, combustibleRestante + duracionCombustible());
         stack.shrink(1);
+        if (getLevel() instanceof ServerLevel sl && getBlockPos() != null) {
+            com.angel.erosionflow.atmos.RegistroEmisores.actualizar(sl, getBlockPos());
+        }
         setChanged();
         return new Uso(true, 1, "Combustible cargado: " + itemId.replace("erosionflow:", "")
                 .replace("minecraft:", ""));
@@ -297,12 +300,19 @@ public class CrucibleBlockEntity extends BlockEntity implements TermicaBlockEnti
 
     public void tick(ServerLevel sl, BlockPos pos, BlockState state, long ahora) {
         double ambiente = ModeloTemperatura.AMBIENTE_C;
+        boolean teniaCombustible = combustibleRestante > 0;
         boolean activo = contenidoMb() > 0 || combustibleRestante > 0 || temperaturaC > ambiente + 0.5;
         if (!activo) return;
         ultimoMaxC = maxUso();
         double fuente = fuenteCalor(sl, pos, ahora);
         ultimoObjetivo = Math.min(fuente, ultimoMaxC);
         if (combustibleRestante > 0) combustibleRestante--;
+        if (teniaCombustible != (combustibleRestante > 0)) {
+            com.angel.erosionflow.atmos.RegistroEmisores.actualizar(sl, pos);
+        } else if (combustibleRestante > 0 && sl.getGameTime() % 20 == 0) {
+            // Refresco barato para crisoles cargados por NBT/comandos o migrados.
+            com.angel.erosionflow.atmos.RegistroEmisores.actualizar(sl, pos);
+        }
         double vel = EFConfig.velocidadTermica();
         double nuevaTemp = CrisolLogica.avanzarTemperatura(temperaturaC, fuente, ultimoMaxC, 1, tauCrisol(), vel);
         boolean cambio = Math.abs(nuevaTemp - temperaturaC) > 1e-4;

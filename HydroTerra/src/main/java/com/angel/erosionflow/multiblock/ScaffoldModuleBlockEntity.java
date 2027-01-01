@@ -320,6 +320,11 @@ public abstract class ScaffoldModuleBlockEntity extends BlockEntity {
                 jobHeat[i] = 0;
             }
         }
+        if (level instanceof net.minecraft.server.level.ServerLevel sl) {
+            // H6-F1: mantiene el registro de emisores al día con el estado real
+            // (encendido/procesando); los apagados no quedan registrados.
+            com.angel.erosionflow.atmos.RegistroEmisores.actualizar(sl, pos);
+        }
         if (changed) setChanged();
     }
 

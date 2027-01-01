@@ -42,9 +42,31 @@ public class AtmosphereTicker {
     /** Altura máxima de la columna densa sobre el emisor (la pluma sube sola). */
     static final int COLUMN_MAX_HEIGHT = 8;
 
+    // H6: métricas ligeras del motor de contaminación (para /erosionflow rendimiento).
+    private static long msAcumulados;
+    private static long pasos;
+    private static long msUltimoPaso;
+    private static long chunksProcesados;
+    private static long chunksOmitidos;
+    public static long msAcumulados() { return msAcumulados; }
+    public static long pasosEjecutados() { return pasos; }
+    public static long msUltimoPaso() { return msUltimoPaso; }
+    public static long chunksProcesados() { return chunksProcesados; }
+    public static long chunksOmitidos() { return chunksOmitidos; }
+    public static double msPromedio() { return pasos == 0 ? 0.0 : (double) msAcumulados / pasos; }
+    public static void reiniciarMetricas() {
+        msAcumulados = 0; pasos = 0; msUltimoPaso = 0;
+        chunksProcesados = 0; chunksOmitidos = 0;
+    }
+
     public static void tickChunk(ServerLevel level, ChunkPos pos, int tickCount) {
         tickChunk(level, pos, tickCount, EFConfig.LITH_TICK_INTERVAL.get(),
                 EFConfig.ENABLE_ATMOSPHERE.get());
+    }
+
+    /** ¿Debe procesarse este chunk? Solo contaminados, con emisores activos o con fuentes estáticas conocidas (H6-F2). */
+    public static boolean debeProcesar(boolean conEmisores, boolean contaminado, boolean estaticoConocido) {
+        return conEmisores || contaminado || estaticoConocido;
     }
 
     static void tickChunk(ServerLevel level, ChunkPos pos, int tickCount, int interval, boolean enabled) {
@@ -52,22 +74,38 @@ public class AtmosphereTicker {
         if (level == null || !enabled) return;
         if (level.getChunkSource().getChunkNow(pos.x, pos.z) == null) return;
 
-        int[] emitted = scanEmitters(level, pos);
-        int[] wild = sampleStaticSources(level, pos);
-        for (AtmosGas gas : AtmosGas.values()) {
-            emitted[gas.index] += wild[gas.index];
-        }
+        boolean conEmisores = RegistroEmisores.tieneActivos(level, pos);
         AtmosphereStorage existing = AtmosphereStorage.existing(level);
-        boolean active = false;
-        for (int i = 0; i < AtmosGas.values().length; i++) {
-            active |= emitted[i] > 0;
+        boolean contaminado = existing != null && existing.hasAny(pos);
+        boolean estatico = RegistroEmisores.esChunkEstatico(level, pos);
+        if (!debeProcesar(conEmisores, contaminado, estatico)) {
+            chunksOmitidos++;
+            return;
         }
-        active |= existing != null && existing.hasAny(pos);
+        long t0 = System.nanoTime();
+        chunksProcesados++;
+        int[] emitted = new int[AtmosGas.values().length];
+        // H6-F1: solo emisores activos registrados (nada de recorrer BEs inactivos).
+        Emisiones.Tasa tasa = RegistroEmisores.tasaDeChunk(level, pos);
+        int[] em = tasa.aArreglo();
+        System.arraycopy(em, 0, emitted, 0, emitted.length);
+        if (contaminado || estatico) {
+            int[] wild = sampleStaticSources(level, pos);
+            for (AtmosGas gas : AtmosGas.values()) emitted[gas.index] += wild[gas.index];
+        }
+        boolean active = false;
+        for (int i = 0; i < AtmosGas.values().length; i++) active |= emitted[i] > 0;
+        active |= contaminado;
         growEmissionLayers(level, pos);
-        if (!active) return;
+        if (!active) {
+            registrarMs(t0);
+            return;
+        }
         AtmosphereStorage storage = AtmosphereStorage.get(level);
-        for (AtmosGas gas : AtmosGas.values()) {
-            if (emitted[gas.index] > 0) storage.add(pos, gas, emitted[gas.index]);
+        if (ApiEmisiones.activo()) {
+            for (AtmosGas gas : AtmosGas.values()) {
+                if (emitted[gas.index] > 0) storage.add(pos, gas, emitted[gas.index]);
+            }
         }
         diffuse(level, storage, pos);
         decay(level, storage, pos);
@@ -79,6 +117,71 @@ public class AtmosphereTicker {
         }
         boostCrops(level, pos, cropBoostAttempts(levels[AtmosGas.CO2.index], level.isRaining()));
         acidRain(level, pos, acidRainAttempts(levels[AtmosGas.SO2.index], level.isRaining()));
+        registrarMs(t0);
+    }
+
+    private static void registrarMs(long t0) {
+        msUltimoPaso = (System.nanoTime() - t0) / 1_000_000L;
+        msAcumulados += msUltimoPaso;
+        pasos++;
+    }
+    private static final java.util.Map<ServerLevel, java.util.ArrayDeque<ChunkPos>> PENDIENTES_ESTATICAS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static final class PendienteEstaticas {
+        static final java.util.Map<ServerLevel, java.util.ArrayDeque<ChunkPos>> MAP =
+                new java.util.WeakHashMap<>();
+    }
+
+    /** Encola la detección de fuentes estáticas para el siguiente tick (no dentro de ChunkEvent.Load). */
+    public static void encolarDeteccionEstaticas(ServerLevel level, ChunkPos pos) {
+        synchronized (PENDIENTES_ESTATICAS) {
+            PENDIENTES_ESTATICAS.computeIfAbsent(level, k -> new java.util.ArrayDeque<>()).add(pos);
+        }
+    }
+
+    /** Procesa hasta 2 detecciones pendientes por tick (fuera del evento de carga). */
+    public static void procesarDetecciones(ServerLevel level) {
+        java.util.ArrayDeque<ChunkPos> cola;
+        synchronized (PENDIENTES_ESTATICAS) {
+            cola = PENDIENTES_ESTATICAS.get(level);
+        }
+        if (cola == null) return;
+        for (int i = 0; i < 2; i++) {
+            ChunkPos pos;
+            synchronized (PENDIENTES_ESTATICAS) {
+                pos = cola.poll();
+            }
+            if (pos == null) return;
+            if (level.getChunkSource().getChunkNow(pos.x, pos.z) != null) {
+                detectarFuentesEstaticas(level, pos);
+            }
+        }
+    }
+
+    /** Detección inicial barata de fuentes estáticas (H6-F1). */
+    public static void detectarFuentesEstaticas(ServerLevel level, ChunkPos pos) {
+        var random = level.random;
+        for (int i = 0; i < 24; i++) {
+            int x = pos.getMinBlockX() + random.nextInt(16);
+            int z = pos.getMinBlockZ() + random.nextInt(16);
+            BlockPos p;
+            if ((i & 1) == 0) {
+                p = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING,
+                        new BlockPos(x, level.getMinBuildHeight(), z));
+            } else {
+                p = new BlockPos(x, random.nextInt(level.getMinBuildHeight(), level.getMaxBuildHeight()), z);
+            }
+            BlockState st = level.getBlockState(p);
+            int[] e = StaticSources.emissionFor(st);
+            boolean hay = false;
+            for (int v : e) if (v > 0) hay = true;
+            if (hay || st.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK)
+                    || level.getBlockState(p.below()).is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK)) {
+                RegistroEmisores.marcarEstatico(level, pos);
+                return;
+            }
+        }
     }
 
     /**
@@ -259,39 +362,20 @@ public class AtmosphereTicker {
      * (azufre dimensional) y el magma también.</p>
      */
     static int[] scanEmitters(ServerLevel level, ChunkPos pos) {
-        int[] out = new int[AtmosGas.values().length];
-        for (BlockEntity be : level.getChunk(pos.x, pos.z).getBlockEntities().values()) {
-            java.util.EnumMap<AtmosGas, Integer> rates = emitterRates(be);
-            for (var e : rates.entrySet()) out[e.getKey().index] += e.getValue();
-        }
-        return out;
+        return RegistroEmisores.tasaDeChunk(level, pos).aArreglo();
     }
 
     /**
      * Tasas de emisión por block entity encendido (vacío si apagado o no
-     * emisor). Fuente única de verdad: la usan tanto los números
-     * ({@code scanEmitters}) como las columnas visibles
-     * ({@code growEmissionLayers}), así ningún gas emitido queda invisible.
+     * emisor). H6-F1: delega en {@link RegistroEmisores}/{@link Emisiones}.
      */
     static java.util.EnumMap<AtmosGas, Integer> emitterRates(BlockEntity be) {
         java.util.EnumMap<AtmosGas, Integer> out = new java.util.EnumMap<>(AtmosGas.class);
-        if (be instanceof AbstractFurnaceBlockEntity) {
-            if (!be.getBlockState().getValue(BlockStateProperties.LIT)) return out;
-            String id = be.getBlockState().getBlock().getDescriptionId();
-            if (id.contains("blast_furnace")) {
-                out.put(AtmosGas.CO2, 20);
-                out.put(AtmosGas.SO2, 6);
-            } else {
-                out.put(AtmosGas.CO2, 10);
-                out.put(AtmosGas.SO2, 1);
-            }
-        } else if (be.getBlockState().getBlock() instanceof CampfireBlock) {
-            if (!be.getBlockState().getValue(CampfireBlock.LIT)) return out;
-            if (be.getBlockState().is(net.minecraft.world.level.block.Blocks.SOUL_CAMPFIRE)) {
-                out.put(AtmosGas.SO2, 4);
-            } else {
-                out.put(AtmosGas.CO2, 4);
-            }
+        if (be == null || !(be.getLevel() instanceof ServerLevel sl)) return out;
+        Emisiones.Tasa tasa = RegistroEmisores.tasaDe(sl, be, sl.getGameTime());
+        for (AtmosGas gas : AtmosGas.values()) {
+            int v = tasa.get(gas);
+            if (v > 0) out.put(gas, v);
         }
         return out;
     }
@@ -453,6 +537,7 @@ public class AtmosphereTicker {
         }
     }
 
+    /** Bloque de capa del gas, o null si se representa solo con partículas (CO y polvo). */
     static Block blockFor(AtmosGas gas) {
         return switch (gas) {
             case CO2 -> EFBlocks.CO2_LAYER.get();
@@ -462,6 +547,7 @@ public class AtmosphereTicker {
             case HFC -> EFBlocks.HFC_LAYER.get();
             case SF6 -> EFBlocks.SF6_LAYER.get();
             case STEAM -> EFBlocks.STEAM_LAYER.get();
+            case CO, DUST -> null;
         };
     }
 
@@ -474,6 +560,7 @@ public class AtmosphereTicker {
             case HFC -> EFBlocks.HFC_CONC.get();
             case SF6 -> EFBlocks.SF6_CONC.get();
             case STEAM -> EFBlocks.STEAM_CONC.get();
+            case CO, DUST -> null;
         };
     }
 
@@ -488,16 +575,17 @@ public class AtmosphereTicker {
      * hoguera→CO2, hoguera de almas→SO2.
      */
     public static AtmosGas emitterLayerGas(BlockEntity be) {
-        BlockState state = be.getBlockState();
-        if (be instanceof AbstractFurnaceBlockEntity) {
-            if (!state.getValue(BlockStateProperties.LIT)) return null;
-            return state.getBlock().getDescriptionId().contains("blast_furnace") ? AtmosGas.SO2 : AtmosGas.CO2;
+        if (be == null || !(be.getLevel() instanceof ServerLevel sl)) return null;
+        Emisiones.Tasa tasa = RegistroEmisores.tasaDe(sl, be, sl.getGameTime());
+        if (tasa.vacia()) return null;
+        AtmosGas best = null;
+        int bestV = 0;
+        for (AtmosGas gas : AtmosGas.values()) {
+            if (blockFor(gas) == null) continue;
+            int v = tasa.get(gas);
+            if (v > bestV) { bestV = v; best = gas; }
         }
-        if (state.getBlock() instanceof CampfireBlock) {
-            if (!state.getValue(CampfireBlock.LIT)) return null;
-            return state.is(net.minecraft.world.level.block.Blocks.SOUL_CAMPFIRE) ? AtmosGas.SO2 : AtmosGas.CO2;
-        }
-        return null;
+        return best;
     }
 
     /**
@@ -506,17 +594,19 @@ public class AtmosphereTicker {
      */
     static void growEmissionLayers(ServerLevel level, ChunkPos pos) {
         int ops = 0;
-        for (BlockEntity be : level.getChunk(pos.x, pos.z).getBlockEntities().values()) {
+        for (RegistroEmisores.EmisorActivo activo : RegistroEmisores.emisoresActivosEnChunk(level, pos)) {
             if (ops >= EMIT_LAYER_OPS_PER_TICK) return;
+            BlockEntity be = level.getBlockEntity(activo.pos());
             AtmosGas gas = emitterLayerGas(be);
             if (gas == null) continue;
-            if (growColumn(level, be.getBlockPos().above(), gas)) ops++;
+            if (growColumn(level, activo.pos().above(), gas)) ops++;
         }
     }
 
     static boolean growColumn(ServerLevel level, BlockPos start, AtmosGas gas) {
         BlockPos cursor = start;
         Block wanted = blockFor(gas);
+        if (wanted == null) return false;
         for (int h = 0; h < COLUMN_MAX_HEIGHT; h++) {
             if (cursor.getY() >= level.getMaxBuildHeight()) return false;
             BlockState st = level.getBlockState(cursor);
@@ -527,9 +617,10 @@ public class AtmosphereTicker {
                     return true;
                 }
                 // 8 capas con presión (tier≥2): colapsan a concentración 1.
-                if (com.angel.erosionflow.blocks.ConcentrationRule.shouldCompact(layers,
+                Block conc = concFor(gas);
+                if (conc != null && com.angel.erosionflow.blocks.ConcentrationRule.shouldCompact(layers,
                         tierOf(level, new ChunkPos(cursor)))) {
-                    level.setBlock(cursor, concFor(gas).defaultBlockState(), 3);
+                    level.setBlock(cursor, conc.defaultBlockState(), 3);
                     return true;
                 }
                 cursor = cursor.above();
@@ -562,8 +653,10 @@ public class AtmosphereTicker {
     /** Partículas con tope por tier alrededor de jugadores cercanos (server las envía, sin paquetes). */
     static void spawnCappedParticles(ServerLevel level, ChunkPos pos, int[] levels, int tier) {
         int count = PARTICLES_BY_TIER[Math.min(tier, PARTICLES_BY_TIER.length - 1)];
-        var particle = AtmosphereSim.dominant(levels) == AtmosGas.SO2
-                ? ParticleTypes.ASH : ParticleTypes.LARGE_SMOKE;
+        AtmosGas dom = AtmosphereSim.dominant(levels);
+        var particle = dom == AtmosGas.SO2 ? ParticleTypes.ASH
+                : dom == AtmosGas.DUST ? ParticleTypes.WHITE_ASH
+                : dom == AtmosGas.CO ? ParticleTypes.SMOKE : ParticleTypes.LARGE_SMOKE;
         double cx = pos.getMinBlockX() + 8.0;
         double cz = pos.getMinBlockZ() + 8.0;
         for (ServerPlayer player : level.players()) {

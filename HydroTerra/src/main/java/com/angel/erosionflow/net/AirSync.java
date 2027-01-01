@@ -14,7 +14,7 @@ import java.util.List;
  * {@code ClientAirCache} (vía {@code DistExecutor} en {@link Net}).</p>
  */
 public class AirSync {
-    /** Los 7 niveles en orden de {@link AtmosGas#index}. */
+    /** Los niveles en orden de {@link AtmosGas#index} (H6: 9 gases). */
     public record Entry(int x, int z, int[] values) {}
 
     private final List<Entry> entries;
@@ -30,10 +30,10 @@ public class AirSync {
             int x = buf.readVarInt();
             int z = buf.readVarInt();
             int gases = buf.readVarInt();
-            int[] v = new int[gases];
-            for (int g = 0; v.length == AtmosGas.values().length && g < gases; g++) {
-                v[g] = buf.readVarInt();
-            }
+            int[] leidos = new int[gases];
+            for (int g = 0; g < gases; g++) leidos[g] = buf.readVarInt();
+            int[] v = new int[AtmosGas.values().length];
+            System.arraycopy(leidos, 0, v, 0, Math.min(leidos.length, v.length));
             list.add(new Entry(x, z, v));
         }
         this.entries = List.copyOf(list);

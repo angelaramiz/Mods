@@ -25,6 +25,7 @@ public class CommonEvents {
         if (event.level.isClientSide()) return;
         if (!(event.level instanceof ServerLevel sl)) return;
         int tick = (int) (sl.getServer().getTickCount() & Integer.MAX_VALUE);
+        AtmosphereTicker.procesarDetecciones(sl);
         var loaded = ChunkTracker.getLoaded(sl.dimension());
         for (var pos : loaded) {
             LithificationTicker.tickChunk(sl, pos, tick);
@@ -43,6 +44,9 @@ public class CommonEvents {
         if (!(event.getLevel() instanceof ServerLevel sl)) return;
         if (event.getChunk() instanceof LevelChunk lc) {
             ChunkTracker.add(sl.dimension(), lc.getPos());
+            // H6-F1: restaura emisores activos y detecta fuentes estáticas una sola vez.
+            com.angel.erosionflow.atmos.RegistroEmisores.alCargarChunk(sl, lc);
+            com.angel.erosionflow.atmos.AtmosphereTicker.encolarDeteccionEstaticas(sl, lc.getPos());
         }
     }
 
@@ -51,6 +55,14 @@ public class CommonEvents {
         if (!(event.getLevel() instanceof ServerLevel sl)) return;
         if (event.getChunk() instanceof LevelChunk lc) {
             ChunkTracker.remove(sl.dimension(), lc.getPos());
+            com.angel.erosionflow.atmos.RegistroEmisores.limpiarChunk(sl, lc.getPos());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onNeighborNotify(net.minecraftforge.event.level.BlockEvent.NeighborNotifyEvent event) {
+        if (event.getLevel() instanceof ServerLevel sl) {
+            com.angel.erosionflow.atmos.RegistroEmisores.actualizar(sl, event.getPos());
         }
     }
 
@@ -67,6 +79,9 @@ public class CommonEvents {
         } else if (state.getBlock() instanceof com.angel.erosionflow.blocks.GasConcentrationBlock conc) {
             gas = conc.gas();
             amount = state.getValue(com.angel.erosionflow.blocks.GasConcentrationBlock.LEVEL) * 400;
+        }
+        if (event.getLevel() instanceof ServerLevel slBreak) {
+            com.angel.erosionflow.atmos.RegistroEmisores.retirar(slBreak, event.getPos());
         }
         if (gas == null || !(event.getLevel() instanceof ServerLevel sl)) return;
         var storage = AtmosphereStorage.existing(sl);
@@ -129,7 +144,8 @@ public class CommonEvents {
     @SubscribeEvent
     public static void onRegisterCommands(net.minecraftforge.event.RegisterCommandsEvent event) {
         // 7 gases: co2 ch4 n2o so2 hfc sf6 vapor (orden del enum, índice = gas).
-        String[] names = {"co2", "ch4", "n2o", "so2", "hfc", "sf6", "vapor"};
+        // H6-F1: 9 gases (CO y polvo al final, índices estables 7 y 8).
+        String[] names = {"co2", "ch4", "n2o", "so2", "hfc", "sf6", "vapor", "co", "polvo"};
         var executor = com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 10000);
         com.mojang.brigadier.builder.ArgumentBuilder<net.minecraft.commands.CommandSourceStack, ?> node =
                 Commands.argument(names[6], executor).executes(ctx -> {
@@ -173,6 +189,7 @@ public class CommonEvents {
                                         com.mojang.brigadier.arguments.StringArgumentType.getString(
                                                 ctx, "mezcla")))));
         com.angel.erosionflow.temperatura.ComandosTermicos.agregar(root);
+        com.angel.erosionflow.atmos.ComandosContaminacion.agregar(root);
         event.getDispatcher().register(root);
     }
 
@@ -241,7 +258,7 @@ public class CommonEvents {
         int[] v = AtmosphereStorage.peek(level, pos);
         int tier = AtmosphereSim.chunkTier(v);
         StringBuilder sb = new StringBuilder("Aire chunk [" + pos.x + "," + pos.z + "]:");
-        String[] names = {"CO2", "CH4", "N2O", "SO2", "HFC", "SF6", "vapor"};
+        String[] names = {"CO2", "CH4", "N2O", "SO2", "HFC", "SF6", "vapor", "CO", "polvo"};
         for (int i = 0; i < names.length && i < v.length; i++) sb.append(' ').append(names[i]).append('=').append(v[i]);
         sb.append(" (tier ").append(tier).append(", domina ").append(AtmosphereSim.dominant(v)).append(')');
         src.sendSuccess(() -> Component.literal(sb.toString()), false);
