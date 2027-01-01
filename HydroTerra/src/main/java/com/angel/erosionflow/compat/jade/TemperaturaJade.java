@@ -1,0 +1,130 @@
+package com.angel.erosionflow.compat.jade;
+
+import com.angel.erosionflow.ErosionFlow;
+import com.angel.erosionflow.client.ClientCalorCache;
+import com.angel.erosionflow.materiales.Material;
+import com.angel.erosionflow.materiales.Materiales;
+import com.angel.erosionflow.temperatura.FormatoTemperatura;
+import com.angel.erosionflow.temperatura.MaquinaTermica;
+import com.angel.erosionflow.temperatura.ModeloTemperatura;
+import com.angel.erosionflow.temperatura.TemperaturaLava;
+import com.angel.erosionflow.temperatura.TemperaturaMundo;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.registries.ForgeRegistries;
+import snownee.jade.api.BlockAccessor;
+import snownee.jade.api.IBlockComponentProvider;
+import snownee.jade.api.IServerDataProvider;
+import snownee.jade.api.ITooltip;
+import snownee.jade.api.config.IPluginConfig;
+
+/**
+ * Temperatura en Jade (H3-F2): bloques, BlockEntities, lava y fluidos en
+ * tanques. En máquinas que implementan {@link MaquinaTermica} muestra
+ * también máxima y objetivo. Sin Jade instalado esta clase no se carga.
+ */
+public class TemperaturaJade implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+    public static final TemperaturaJade INSTANCE = new TemperaturaJade();
+
+    private TemperaturaJade() {}
+
+    @Override
+    public ResourceLocation getUid() {
+        return new ResourceLocation(ErosionFlow.MODID, "temperatura");
+    }
+
+    private static boolean esLava(BlockState state) {
+        return state.is(Blocks.LAVA)
+                || state.getFluidState().is(net.minecraft.world.level.material.Fluids.LAVA);
+    }
+
+    @Override
+    public void appendServerData(CompoundTag tag, BlockAccessor accessor) {
+        Level level = accessor.getLevel();
+        if (!(level instanceof ServerLevel sl)) return;
+        BlockPos pos = accessor.getPosition();
+        long ahora = sl.getGameTime();
+        BlockState state = accessor.getBlockState();
+        double t = TemperaturaMundo.getTemperatura(sl, pos, ahora);
+        boolean lava = esLava(state);
+        if (lava) t = TemperaturaLava.temperatura(pos.getY());
+        BlockEntity be = accessor.getBlockEntity();
+        boolean interesante = t > ModeloTemperatura.AMBIENTE_C + 0.5 || lava
+                || be instanceof com.angel.erosionflow.temperatura.TermicaBlockEntity
+                || be instanceof MaquinaTermica
+                || be instanceof com.angel.erosionflow.fluid.BucketTank;
+        if (interesante) {
+            tag.putDouble("TempC", t);
+        }
+        if (be instanceof com.angel.erosionflow.fluid.BucketTank tank) {
+            FluidStack fs = tank.stored();
+            if (fs != null && !fs.isEmpty()) {
+                tag.put("Fluido", fs.writeToNBT(new CompoundTag()));
+                tag.putDouble("FluidoTempC", com.angel.erosionflow.temperatura.Termica
+                        .leerTemperaturaFluido(fs, ahora));
+            }
+        }
+        if (be instanceof MaquinaTermica m) {
+            tag.putDouble("MaxC", m.temperaturaMaximaC());
+            tag.putDouble("ObjetivoC", m.temperaturaObjetivoC());
+        }
+    }
+
+    private static Material materialDeBloque(BlockState state) {
+        ResourceLocation key = ForgeRegistries.BLOCKS.getKey(state.getBlock());
+        if (key == null) return null;
+        return Materiales.asociacionDe(key.toString())
+                .map(a -> com.angel.erosionflow.client.ClientMaterialCache.tabla()
+                        .porId(a.materialId()).orElse(null))
+                .orElse(null);
+    }
+
+    @Override
+    public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+        CompoundTag tag = accessor.getServerData();
+        BlockState state = accessor.getBlockState();
+        BlockPos pos = accessor.getPosition();
+        boolean mostrado = false;
+
+        if (tag.contains("TempC")) {
+            double t = tag.getDouble("TempC");
+            Material mat = esLava(state) ? null : materialDeBloque(state);
+            tooltip.add(FormatoTemperatura.linea(t, mat));
+            mostrado = true;
+        } else if (esLava(state)) {
+            tooltip.add(FormatoTemperatura.linea(TemperaturaLava.temperatura(pos.getY()), null));
+            mostrado = true;
+        } else {
+            ResourceLocation key = ForgeRegistries.BLOCKS.getKey(state.getBlock());
+            boolean erosionflow = key != null && key.getNamespace().equals(ErosionFlow.MODID);
+            boolean asociado = key != null && Materiales.asociacionDe(key.toString()).isPresent();
+            if (erosionflow || asociado) {
+                double t = ClientCalorCache.temperatura(pos);
+                tooltip.add(FormatoTemperatura.linea(t, materialDeBloque(state)));
+                mostrado = true;
+            }
+        }
+
+        if (tag.contains("Fluido")) {
+            FluidStack fs = FluidStack.loadFluidStackFromNBT(tag.getCompound("Fluido"));
+            if (fs != null && !fs.isEmpty()) {
+                double t = tag.contains("FluidoTempC")
+                        ? tag.getDouble("FluidoTempC") : ModeloTemperatura.AMBIENTE_C;
+                Material mat = com.angel.erosionflow.temperatura.Termica.materialDeFluido(fs);
+                tooltip.add(FormatoTemperatura.lineaFluido(t, mat));
+            }
+        }
+        if (tag.contains("MaxC") || tag.contains("ObjetivoC")) {
+            tooltip.add(FormatoTemperatura.lineaMaquina(tag.getDouble("MaxC"),
+                    tag.getDouble("ObjetivoC")));
+        }
+    }
+}

@@ -28,6 +28,18 @@ public final class ClientCalorCache {
         TEMPS.clear();
     }
 
+    /** Sustituye el caché por la instantánea recibida del servidor. */
+    public static void reemplazar(Map<Long, Double> nuevas) {
+        TEMPS.clear();
+        if (nuevas != null) {
+            for (Map.Entry<Long, Double> e : nuevas.entrySet()) {
+                if (e.getValue() != null && e.getValue() > ModeloTemperatura.AMBIENTE_C + 0.5) {
+                    TEMPS.put(e.getKey(), e.getValue());
+                }
+            }
+        }
+    }
+
     public static Map<Long, Double> mapa() {
         return TEMPS;
     }

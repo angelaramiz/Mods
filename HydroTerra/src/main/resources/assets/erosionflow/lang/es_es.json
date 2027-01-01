@@ -151,5 +151,8 @@
   "estado.erosionflow.tibio": "tibio",
   "estado.erosionflow.caliente": "caliente",
   "estado.erosionflow.al_rojo": "al rojo",
-  "estado.erosionflow.fundido": "fundido"
+  "estado.erosionflow.fundido": "fundido",
+  "tooltip.erosionflow.temperatura": "Temperatura: %s °C · %s",
+  "jade.erosionflow.maquina": "Máx.: %s °C · Objetivo: %s °C",
+  "jade.erosionflow.fluido": "Temperatura del fluido: %s °C · %s"
 }

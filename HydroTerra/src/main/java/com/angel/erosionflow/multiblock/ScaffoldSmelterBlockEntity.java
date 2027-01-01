@@ -21,7 +21,8 @@ import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
  * carbón/coque→CO2 + SO2). Sin combustible también funde (lento), así
  * las estructuras viejas no se quedan mudas.
  */
-public class ScaffoldSmelterBlockEntity extends ScaffoldModuleBlockEntity {
+public class ScaffoldSmelterBlockEntity extends ScaffoldModuleBlockEntity
+        implements com.angel.erosionflow.temperatura.MaquinaTermica {
     /** Creosota consumida por cocción (mb). */
     static final int CREOSOTE_PER_JOB = 100;
 
@@ -32,6 +33,17 @@ public class ScaffoldSmelterBlockEntity extends ScaffoldModuleBlockEntity {
     @Override
     public String moduleId() {
         return ScaffoldPattern.SMELTER_ID;
+    }
+
+    /** Temperatura máxima y objetivo expuestas en Jade (H3-F2), sin cambiar la máquina. */
+    @Override
+    public double temperaturaMaximaC() {
+        return 1200.0;
+    }
+
+    @Override
+    public double temperaturaObjetivoC() {
+        return 1000.0;
     }
 
     @Override

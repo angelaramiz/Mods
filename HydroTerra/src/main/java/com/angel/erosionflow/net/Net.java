@@ -28,7 +28,7 @@ import java.util.function.Supplier;
  * segura en servidor dedicado (las lambdas cliente nunca se enlazan allí).</p>
  */
 public class Net {
-    private static final String PROTOCOL = "5";
+    private static final String PROTOCOL = "6";
     /** Cada cuántos ticks se sincroniza el aire a cada jugador (5 s). */
     public static final int GAS_SYNC_INTERVAL = 100;
     /** Radio de chunks sincronizados alrededor del jugador (7x7). */
@@ -48,6 +48,8 @@ public class Net {
                 Net::handlePanel, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         channel.registerMessage(2, MaterialSync.class, MaterialSync::encode, MaterialSync::new,
                 Net::handleMaterial, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        channel.registerMessage(3, HeatSync.class, HeatSync::encode, HeatSync::new,
+                Net::handleHeat, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     private static void handleMaterial(MaterialSync msg, Supplier<NetworkEvent.Context> ctx) {
@@ -58,6 +60,18 @@ public class Net {
 
     /** Envía la tabla de materiales activa a un jugador concreto (H1-F4). */
     public static void sendMateriales(ServerPlayer player, MaterialSync msg) {
+        if (channel == null || player == null) return;
+        channel.send(PacketDistributor.PLAYER.with(() -> player), msg);
+    }
+
+    private static void handleHeat(HeatSync msg, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> com.angel.erosionflow.client.ClientCalorCache.reemplazar(msg.mapa())));
+        ctx.get().setPacketHandled(true);
+    }
+
+    /** Envía el estado de los bloques activos cercanos al jugador (H3-F2/F5). */
+    public static void sendCalor(ServerPlayer player, HeatSync msg) {
         if (channel == null || player == null) return;
         channel.send(PacketDistributor.PLAYER.with(() -> player), msg);
     }

@@ -76,9 +76,10 @@ public class TemperaturaEventos {
     public static void onTickNivel(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         if (!(event.level instanceof ServerLevel sl)) return;
+        long ahora = sl.getGameTime();
+        if (ahora % 20L == 0L) SincronizacionCalor.enviar(sl, ahora);
         Set<ItemEntity> set = SUELTOS.get(sl);
         if (set == null || set.isEmpty()) return;
-        long ahora = sl.getGameTime();
         if (ahora % 5L != 0L) return;
         double vel = EFConfig.velocidadTermica();
         List<ItemEntity> copia = new ArrayList<>(set);

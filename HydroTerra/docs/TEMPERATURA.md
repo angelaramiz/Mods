@@ -113,3 +113,35 @@ permiso de operador (nivel 2). Los bloques fríos sin datos responden 20 °C.
 `assets/erosionflow/lang/es_mx.json` es una copia exacta de `es_es.json` y se
 mantiene sincronizada en todas las fases; la prueba `IdiomaEsMxTest` falla si
 difieren y el jar empaqueta ambos.
+
+## Tooltip, estados y Jade (H3-F2)
+
+Estados (`EstadoTermico`), con palabra y color:
+
+| Estado | Rango | Clave | Color |
+|---|---|---|---|
+| Frío | ≤ 50 °C | `estado.erosionflow.frio` | azul |
+| Tibio | 50–150 °C | `estado.erosionflow.tibio` | verde |
+| Caliente | 150 °C – umbral de rojo | `estado.erosionflow.caliente` | ámbar |
+| Al rojo | umbral de rojo – punto de fusión | `estado.erosionflow.al_rojo` | naranja |
+| Fundido | ≥ `puntoFusionMaxC` | `estado.erosionflow.fundido` | amarillo |
+
+El umbral de rojo genérico es 525 °C; en metales que funden antes se ajusta
+para que los estados sigan siendo coherentes: es `0.75 × puntoFusionC`
+(mínimo 151 °C), p. ej. estaño 174 °C, plomo 245 °C, zinc 315 °C. Las
+aleaciones con rango (bronce, latón, acero) pasan a **fundido** al completar
+`puntoFusionMaxC`.
+
+- **Tooltip de ítem** (funciona sin Jade): todo ítem con temperatura superior
+  al ambiente muestra «Temperatura: 1,120 °C · al rojo» en gris con la palabra
+  del estado en su color. La temperatura se calcula al vuelo con
+  `ClientMaterialCache` (tabla sincronizada del servidor).
+- **Jade**: muestra la línea de temperatura en bloques (incluidos los que no
+  tienen BlockEntity mediante `HeatSync`), BlockEntities, lava (curva por
+  profundidad `TemperaturaLava`) y fluidos en tanques (temperatura del
+  `FluidStack`). En máquinas que implementan `MaquinaTermica` añade
+  «Máx.: X °C · Objetivo: Y °C». El mod arranca y funciona sin Jade: la
+  integración vive solo en `compat/jade/` y se descubre por anotación.
+- **HeatSync** (canal `erosionflow:main`, protocolo 6): cada 20 ticks envía a
+  cada jugador solo las entradas activas del mapa disperso en un radio de 64
+  bloques (máx. ±48 en Y). Los bloques fríos no viajan.

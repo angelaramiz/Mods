@@ -198,7 +198,7 @@ public final class ModeloTemperatura {
     /** Estado visible (palabra y color) de una temperatura según su material. */
     public static EstadoTermico estado(double tempC, Material material) {
         if (tempC <= SEGURO_C) return EstadoTermico.FRIO;
-        if (tempC < UMBRAL_TIBIO_C) return EstadoTermico.TIBIO;
+        if (tempC <= UMBRAL_TIBIO_C) return EstadoTermico.TIBIO;
         if (material != null && tempC >= material.fusionMaxC()) return EstadoTermico.FUNDIDO;
         if (tempC < umbralRojo(material)) return EstadoTermico.CALIENTE;
         return EstadoTermico.AL_ROJO;

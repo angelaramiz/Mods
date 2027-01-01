@@ -46,5 +46,19 @@ public class IdiomaEsMxTest {
         for (String estado : new String[]{"frio", "tibio", "caliente", "al_rojo", "fundido"}) {
             assertTrue("falta estado.erosionflow." + estado, en.has("estado.erosionflow." + estado));
         }
+        for (String idioma : new String[]{"en_us", "es_es", "es_mx"}) {
+            var lang = JsonParser.parseString(Files.readString(LANG.resolve(idioma + ".json"), StandardCharsets.UTF_8)).getAsJsonObject();
+            for (String clave : new String[]{"tooltip.erosionflow.temperatura",
+                    "jade.erosionflow.maquina", "jade.erosionflow.fluido",
+                    "estado.erosionflow.frio", "estado.erosionflow.tibio",
+                    "estado.erosionflow.caliente", "estado.erosionflow.al_rojo",
+                    "estado.erosionflow.fundido"}) {
+                assertTrue("falta " + clave + " en " + idioma, lang.has(clave));
+                assertFalse("vacío " + clave + " en " + idioma, lang.get(clave).getAsString().isBlank());
+            }
+        }
+        assertEquals("Temperatura: %s °C · %s",
+                JsonParser.parseString(Files.readString(LANG.resolve("es_mx.json"), StandardCharsets.UTF_8))
+                        .getAsJsonObject().get("tooltip.erosionflow.temperatura").getAsString());
     }
 }

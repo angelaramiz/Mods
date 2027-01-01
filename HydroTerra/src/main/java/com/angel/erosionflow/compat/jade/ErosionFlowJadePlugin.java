@@ -42,6 +42,25 @@ public class ErosionFlowJadePlugin implements IWailaPlugin {
                 com.angel.erosionflow.multiblock.BasicFluidTankBlockEntity.class);
         registration.registerBlockDataProvider(MachineTooltip.INSTANCE,
                 com.angel.erosionflow.multiblock.FluidPumpBlockEntity.class);
+        // H3-F2: temperatura de bloques, BlockEntities y fluidos en tanques.
+        for (Class<? extends net.minecraft.world.level.block.entity.BlockEntity> cls : new Class[]{
+                com.angel.erosionflow.multiblock.BasicFluidTankBlockEntity.class,
+                com.angel.erosionflow.multiblock.FluidPumpBlockEntity.class,
+                com.angel.erosionflow.multiblock.ScaffoldFluidPortBlockEntity.class,
+                com.angel.erosionflow.multiblock.ScaffoldControllerBlockEntity.class,
+                com.angel.erosionflow.multiblock.ScaffoldModuleBlockEntity.class,
+                com.angel.erosionflow.multiblock.ScaffoldCrusherBlockEntity.class,
+                com.angel.erosionflow.multiblock.ScaffoldSmelterBlockEntity.class,
+                com.angel.erosionflow.multiblock.ScaffoldWasherBlockEntity.class,
+                com.angel.erosionflow.multiblock.ScaffoldCentrifugeBlockEntity.class,
+                com.angel.erosionflow.multiblock.ScaffoldCokeOvenBlockEntity.class,
+                com.angel.erosionflow.multiblock.ScaffoldCompactorBlockEntity.class,
+                com.angel.erosionflow.multiblock.ScaffoldBoilerBlockEntity.class,
+                com.angel.erosionflow.multiblock.AirPumpBlockEntity.class,
+                com.angel.erosionflow.multiblock.ScaffoldFunnelBlockEntity.class,
+                com.angel.erosionflow.multiblock.ScaffoldOutputFunnelBlockEntity.class}) {
+            registration.registerBlockDataProvider(TemperaturaJade.INSTANCE, cls);
+        }
     }
 
     @Override
@@ -84,5 +103,8 @@ public class ErosionFlowJadePlugin implements IWailaPlugin {
         // Fuentes estáticas: magma, fuego y fuego de almas.
         registration.registerBlockComponent(tooltip, net.minecraft.world.level.block.MagmaBlock.class);
         registration.registerBlockComponent(tooltip, net.minecraft.world.level.block.BaseFireBlock.class);
+        // H3-F2: temperatura en todos los bloques (la jerarquía cubre subclases).
+        registration.registerBlockComponent(TemperaturaJade.INSTANCE,
+                net.minecraft.world.level.block.Block.class);
     }
 }
