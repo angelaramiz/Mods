@@ -15,7 +15,6 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -103,15 +102,22 @@ public class CarbonizationPileBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void setLevel(Level level) {
-        super.setLevel(level);
-        if (level instanceof ServerLevel sl) {
-            sl.getServer().execute(() -> {
-                if (!isRemoved() && level.getBlockEntity(worldPosition) == this) {
-                    actualizar(sl, sl.getGameTime());
-                }
-            });
-        }
+    public void onLoad() {
+        super.onLoad();
+        if (!(level instanceof ServerLevel sl)) return;
+        var servidor = sl.getServer();
+        if (servidor == null) return;
+        // H18 fix ronda 2: no consultar level.getBlockEntity() desde setLevel()/
+        // execute(), porque en el hilo del servidor execute() es síncrono y el
+        // chunk aún no ha registrado este BlockEntity (recreaba otro -> recursión).
+        // Forge llama a onLoad() tras registrarlo; además lo diferimos al
+        // siguiente tick para no tocar el chunk a mitad de carga.
+        servidor.tell(new net.minecraft.server.TickTask(servidor.getTickCount() + 1, () -> {
+            if (!isRemoved() && sl.isLoaded(worldPosition)
+                    && sl.getBlockEntity(worldPosition) == this) {
+                actualizar(sl, sl.getGameTime());
+            }
+        }));
     }
 
     @Override

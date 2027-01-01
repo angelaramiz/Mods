@@ -19,6 +19,10 @@ import com.angel.erosionflow.temperatura.ReglasLava;
 import net.minecraft.nbt.CompoundTag;
 import org.junit.Test;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
@@ -102,6 +106,22 @@ public class EdadCobreF1Test extends BootstrapTest {
         lista.cobrar();
         assertTrue(lista.inactivo());
         assertTrue("un bloque vacío no guarda datos", lista.guardar().isEmpty());
+    }
+
+    @Test
+    public void pila_noRecreaBlockEntityEnSetLevel() throws Exception {
+        // H18 fix ronda 2: setLevel()+execute() síncrono llamaba a getBlockEntity()
+        // antes de registrar el BE y causaba StackOverflowError en servidor dedicado.
+        Path raiz = Paths.get("src", "main", "java", "com", "angel", "erosionflow");
+        String be = Files.readString(raiz.resolve("blocks/CarbonizationPileBlockEntity.java"),
+                StandardCharsets.UTF_8);
+        assertFalse("no debe sobrescribir setLevel", be.contains("void setLevel("));
+        assertFalse("no debe usar getServer().execute en la carga", be.contains("getServer().execute"));
+        assertTrue("debe inicializar en onLoad() de Forge", be.contains("public void onLoad()"));
+        assertTrue("debe diferir al siguiente tick", be.contains("TickTask") && be.contains("servidor.tell("));
+        assertTrue("debe comprobar que el BE sigue vivo/cargado antes de consultar",
+                be.contains("!isRemoved()") && be.contains("isLoaded(worldPosition)")
+                        && be.contains("getBlockEntity(worldPosition) == this"));
     }
 
     // ---- Horno de arcilla ----
