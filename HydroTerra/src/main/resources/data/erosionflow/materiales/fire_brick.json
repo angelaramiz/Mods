@@ -1,0 +1,13 @@
+{
+  "id": "fire_brick",
+  "nombre": "Ladrillo refractario",
+  "puntoFusionC": 1650,
+  "puntoFusionMaxC": 1800,
+  "capacidadCalorifica": 0.9,
+  "conduccionTermica": 0.7,
+  "dureza": 3.0,
+  "tipo": "NO_METAL",
+  "refractario": true,
+  "aislante": true,
+  "notas": "Ladrillo refractario cocido; aislante térmico de hornos."
+}

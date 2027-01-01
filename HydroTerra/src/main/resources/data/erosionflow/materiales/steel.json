@@ -1,0 +1,13 @@
+{
+  "id": "steel",
+  "nombre": "Acero",
+  "puntoFusionC": 1370,
+  "puntoFusionMaxC": 1510,
+  "capacidadCalorifica": 0.466,
+  "conduccionTermica": 45.0,
+  "dureza": 5.0,
+  "tipo": "METAL_ELABORADO",
+  "refractario": false,
+  "aislante": false,
+  "notas": "Aleación hierro-carbono; rango típico 1370–1510 °C según el carbono."
+}

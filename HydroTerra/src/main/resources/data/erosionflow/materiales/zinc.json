@@ -1,0 +1,13 @@
+{
+  "id": "zinc",
+  "nombre": "Zinc",
+  "puntoFusionC": 420,
+  "puntoFusionMaxC": 420,
+  "capacidadCalorifica": 0.388,
+  "conduccionTermica": 116.0,
+  "dureza": 2.5,
+  "tipo": "METAL_ELABORADO",
+  "refractario": false,
+  "aislante": false,
+  "notas": "Zinc puro (Zn); funde a 420 °C."
+}

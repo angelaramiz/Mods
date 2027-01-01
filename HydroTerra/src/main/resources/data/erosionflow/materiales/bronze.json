@@ -1,0 +1,13 @@
+{
+  "id": "bronze",
+  "nombre": "Bronce",
+  "puntoFusionC": 913,
+  "puntoFusionMaxC": 1040,
+  "capacidadCalorifica": 0.38,
+  "conduccionTermica": 60.0,
+  "dureza": 3.0,
+  "tipo": "METAL_ELABORADO",
+  "refractario": false,
+  "aislante": false,
+  "notas": "Aleación cobre-estaño; rango típico de fusión 913–1040 °C."
+}

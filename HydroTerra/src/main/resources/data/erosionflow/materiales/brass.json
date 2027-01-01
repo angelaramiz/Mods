@@ -1,0 +1,13 @@
+{
+  "id": "brass",
+  "nombre": "Latón",
+  "puntoFusionC": 900,
+  "puntoFusionMaxC": 940,
+  "capacidadCalorifica": 0.38,
+  "conduccionTermica": 109.0,
+  "dureza": 3.0,
+  "tipo": "METAL_ELABORADO",
+  "refractario": false,
+  "aislante": false,
+  "notas": "Aleación cobre-zinc; rango típico de fusión 900–940 °C."
+}

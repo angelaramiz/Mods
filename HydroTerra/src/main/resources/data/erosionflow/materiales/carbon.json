@@ -1,0 +1,13 @@
+{
+  "id": "carbon",
+  "nombre": "Carbono",
+  "puntoFusionC": 3550,
+  "puntoFusionMaxC": 3550,
+  "capacidadCalorifica": 0.709,
+  "conduccionTermica": 129.0,
+  "dureza": 1.5,
+  "tipo": "NO_METAL",
+  "refractario": true,
+  "aislante": false,
+  "notas": "No metal; sublima hacia 3,550 °C (no funde a presión atmosférica)."
+}

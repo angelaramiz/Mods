@@ -20,14 +20,15 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
- * Canal de red. Dos mensajes (servidor → cliente): {@link AirSync} (aire)
- * y {@link PanelSync} (panel del controlador, en vivo).
+ * Canal de red. Tres mensajes (servidor → cliente): {@link AirSync} (aire),
+ * {@link PanelSync} (panel del controlador, en vivo) y {@link MaterialSync}
+ * (tabla de materiales del datapack, H1-F4).
  *
  * <p>El handler de cliente usa {@code DistExecutor} para que esta clase sea
  * segura en servidor dedicado (las lambdas cliente nunca se enlazan allí).</p>
  */
 public class Net {
-    private static final String PROTOCOL = "4";
+    private static final String PROTOCOL = "5";
     /** Cada cuántos ticks se sincroniza el aire a cada jugador (5 s). */
     public static final int GAS_SYNC_INTERVAL = 100;
     /** Radio de chunks sincronizados alrededor del jugador (7x7). */
@@ -45,6 +46,20 @@ public class Net {
                 Net::handleAir, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         channel.registerMessage(1, PanelSync.class, PanelSync::encode, PanelSync::new,
                 Net::handlePanel, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        channel.registerMessage(2, MaterialSync.class, MaterialSync::encode, MaterialSync::new,
+                Net::handleMaterial, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    private static void handleMaterial(MaterialSync msg, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> com.angel.erosionflow.client.ClientMaterialCache.update(msg.json())));
+        ctx.get().setPacketHandled(true);
+    }
+
+    /** Envía la tabla de materiales activa a un jugador concreto (H1-F4). */
+    public static void sendMateriales(ServerPlayer player, MaterialSync msg) {
+        if (channel == null || player == null) return;
+        channel.send(PacketDistributor.PLAYER.with(() -> player), msg);
     }
 
     private static void handleAir(AirSync msg, Supplier<NetworkEvent.Context> ctx) {

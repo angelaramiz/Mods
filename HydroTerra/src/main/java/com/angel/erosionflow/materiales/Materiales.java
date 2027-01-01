@@ -176,6 +176,11 @@ public final class Materiales {
         activa = TablaMateriales.de(DEFECTOS);
     }
 
+    /** Tabla activa serializada como JSON para sincronizarla con el cliente (H1-F4). */
+    public static String jsonActivo() {
+        return CargadorMateriales.serializar(activa);
+    }
+
     /**
      * Normaliza una consulta (id canónico o alias español) al id de la tabla
      * activa. Devuelve vacío si no corresponde a ningún material cargado.

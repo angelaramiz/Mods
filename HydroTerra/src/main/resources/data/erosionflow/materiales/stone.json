@@ -1,0 +1,13 @@
+{
+  "id": "stone",
+  "nombre": "Piedra",
+  "puntoFusionC": 1200,
+  "puntoFusionMaxC": 1300,
+  "capacidadCalorifica": 0.84,
+  "conduccionTermica": 1.7,
+  "dureza": 6.0,
+  "tipo": "NO_METAL",
+  "refractario": false,
+  "aislante": false,
+  "notas": "Roca silicatada; rango típico de fusión 1200–1300 °C."
+}

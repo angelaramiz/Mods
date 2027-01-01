@@ -1,0 +1,13 @@
+{
+  "id": "gold",
+  "nombre": "Oro",
+  "puntoFusionC": 1064,
+  "puntoFusionMaxC": 1064,
+  "capacidadCalorifica": 0.129,
+  "conduccionTermica": 318.0,
+  "dureza": 2.5,
+  "tipo": "METAL_ELABORADO",
+  "refractario": false,
+  "aislante": false,
+  "notas": "Oro puro (Au); funde a 1,064 °C."
+}

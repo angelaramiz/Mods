@@ -108,6 +108,57 @@ Material: Hierro [iron]
 Un material desconocido no lanza error: responde con
 `Material desconocido: "…". Disponibles: …` y devuelve 0 sin romper nada.
 
+## Ajustar por datapack (H1-F4)
+
+La tabla activa se carga desde datapacks en
+`data/<namespace>/materiales/<id>.json` mediante un recargador de Forge
+(`MaterialReloadListener`), registrado en `AddReloadListenerEvent`. Los
+valores por defecto del mod viven en `data/erosionflow/materiales/*.json`
+dentro del jar, así que siempre hay una base válida; un datapack puede
+sobrescribir un material existente (mismo `<id>`) o añadir uno nuevo.
+
+Formato del fichero (un material por JSON):
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `id` | texto | no | Si aparece, debe coincidir con el nombre del fichero (`iron.json` → `iron`) |
+| `nombre` | texto | sí | Nombre legible (1–64 caracteres) |
+| `puntoFusionC` | número | sí | Punto de fusión (0, 5000] °C |
+| `puntoFusionMaxC` | número | no | Máximo del intervalo; por defecto igual a `puntoFusionC`; debe ser ≥ mínimo |
+| `capacidadCalorifica` | número | sí | J/(g·K), (0, 10] |
+| `conduccionTermica` | número | sí | W/(m·K), (0, 1000] |
+| `dureza` | número | sí | Mohs, (0, 10] |
+| `tipo` | texto | sí | `MENA`, `METAL_ELABORADO` o `NO_METAL` |
+| `refractario` | booleano | no | Por defecto `false` |
+| `aislante` | booleano | no | Por defecto `false` |
+| `notas` | texto | no | Hasta 200 caracteres |
+
+Ejemplo para subir el punto de fusión del hierro a 1,666 °C desde un
+datapack (`data/midatapack/materiales/iron.json`): copia el JSON por
+defecto de `data/erosionflow/materiales/iron.json` y cambia
+`"puntoFusionC": 1666.0` y `"puntoFusionMaxC": 1666.0`.
+
+Al recargar (`/reload` o al entrar al mundo):
+
+- Se parte siempre de los valores por defecto del jar y se aplican los JSON
+  encontrados en todos los datapacks (orden determinista por recurso).
+- Un fichero inválido (JSON roto, campo ausente, tipo erróneo, valor fuera de
+  rango, `id` que no coincide…) deja un error claro en el registro
+  (`ErosionFlow materiales: <recurso>: <motivo>`) y **conserva el valor válido
+  de la base**; si era un alta nueva inválida, no se añade. Nunca se lanza
+  una excepción al servidor.
+- La tabla activa se sustituye de forma atómica: las consultas del juego
+  (`/erosionflow materiales`, `/erosionflow aleacion`) devuelven los datos
+  nuevos sin recompilar.
+- Tras la recarga (y al entrar un jugador) el servidor envía la tabla
+  completa al cliente con `MaterialSync` (canal `erosionflow:main`,
+  protocolo 5); el cliente la guarda en `ClientMaterialCache`.
+
+Los tests de `CargadorMaterialesTest` cubren carga de valores por defecto
+(los 16 JSON del jar reproducen la tabla base), sobrescritura, alta de un
+material nuevo, datos inválidos variados y secuencia de recarga; los JSON
+por defecto se generan con las mismas claves y unidades de esta tabla.
+
 ## Aleaciones por composición (H1-F3)
 
 ```text

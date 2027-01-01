@@ -1,0 +1,13 @@
+{
+  "id": "copper",
+  "nombre": "Cobre",
+  "puntoFusionC": 1085,
+  "puntoFusionMaxC": 1085,
+  "capacidadCalorifica": 0.385,
+  "conduccionTermica": 401.0,
+  "dureza": 3.0,
+  "tipo": "METAL_ELABORADO",
+  "refractario": false,
+  "aislante": false,
+  "notas": "Cobre puro (Cu); funde a 1,085 °C."
+}

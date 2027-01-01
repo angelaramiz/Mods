@@ -1,0 +1,13 @@
+{
+  "id": "clay",
+  "nombre": "Arcilla",
+  "puntoFusionC": 1150,
+  "puntoFusionMaxC": 1300,
+  "capacidadCalorifica": 0.92,
+  "conduccionTermica": 0.9,
+  "dureza": 2.0,
+  "tipo": "NO_METAL",
+  "refractario": true,
+  "aislante": true,
+  "notas": "Sinteriza hacia 900 °C; fusión 1150–1300 °C. Aislante y refractaria."
+}

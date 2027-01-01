@@ -1,0 +1,13 @@
+{
+  "id": "fire_clay",
+  "nombre": "Arcilla refractaria",
+  "puntoFusionC": 1600,
+  "puntoFusionMaxC": 1750,
+  "capacidadCalorifica": 0.95,
+  "conduccionTermica": 0.8,
+  "dureza": 2.5,
+  "tipo": "NO_METAL",
+  "refractario": true,
+  "aislante": true,
+  "notas": "Arcilla refractaria para crisoles y hornos; aislante térmico."
+}
