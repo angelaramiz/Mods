@@ -143,6 +143,13 @@ public class EFBlockEntities {
                             .of(com.angel.erosionflow.multiblock.FrameControllerBlockEntity::new,
                                     EFBlocks.FRAME_CONTROLLER.get())
                             .build(null));
+    // H3-F11: canal de colada.
+    public static final RegistryObject<BlockEntityType<com.angel.erosionflow.multiblock.CanalColadaBlockEntity>> CASTING_CHANNEL =
+            BLOCK_ENTITIES.register("casting_channel",
+                    () -> BlockEntityType.Builder
+                            .of(com.angel.erosionflow.multiblock.CanalColadaBlockEntity::new,
+                                    EFBlocks.CASTING_CHANNEL.get())
+                            .build(null));
     public static final RegistryObject<BlockEntityType<com.angel.erosionflow.multiblock.MoldBlockEntity>> MOLD =
             BLOCK_ENTITIES.register("mold",
                     () -> BlockEntityType.Builder

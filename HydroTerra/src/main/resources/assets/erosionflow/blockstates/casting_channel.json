@@ -1,0 +1,47 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "erosionflow:block/casting_channel"
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "erosionflow:block/casting_channel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "erosionflow:block/casting_channel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "erosionflow:block/casting_channel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "tapon": "true"
+      },
+      "apply": {
+        "model": "erosionflow:block/casting_channel_plug"
+      }
+    }
+  ]
+}

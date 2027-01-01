@@ -14,6 +14,7 @@
     "erosionflow:native_copper_ore",
     "erosionflow:fractured_rock",
     "erosionflow:copper_frame",
-    "erosionflow:frame_controller"
+    "erosionflow:frame_controller",
+    "erosionflow:casting_channel"
   ]
 }

@@ -218,6 +218,13 @@ public class EFBlocks {
                     .mapColor(MapColor.COLOR_ORANGE).strength(2.5F, 5.0F)
                     .sound(net.minecraft.world.level.block.SoundType.METAL)));
 
+    // H3-F11: canal de colada abierto revestido con ladrillo de arcilla refractaria (nivel 1).
+    public static final RegistryObject<Block> CASTING_CHANNEL = registerSimple("casting_channel",
+            () -> new CanalColadaBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.CLAY).strength(2.0F, 6.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.STONE)
+                    .noOcclusion().requiresCorrectToolForDrops()));
+
     private static RegistryObject<Block> registerFrame(String name, java.util.function.Supplier<Block> sup) {
         RegistryObject<Block> block = BLOCKS.register(name, sup);
         ITEMS.register(name, () -> new com.angel.erosionflow.items.ItemMarcoCobre(block.get(), new Item.Properties()));

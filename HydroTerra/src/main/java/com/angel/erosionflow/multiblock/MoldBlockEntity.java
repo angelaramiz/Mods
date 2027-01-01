@@ -29,12 +29,14 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /** Molde de lingote, lámina o bloque (H3-F7). */
-public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity {
+public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
+        com.angel.erosionflow.cobre.DestinoFundido {
     private final DatosTermicos termica = new DatosTermicos();
     private String material = "";
     private double mB = 0;
     private double tempC = ModeloTemperatura.AMBIENTE_C;
     private ItemStack pieza = ItemStack.EMPTY;
+    private String estadoAcero = "";
 
     public MoldBlockEntity(BlockPos pos, BlockState state) {
         super(EFBlockEntities.MOLD.get(), pos, state);
@@ -51,8 +53,9 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity {
     public ItemStack pieza() { return pieza; }
     public boolean tienePieza() { return !pieza.isEmpty(); }
     public boolean tieneMetal() { return !material.isEmpty() && mB > 0; }
+    public String estadoAcero() { return estadoAcero; }
 
-    private double capacidad() {
+    public double capacidad() {
         return getBlockState().getBlock() instanceof MoldBlock m ? m.capacidadMb() : 144.0;
     }
 
@@ -62,6 +65,44 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity {
         } catch (RuntimeException | LinkageError e) {
             return 60.0;
         }
+    }
+
+    @Override
+    public double espacioPara(String materialNuevo) {
+        if (!pieza.isEmpty() || materialNuevo == null || materialNuevo.isEmpty()) return 0;
+        if (!material.isEmpty() && !material.equals(materialNuevo)) return 0;
+        return Math.max(0, capacidad() - mB);
+    }
+
+    /**
+     * H3-F11: recibe metal de un canal de colada, conservando mB y
+     * temperatura (media ponderada con lo que ya hubiera en el molde).
+     */
+    @Override
+    public double recibirFundido(String materialNuevo, double mbNuevo, double tempNuevo,
+                                 String estadoNuevo, long ahora) {
+        if (!pieza.isEmpty() || materialNuevo == null || materialNuevo.isEmpty() || mbNuevo <= 0
+                || !Double.isFinite(tempNuevo)) return 0;
+        if (!material.isEmpty() && !material.equals(materialNuevo)) return 0;
+        double espacio = Math.max(0, capacidad() - mB);
+        double aceptado = Math.min(mbNuevo, espacio);
+        if (aceptado <= 1e-9) return 0;
+        boolean vacio = mB <= 1e-9 || material.isEmpty();
+        if (vacio) {
+            material = materialNuevo;
+            tempC = tempNuevo;
+            estadoAcero = estadoNuevo == null ? "" : estadoNuevo;
+        } else {
+            tempC = (mB * tempC + aceptado * tempNuevo) / (mB + aceptado);
+            if ((estadoAcero == null || estadoAcero.isEmpty()) && estadoNuevo != null && !estadoNuevo.isEmpty()) {
+                estadoAcero = estadoNuevo;
+            }
+        }
+        mB += aceptado;
+        termica.fijar(tempC, ahora);
+        setChanged();
+        if (level instanceof ServerLevel sl) sync(sl, getBlockPos());
+        return aceptado;
     }
 
     /** Vierte desde un crisol adyacente con metal fundido. */
@@ -137,8 +178,13 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity {
             if (item != null) {
                 pieza = new ItemStack(item, 1);
                 Termica.escribirTemperaturaItem(pieza, tempC, ahora);
+                if (estadoAcero != null && !estadoAcero.isEmpty()
+                        && com.angel.erosionflow.cobre.EstadoAcero.esAcero(material)) {
+                    com.angel.erosionflow.cobre.EstadoAcero.aplicar(pieza, estadoAcero);
+                }
             }
             mB = 0;
+            estadoAcero = "";
             setChanged();
             sync(sl, pos);
         }
@@ -155,11 +201,19 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity {
                     Block.popResource(sl, pos, ItemGotaFundida.crear(material, p.masaGotaMb()));
                 } else {
                     Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(p.itemId()));
-                    if (item != null) Block.popResource(sl, pos, new ItemStack(item, p.cantidad()));
+                    if (item != null) {
+                        ItemStack stack = new ItemStack(item, p.cantidad());
+                        if (estadoAcero != null && !estadoAcero.isEmpty()
+                                && com.angel.erosionflow.cobre.EstadoAcero.esAcero(material)) {
+                            com.angel.erosionflow.cobre.EstadoAcero.aplicar(stack, estadoAcero);
+                        }
+                        Block.popResource(sl, pos, stack);
+                    }
                 }
             }
             mB = 0;
             material = "";
+            estadoAcero = "";
         }
         setChanged();
     }
@@ -171,6 +225,7 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity {
         tag.putString("Material", material);
         tag.putDouble("Mb", mB);
         tag.putDouble("TempC", tempC);
+        if (estadoAcero != null && !estadoAcero.isEmpty()) tag.putString("EstadoAcero", estadoAcero);
         if (!pieza.isEmpty()) tag.put("Pieza", pieza.save(new CompoundTag()));
     }
 
@@ -181,6 +236,7 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity {
         material = tag.getString("Material");
         mB = tag.getDouble("Mb");
         tempC = tag.contains("TempC") ? tag.getDouble("TempC") : ModeloTemperatura.AMBIENTE_C;
+        estadoAcero = tag.getString("EstadoAcero");
         pieza = tag.contains("Pieza") ? ItemStack.of(tag.getCompound("Pieza")) : ItemStack.EMPTY;
     }
 

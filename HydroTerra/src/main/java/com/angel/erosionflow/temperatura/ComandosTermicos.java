@@ -364,6 +364,8 @@ public final class ComandosTermicos {
         int[] h18 = BancoCarga.resumenH18(sl);
         enviaComponente(src, Component.translatable("comando.erosionflow.rendimiento_h18",
                 h18[0], h18[1], h18[2], h18[3], h18[4]));
+        enviaComponente(src, Component.translatable("comando.erosionflow.rendimiento_canales",
+                com.angel.erosionflow.canales.CanalColadaRed.totalActivos()));
         if (MetricasServidor.midiendo()) envia(src, "  Medición en curso...");
         return 1;
     }

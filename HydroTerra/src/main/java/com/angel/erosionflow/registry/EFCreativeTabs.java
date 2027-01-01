@@ -171,6 +171,15 @@ public class EFCreativeTabs {
                         output.accept(EFBlocks.MALACHITE_STAIN.get());
                         output.accept(EFBlocks.FRACTURED_ROCK.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.ROCK_NOTEBOOK.get());
+                        // H3-F11: canal de colada y cucharón (con metal de muestra en creativo).
+                        output.accept(EFBlocks.CASTING_CHANNEL.get());
+                        output.accept(com.angel.erosionflow.registry.EFItems.CASTING_LADLE.get());
+                        ItemStack cucharonCobre = new ItemStack(com.angel.erosionflow.registry.EFItems.CASTING_LADLE.get());
+                        com.angel.erosionflow.items.CucharonColada.setContenido(cucharonCobre, "copper", 1000, 1300, "");
+                        output.accept(cucharonCobre);
+                        ItemStack cucharonAcero = new ItemStack(com.angel.erosionflow.registry.EFItems.CASTING_LADLE.get());
+                        com.angel.erosionflow.items.CucharonColada.setContenido(cucharonAcero, "steel", 1000, 1500, "");
+                        output.accept(cucharonAcero);
                         // H18-F5: marco de cobre, remaches y controlador de marcos.
                         output.accept(com.angel.erosionflow.registry.EFItems.COPPER_RIVET.get());
                         output.accept(EFBlocks.COPPER_FRAME.get());

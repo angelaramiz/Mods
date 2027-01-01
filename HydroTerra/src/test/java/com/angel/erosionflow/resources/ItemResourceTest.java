@@ -75,7 +75,9 @@ public class ItemResourceTest extends BootstrapTest {
             // H18-F4: cuaderno de rocas.
             "rock_notebook",
             // H18-F5: remache de cobre.
-            "copper_rivet");
+            "copper_rivet",
+            // H3-F11: cucharón de colada.
+            "casting_ladle");
 
     /** Ids de los ítems registrados en EFItems (nombre de campo en minúsculas). */
     private static List<String> itemIdsDeEFItems() {

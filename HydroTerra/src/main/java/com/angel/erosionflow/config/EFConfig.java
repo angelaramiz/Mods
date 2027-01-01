@@ -97,6 +97,12 @@ public class EFConfig {
     public static final ForgeConfigSpec.DoubleValue FUNDIDO_RECARGA_C;
     public static final ForgeConfigSpec.IntValue FUNDIDO_TAU_TICKS;
 
+    // ---- H3-F11: canales de colada ----
+    public static final ForgeConfigSpec.DoubleValue CANAL_CAPACIDAD_MB;
+    public static final ForgeConfigSpec.DoubleValue CANAL_CAUDAL_MB;
+    public static final ForgeConfigSpec.IntValue CANAL_INTERVALO_TICKS;
+    public static final ForgeConfigSpec.DoubleValue CANAL_TAU_TICKS;
+
     static {
         BUILDER.push("erosionflow");
         LITH_TICK_INTERVAL = BUILDER.comment("Intervalo en ticks entre procesos de litificación por chunk")
@@ -186,6 +192,16 @@ public class EFConfig {
                 .defineInRange("fundidoRecargaC", 150.0, 1.0, 2000.0);
         FUNDIDO_TAU_TICKS = BUILDER.comment("Constante de tiempo de enfriamiento del metal fundido en el mundo (ticks)")
                 .defineInRange("fundidoTauTicks", 600, 10, 10000);
+        BUILDER.pop();
+        BUILDER.push("canales_colada");
+        CANAL_CAPACIDAD_MB = BUILDER.comment("H3-F11: capacidad de metal por bloque de canal de colada (mB)")
+                .defineInRange("canalCapacidadMb", 1000.0, 144.0, 4000.0);
+        CANAL_CAUDAL_MB = BUILDER.comment("H3-F11: mB que mueve un canal activo por intervalo de flujo")
+                .defineInRange("canalCaudalMb", 250.0, 1.0, 2000.0);
+        CANAL_INTERVALO_TICKS = BUILDER.comment("H3-F11: ticks entre pasos de flujo de los canales activos")
+                .defineInRange("canalIntervaloTicks", 8, 1, 40);
+        CANAL_TAU_TICKS = BUILDER.comment("H3-F11: constante de tiempo de enfriamiento del metal en el canal (ticks)")
+                .defineInRange("canalTauTicks", 1200.0, 20.0, 10000.0);
         BUILDER.pop();
         BUILDER.push("edad_cobre");
         CARBONIZACION_TICKS = BUILDER.comment("H18-F1: ticks base de la pila de carbonización con multiplicadorTiempo=1 (24,000 = 1 día)")

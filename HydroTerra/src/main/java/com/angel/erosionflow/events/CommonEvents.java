@@ -210,6 +210,7 @@ public class CommonEvents {
                                                 ctx, "mezcla")))));
         com.angel.erosionflow.temperatura.ComandosTermicos.agregar(root);
         com.angel.erosionflow.edad.ComandosEra.agregar(root);
+        com.angel.erosionflow.canales.ComandosCanales.agregar(root);
         com.angel.erosionflow.atmos.ComandosContaminacion.agregar(root);
         event.getDispatcher().register(root);
     }

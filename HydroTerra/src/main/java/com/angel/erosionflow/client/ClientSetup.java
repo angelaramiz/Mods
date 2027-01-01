@@ -18,6 +18,8 @@ public class ClientSetup {
     public static void onRegisterRenderers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(
                 com.angel.erosionflow.registry.EFBlockEntities.MOLD.get(), MoldRenderer::new);
+        event.registerBlockEntityRenderer(
+                com.angel.erosionflow.registry.EFBlockEntities.CASTING_CHANNEL.get(), CanalColadaRenderer::new);
     }
 
     @SubscribeEvent
@@ -41,7 +43,8 @@ public class ClientSetup {
             // H3: blocks con textura de fondo transparente (fuelle, crisoles, moldes)
             for (var block : new net.minecraft.world.level.block.Block[]{
                     EFBlocks.BELLOWS.get(), EFBlocks.CRUCIBLE.get(), EFBlocks.REFRACTORY_CRUCIBLE.get(),
-                    EFBlocks.MOLD_INGOT.get(), EFBlocks.MOLD_PLATE.get(), EFBlocks.MOLD_BLOCK.get()}) {
+                    EFBlocks.MOLD_INGOT.get(), EFBlocks.MOLD_PLATE.get(), EFBlocks.MOLD_BLOCK.get(),
+                    EFBlocks.CASTING_CHANNEL.get()}) {
                 ItemBlockRenderTypes.setRenderLayer(block, RenderType.cutout());
             }
         });

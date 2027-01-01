@@ -111,6 +111,11 @@ public class EFItems {
             () -> new com.angel.erosionflow.items.HerramientasCobre.Martillo(
                     com.angel.erosionflow.cobre.AtributosHerramientas.Metal.BRONCE, new Item.Properties()));
 
+    // H3-F11: cucharón de colada (transporta metal fundido con temperatura).
+    public static final RegistryObject<Item> CASTING_LADLE = ITEMS.register("casting_ladle",
+            () -> new com.angel.erosionflow.items.CucharonColada(
+                    new Item.Properties().stacksTo(1).fireResistant()));
+
     // H18-F4: cuaderno de rocas.
     public static final RegistryObject<Item> ROCK_NOTEBOOK = ITEMS.register("rock_notebook",
             () -> new com.angel.erosionflow.items.CuadernoRocasItem(new Item.Properties().stacksTo(1)));
