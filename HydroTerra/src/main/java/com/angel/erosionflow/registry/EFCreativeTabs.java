@@ -87,6 +87,9 @@ public class EFCreativeTabs {
                         output.accept(EFBlocks.SLAG_BLOCK.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.SLAG.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.MOLTEN_DROP.get());
+                        // H3-F13 adenda: pepitas que suelta el flujo no-fuente al solidificar.
+                        output.accept(com.angel.erosionflow.items.ItemPepitaMetal.crear("iron", 1));
+                        output.accept(com.angel.erosionflow.items.ItemPepitaMetal.crear("copper", 1));
                         // H3-F7: crisol, moldes, láminas y aluminio.
                         output.accept(EFBlocks.CRUCIBLE.get());
                         output.accept(EFBlocks.REFRACTORY_CRUCIBLE.get());

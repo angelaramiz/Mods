@@ -172,6 +172,8 @@
   "block.erosionflow.slag_block": "Bloque de escoria",
   "item.erosionflow.slag": "Escoria",
   "item.erosionflow.molten_drop": "Gota de metal fundido",
+  "item.erosionflow.metal_nugget": "Pepita de metal",
+  "item.erosionflow.metal_nugget.named": "Pepita de %s",
   "fluid.erosionflow.molten_copper": "Cobre fundido",
   "fluid.erosionflow.molten_tin": "Estaño fundido",
   "fluid.erosionflow.molten_lead": "Plomo fundido",

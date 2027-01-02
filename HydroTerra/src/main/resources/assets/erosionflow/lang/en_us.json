@@ -172,6 +172,8 @@
   "block.erosionflow.slag_block": "Slag block",
   "item.erosionflow.slag": "Slag",
   "item.erosionflow.molten_drop": "Molten metal drop",
+  "item.erosionflow.metal_nugget": "Metal nugget",
+  "item.erosionflow.metal_nugget.named": "Nugget of %s",
   "fluid.erosionflow.molten_copper": "Molten copper",
   "fluid.erosionflow.molten_tin": "Molten tin",
   "fluid.erosionflow.molten_lead": "Molten lead",

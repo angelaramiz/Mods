@@ -139,6 +139,10 @@ public class EFItems {
     public static final RegistryObject<Item> MOLTEN_DROP = ITEMS.register("molten_drop",
             () -> new com.angel.erosionflow.items.ItemGotaFundida(
                     new Item.Properties().fireResistant()));
+    // H3-F13 adenda: pepita de metal que suelta el flujo no-fuente al solidificar.
+    public static final RegistryObject<Item> METAL_NUGGET = ITEMS.register("metal_nugget",
+            () -> new com.angel.erosionflow.items.ItemPepitaMetal(
+                    new Item.Properties().fireResistant()));
 
     // H3-F7: láminas para los metales fundibles y aluminio (sin ruta desde bauxita).
     public static final RegistryObject<Item> GOLD_PLATE = dust("gold_plate");

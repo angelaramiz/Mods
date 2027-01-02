@@ -353,8 +353,14 @@ Comprobaciones concretas por profundidad:
   de forma analítica: arrancan en `fusionMaxC + 150 °C` (configurable) y se
   solidifican al bajar de `fusionC` (τ=600 ticks configurable × multiplicador).
   El bloque fuente se convierte en el bloque sólido correspondiente
-  (vanilla `iron_block`/`copper_block`/`gold_block`, propios para el resto);
-  los bloques de flujo desaparecen sin crear metal (no duplican masa).
+  (vanilla `iron_block`/`copper_block`/`gold_block`, propios para el resto).
+  Las celdas de flujo no-fuente (nivel de llenado 1–8) **no desaparecen**: al
+  solidificar sueltan pepitas equivalentes a su nivel de llenado
+  (`erosionflow:metal_nugget` con `MaterialId` en NBT, 1–8 pepitas, 16 mB cada
+  una) para que el metal no se pierda en silencio (adenda H3-F15; el modelo
+  completo de pepitas llega en H3-F15–H3-F19). El nivel de llenado es la
+  cantidad de fluido Forge (`getAmount`); el `level` legado del bloque es
+  inverso: `level` 1..7 → 7..1 pepitas y `level` 8..15 (cayendo) → 8..1.
 - Mientras están activos prenden bloques inflamables cercanos (tablones,
   troncos, hojas, lana, alfombras, escaleras/losas/vallas/puertas/trampillas
   de madera, estandartes) colocando fuego encima.

@@ -88,6 +88,20 @@ public final class FundicionMetal {
         return gota;
     }
 
+    /**
+     * H3-F13 (adenda): suelta las pepitas de una celda de flujo no-fuente que
+     * solidificó. Cada pepita conserva el material en NBT y cuenta como una
+     * unidad recogible; nunca se borra el metal en silencio.
+     */
+    public static ItemEntity soltarPepitas(ServerLevel sl, BlockPos pos, String materialId, int pepitas) {
+        if (sl == null || pos == null || pepitas <= 0) return null;
+        ItemEntity item = new ItemEntity(sl, pos.getX() + 0.5, pos.getY() + 0.35, pos.getZ() + 0.5,
+                com.angel.erosionflow.items.ItemPepitaMetal.crear(materialId, pepitas));
+        item.setDefaultPickUpDelay();
+        sl.addFreshEntity(item);
+        return item;
+    }
+
     /** Mismo sonido y partículas para todas las rutas de fusión. */
     public static void efectos(ServerLevel sl, BlockPos pos) {
         sl.sendParticles(ParticleTypes.LAVA, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5,

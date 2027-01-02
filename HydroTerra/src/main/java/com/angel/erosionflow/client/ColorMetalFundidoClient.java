@@ -46,6 +46,7 @@ public final class ColorMetalFundidoClient {
     @SubscribeEvent
     public static void onItemColors(RegisterColorHandlersEvent.Item event) {
         event.register(ColorMetalFundidoClient::colorItem, EFItems.CASTING_LADLE.get());
+        event.register(com.angel.erosionflow.items.ItemPepitaMetal::colorItem, EFItems.METAL_NUGGET.get());
     }
 
     public static int colorBloque(BlockState state, BlockAndTintGetter nivel, BlockPos pos, int tintIndex) {

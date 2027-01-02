@@ -116,48 +116,107 @@ public final class FundidosActivos {
         if (mapa == null || mapa.isEmpty()) return;
         double vel = EFConfig.velocidadTermica();
         MetalFundido.Parametros params = MetalFundido.activos();
-        // Copia de entradas: al solidificar/quitar un bloque, onRemove modifica el mapa
-        for (Map.Entry<BlockPos, Dato> e : new java.util.ArrayList<>(mapa.entrySet())) {
-            BlockPos pos = e.getKey();
-            Dato d = e.getValue();
-            if (!sl.isLoaded(pos)) continue;
-            BlockState st = sl.getBlockState(pos);
-            if (!(st.getBlock() instanceof MoltenMetalBlock)) {
-                mapa.remove(pos);
-                continue;
-            }
-            Material mat = Materiales.tablaActiva().porId(d.materialId).orElse(null);
-            if (mat == null) {
-                mapa.remove(pos);
-                continue;
-            }
-            long dt = Math.max(0L, ahora - d.tick);
-            if (dt > 0) {
-                d.tempC = MetalFundido.enfriar(d.tempC, mat, (int) Math.min(Integer.MAX_VALUE, dt), vel, params);
-                d.tick = ahora;
-            }
-            if (MetalFundido.solidificado(d.tempC, mat)) {
-                boolean fuente = !st.hasProperty(LiquidBlock.LEVEL) || st.getValue(LiquidBlock.LEVEL) == 0;
-                double tempSolido = d.tempC;
-                mapa.remove(pos);
-                if (fuente) {
-                    ResourceLocation key = new ResourceLocation(MetalFundido.idBloqueAlSolidificar(d.materialId));
-                    Block solido = ForgeRegistries.BLOCKS.getValue(key);
-                    if (solido != null) {
-                        sl.setBlockAndUpdate(pos, solido.defaultBlockState());
-                        // H3-F14: el sólido arranca con la temperatura del fundido (sin salto de brillo).
-                        if (tempSolido > ModeloTemperatura.AMBIENTE_C + 0.5) {
-                            MapaCalor.get(sl).setTemperatura(pos, tempSolido, ahora,
-                                    d.materialId, TemperaturaMundo.masaDe(sl.getBlockState(pos)));
-                        }
-                    } else sl.removeBlock(pos, false);
-                } else {
-                    sl.removeBlock(pos, false);
+        // Copia de entradas: al solidificar/quitar un bloque, onRemove modifica el mapa.
+        var copia = new java.util.ArrayList<>(mapa.entrySet());
+        // Dos pasadas: primero el flujo no-fuente (suelta pepitas sin avisar al
+        // vecino para que la fuente aún líquida no lo rellene) y después las
+        // fuentes (bloque sólido). Así el derrame no pierde metal al solidificar.
+        for (int pasada = 0; pasada < 2; pasada++) {
+            boolean procesarFuentes = pasada == 1;
+            for (Map.Entry<BlockPos, Dato> e : copia) {
+                BlockPos pos = e.getKey();
+                Dato d = e.getValue();
+                if (mapa.get(pos) != d) continue; // ya procesado/quitado en la otra pasada
+                if (!sl.isLoaded(pos)) continue;
+                BlockState st = sl.getBlockState(pos);
+                if (!(st.getBlock() instanceof MoltenMetalBlock)) {
+                    mapa.remove(pos);
+                    continue;
                 }
-            } else if (ahora % 20L == 0L) {
-                FuegoMetal.ignitar(sl, pos);
+                Material mat = Materiales.tablaActiva().porId(d.materialId).orElse(null);
+                if (mat == null) {
+                    mapa.remove(pos);
+                    continue;
+                }
+                boolean fuente = !st.hasProperty(LiquidBlock.LEVEL) || st.getValue(LiquidBlock.LEVEL) == 0;
+                if (fuente != procesarFuentes) continue; // cada pasada atiende su tipo
+                long dt = Math.max(0L, ahora - d.tick);
+                if (dt > 0) {
+                    d.tempC = MetalFundido.enfriar(d.tempC, mat, (int) Math.min(Integer.MAX_VALUE, dt), vel, params);
+                    d.tick = ahora;
+                }
+                if (MetalFundido.solidificado(d.tempC, mat)) {
+                    double tempSolido = d.tempC;
+                    mapa.remove(pos);
+                    if (fuente) {
+                        // H3-F13 adenda H3-F15: al solidificar la fuente, el flujo
+                        // conectado deja de estar alimentado; se endurece de una vez
+                        // y suelta sus pepitas con el nivel que tenía (sin perderse
+                        // al drenarse por niveles ni crear metal de más).
+                        solidificarFlujoConectado(sl, mapa, pos, d.materialId);
+                        ResourceLocation key = new ResourceLocation(MetalFundido.idBloqueAlSolidificar(d.materialId));
+                        Block solido = ForgeRegistries.BLOCKS.getValue(key);
+                        if (solido != null) {
+                            sl.setBlockAndUpdate(pos, solido.defaultBlockState());
+                            // H3-F14: el sólido arranca con la temperatura del fundido (sin salto de brillo).
+                            if (tempSolido > ModeloTemperatura.AMBIENTE_C + 0.5) {
+                                MapaCalor.get(sl).setTemperatura(pos, tempSolido, ahora,
+                                        d.materialId, TemperaturaMundo.masaDe(sl.getBlockState(pos)));
+                            }
+                        } else sl.removeBlock(pos, false);
+                    } else {
+                        // H3-F13 adenda H3-F15: el flujo no-fuente no desaparece;
+                        // al quitar la celda, MoltenMetalBlock.onRemove suelta
+                        // pepitas equivalentes a su nivel (1–8 pepitas).
+                        // Sin aviso a vecinos (UPDATE_CLIENTS): la fuente se
+                        // solidifica enseguida en esta misma pasada y no rellena.
+                        sl.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                                Block.UPDATE_CLIENTS);
+                    }
+                } else if (ahora % 20L == 0L) {
+                    FuegoMetal.ignitar(sl, pos);
+                }
             }
         }
         if (mapa.isEmpty()) ACTIVOS.remove(sl);
+    }
+
+    /**
+     * Recorre el flujo no-fuente conectado a una fuente que va a solidificar y
+     * lo endurece en el sitio (sin aviso a vecinos) para que suelte sus pepitas
+     * según el nivel de llenado que tiene en ese momento. El propio
+     * {@code onRemove} de {@link MoltenMetalBlock} crea las pepitas.
+     */
+    private static void solidificarFlujoConectado(ServerLevel sl, Map<BlockPos, Dato> mapa,
+                                                  BlockPos origen, String materialId) {
+        java.util.ArrayDeque<BlockPos> cola = new java.util.ArrayDeque<>();
+        java.util.Set<BlockPos> vistos = new java.util.HashSet<>();
+        cola.add(origen.immutable());
+        vistos.add(origen.immutable());
+        while (!cola.isEmpty()) {
+            BlockPos p = cola.poll();
+            for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
+                BlockPos q = p.relative(dir);
+                if (!vistos.add(q)) continue;
+                Dato dq = mapa.get(q);
+                if (dq == null || !materialId.equals(dq.materialId)) continue;
+                if (!sl.isLoaded(q)) continue;
+                BlockState sq = sl.getBlockState(q);
+                if (!(sq.getBlock() instanceof MoltenMetalBlock)) continue;
+                boolean fuenteQ = !sq.hasProperty(LiquidBlock.LEVEL)
+                        || sq.getValue(LiquidBlock.LEVEL) == 0;
+                if (fuenteQ) {
+                    // Otra fuente conectada: se atraviesa para llegar a su flujo,
+                    // pero no se endurece aquí (la procesa su propia pasada).
+                    cola.add(q.immutable());
+                    continue;
+                }
+                // Celda de flujo: al quitarla sin aviso a vecinos, onRemove suelta
+                // las pepitas equivalentes a su nivel de llenado actual.
+                mapa.remove(q);
+                sl.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                        Block.UPDATE_CLIENTS);
+            }
+        }
     }
 }
