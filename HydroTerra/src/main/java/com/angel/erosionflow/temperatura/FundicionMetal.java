@@ -202,6 +202,21 @@ public final class FundicionMetal {
         }
     }
 
+    /** Como {@link #crearPiezas} para pedazos de salpicadura/plancha: siempre con costra. */
+    public static java.util.List<ItemStack> crearPiezasCostra(String materialId, int pepitas,
+                                                              double tempC, long ahora) {
+        java.util.List<ItemStack> out = crearPiezas(materialId, pepitas, tempC, ahora);
+        for (ItemStack st : out) {
+            if (!st.isEmpty()) {
+                if (Double.isFinite(tempC) && tempC > ModeloTemperatura.AMBIENTE_C + 0.5) {
+                    Termica.escribirTemperaturaItem(st, tempC, ahora);
+                }
+                st.getOrCreateTag().putBoolean("Costra", true);
+            }
+        }
+        return out;
+    }
+
     /** Mismo sonido y partículas para todas las rutas de fusión. */
     public static void efectos(ServerLevel sl, BlockPos pos) {
         sl.sendParticles(ParticleTypes.LAVA, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5,

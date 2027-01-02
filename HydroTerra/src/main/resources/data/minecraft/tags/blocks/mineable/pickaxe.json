@@ -23,6 +23,17 @@
     "erosionflow:bessemer_mouth",
     "erosionflow:bessemer_valve",
     "erosionflow:bessemer_slag_outlet",
-    "erosionflow:steam_blower"
+    "erosionflow:steam_blower",
+    "erosionflow:metal_parcial_copper",
+    "erosionflow:metal_parcial_tin",
+    "erosionflow:metal_parcial_lead",
+    "erosionflow:metal_parcial_zinc",
+    "erosionflow:metal_parcial_silver",
+    "erosionflow:metal_parcial_gold",
+    "erosionflow:metal_parcial_iron",
+    "erosionflow:metal_parcial_aluminum",
+    "erosionflow:metal_parcial_bronze",
+    "erosionflow:metal_parcial_brass",
+    "erosionflow:metal_parcial_steel"
   ]
 }

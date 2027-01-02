@@ -66,6 +66,32 @@ public final class MetalFundido {
         return ModeloTemperatura.tiempoHasta(t0, obj, ModeloTemperatura.AMBIENTE_C, tau);
     }
 
+    /** Rango de temperatura sobre el solidus en el que la viscosidad frena el flujo. */
+    public static final double RANGO_VISCOSIDAD_C = 150.0;
+
+    /**
+     * H3-F17: viscosidad normalizada 0..1 según la temperatura. 0 en/bajo el
+     * solidus (el metal ya no fluye) y 1 a recarga completa (150 °C sobre el
+     * solidus), con rampa suave.
+     */
+    public static double viscosidad(double tempC, Material material) {
+        if (material == null || !Double.isFinite(tempC)) return 0.0;
+        double x = (tempC - material.fusionC()) / RANGO_VISCOSIDAD_C;
+        if (x <= 0.0) return 0.0;
+        if (x >= 1.0) return 1.0;
+        return x * x * (3.0 - 2.0 * x);
+    }
+
+    /**
+     * Pepitas máximas que pueden bajar por gravedad en un paso según la
+     * viscosidad (1..81). 0 si el metal ya está en el solidus.
+     */
+    public static int caudalGravitatorio(double tempC, Material material) {
+        double v = viscosidad(tempC, material);
+        if (v <= 0.0) return 0;
+        return Math.max(1, (int) Math.round(MetalPepitas.PEPITAS_BLOQUE * v));
+    }
+
     public static String idBloqueAlSolidificar(String materialId) {
         return FormasMetal.idBloque(materialId);
     }

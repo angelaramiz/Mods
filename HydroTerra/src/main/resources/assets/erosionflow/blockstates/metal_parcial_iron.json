@@ -1,0 +1,244 @@
+{
+ "variants": {
+  "pepitas=1": {
+   "model": "erosionflow:block/metal_parcial_1"
+  },
+  "pepitas=2": {
+   "model": "erosionflow:block/metal_parcial_2"
+  },
+  "pepitas=3": {
+   "model": "erosionflow:block/metal_parcial_3"
+  },
+  "pepitas=4": {
+   "model": "erosionflow:block/metal_parcial_4"
+  },
+  "pepitas=5": {
+   "model": "erosionflow:block/metal_parcial_5"
+  },
+  "pepitas=6": {
+   "model": "erosionflow:block/metal_parcial_6"
+  },
+  "pepitas=7": {
+   "model": "erosionflow:block/metal_parcial_7"
+  },
+  "pepitas=8": {
+   "model": "erosionflow:block/metal_parcial_8"
+  },
+  "pepitas=9": {
+   "model": "erosionflow:block/metal_parcial_9"
+  },
+  "pepitas=10": {
+   "model": "erosionflow:block/metal_parcial_10"
+  },
+  "pepitas=11": {
+   "model": "erosionflow:block/metal_parcial_11"
+  },
+  "pepitas=12": {
+   "model": "erosionflow:block/metal_parcial_12"
+  },
+  "pepitas=13": {
+   "model": "erosionflow:block/metal_parcial_13"
+  },
+  "pepitas=14": {
+   "model": "erosionflow:block/metal_parcial_14"
+  },
+  "pepitas=15": {
+   "model": "erosionflow:block/metal_parcial_15"
+  },
+  "pepitas=16": {
+   "model": "erosionflow:block/metal_parcial_16"
+  },
+  "pepitas=17": {
+   "model": "erosionflow:block/metal_parcial_17"
+  },
+  "pepitas=18": {
+   "model": "erosionflow:block/metal_parcial_18"
+  },
+  "pepitas=19": {
+   "model": "erosionflow:block/metal_parcial_19"
+  },
+  "pepitas=20": {
+   "model": "erosionflow:block/metal_parcial_20"
+  },
+  "pepitas=21": {
+   "model": "erosionflow:block/metal_parcial_21"
+  },
+  "pepitas=22": {
+   "model": "erosionflow:block/metal_parcial_22"
+  },
+  "pepitas=23": {
+   "model": "erosionflow:block/metal_parcial_23"
+  },
+  "pepitas=24": {
+   "model": "erosionflow:block/metal_parcial_24"
+  },
+  "pepitas=25": {
+   "model": "erosionflow:block/metal_parcial_25"
+  },
+  "pepitas=26": {
+   "model": "erosionflow:block/metal_parcial_26"
+  },
+  "pepitas=27": {
+   "model": "erosionflow:block/metal_parcial_27"
+  },
+  "pepitas=28": {
+   "model": "erosionflow:block/metal_parcial_28"
+  },
+  "pepitas=29": {
+   "model": "erosionflow:block/metal_parcial_29"
+  },
+  "pepitas=30": {
+   "model": "erosionflow:block/metal_parcial_30"
+  },
+  "pepitas=31": {
+   "model": "erosionflow:block/metal_parcial_31"
+  },
+  "pepitas=32": {
+   "model": "erosionflow:block/metal_parcial_32"
+  },
+  "pepitas=33": {
+   "model": "erosionflow:block/metal_parcial_33"
+  },
+  "pepitas=34": {
+   "model": "erosionflow:block/metal_parcial_34"
+  },
+  "pepitas=35": {
+   "model": "erosionflow:block/metal_parcial_35"
+  },
+  "pepitas=36": {
+   "model": "erosionflow:block/metal_parcial_36"
+  },
+  "pepitas=37": {
+   "model": "erosionflow:block/metal_parcial_37"
+  },
+  "pepitas=38": {
+   "model": "erosionflow:block/metal_parcial_38"
+  },
+  "pepitas=39": {
+   "model": "erosionflow:block/metal_parcial_39"
+  },
+  "pepitas=40": {
+   "model": "erosionflow:block/metal_parcial_40"
+  },
+  "pepitas=41": {
+   "model": "erosionflow:block/metal_parcial_41"
+  },
+  "pepitas=42": {
+   "model": "erosionflow:block/metal_parcial_42"
+  },
+  "pepitas=43": {
+   "model": "erosionflow:block/metal_parcial_43"
+  },
+  "pepitas=44": {
+   "model": "erosionflow:block/metal_parcial_44"
+  },
+  "pepitas=45": {
+   "model": "erosionflow:block/metal_parcial_45"
+  },
+  "pepitas=46": {
+   "model": "erosionflow:block/metal_parcial_46"
+  },
+  "pepitas=47": {
+   "model": "erosionflow:block/metal_parcial_47"
+  },
+  "pepitas=48": {
+   "model": "erosionflow:block/metal_parcial_48"
+  },
+  "pepitas=49": {
+   "model": "erosionflow:block/metal_parcial_49"
+  },
+  "pepitas=50": {
+   "model": "erosionflow:block/metal_parcial_50"
+  },
+  "pepitas=51": {
+   "model": "erosionflow:block/metal_parcial_51"
+  },
+  "pepitas=52": {
+   "model": "erosionflow:block/metal_parcial_52"
+  },
+  "pepitas=53": {
+   "model": "erosionflow:block/metal_parcial_53"
+  },
+  "pepitas=54": {
+   "model": "erosionflow:block/metal_parcial_54"
+  },
+  "pepitas=55": {
+   "model": "erosionflow:block/metal_parcial_55"
+  },
+  "pepitas=56": {
+   "model": "erosionflow:block/metal_parcial_56"
+  },
+  "pepitas=57": {
+   "model": "erosionflow:block/metal_parcial_57"
+  },
+  "pepitas=58": {
+   "model": "erosionflow:block/metal_parcial_58"
+  },
+  "pepitas=59": {
+   "model": "erosionflow:block/metal_parcial_59"
+  },
+  "pepitas=60": {
+   "model": "erosionflow:block/metal_parcial_60"
+  },
+  "pepitas=61": {
+   "model": "erosionflow:block/metal_parcial_61"
+  },
+  "pepitas=62": {
+   "model": "erosionflow:block/metal_parcial_62"
+  },
+  "pepitas=63": {
+   "model": "erosionflow:block/metal_parcial_63"
+  },
+  "pepitas=64": {
+   "model": "erosionflow:block/metal_parcial_64"
+  },
+  "pepitas=65": {
+   "model": "erosionflow:block/metal_parcial_65"
+  },
+  "pepitas=66": {
+   "model": "erosionflow:block/metal_parcial_66"
+  },
+  "pepitas=67": {
+   "model": "erosionflow:block/metal_parcial_67"
+  },
+  "pepitas=68": {
+   "model": "erosionflow:block/metal_parcial_68"
+  },
+  "pepitas=69": {
+   "model": "erosionflow:block/metal_parcial_69"
+  },
+  "pepitas=70": {
+   "model": "erosionflow:block/metal_parcial_70"
+  },
+  "pepitas=71": {
+   "model": "erosionflow:block/metal_parcial_71"
+  },
+  "pepitas=72": {
+   "model": "erosionflow:block/metal_parcial_72"
+  },
+  "pepitas=73": {
+   "model": "erosionflow:block/metal_parcial_73"
+  },
+  "pepitas=74": {
+   "model": "erosionflow:block/metal_parcial_74"
+  },
+  "pepitas=75": {
+   "model": "erosionflow:block/metal_parcial_75"
+  },
+  "pepitas=76": {
+   "model": "erosionflow:block/metal_parcial_76"
+  },
+  "pepitas=77": {
+   "model": "erosionflow:block/metal_parcial_77"
+  },
+  "pepitas=78": {
+   "model": "erosionflow:block/metal_parcial_78"
+  },
+  "pepitas=79": {
+   "model": "erosionflow:block/metal_parcial_79"
+  },
+  "pepitas=80": {
+   "model": "erosionflow:block/metal_parcial_80"
+  }
+ }
+}

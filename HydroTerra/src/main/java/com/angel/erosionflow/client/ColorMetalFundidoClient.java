@@ -46,7 +46,9 @@ public final class ColorMetalFundidoClient {
     public static void onBlockColors(RegisterColorHandlersEvent.Block event) {
         List<Block> bloques = new ArrayList<>();
         for (Block b : ForgeRegistries.BLOCKS) {
-            if (b instanceof MoltenMetalBlock) bloques.add(b);
+            if (b instanceof MoltenMetalBlock || b instanceof com.angel.erosionflow.blocks.MetalParcialBlock) {
+                bloques.add(b);
+            }
         }
         if (!bloques.isEmpty()) {
             event.register(ColorMetalFundidoClient::colorBloque, bloques.toArray(new Block[0]));
@@ -126,7 +128,20 @@ public final class ColorMetalFundidoClient {
     }
 
     public static int colorBloque(BlockState state, BlockAndTintGetter nivel, BlockPos pos, int tintIndex) {
-        if (tintIndex != 0 || !(state.getBlock() instanceof MoltenMetalBlock m)) return -1;
+        if (tintIndex != 0) return -1;
+        if (state.getBlock() instanceof com.angel.erosionflow.blocks.MetalParcialBlock parcial) {
+            String matId = parcial.materialId();
+            Material mat = Materiales.tablaActiva().porId(matId).orElse(null);
+            double temp = pos != null ? ClientCalorCache.temperatura(pos) : ModeloTemperatura.AMBIENTE_C;
+            int rgb;
+            if (temp > 400.0) {
+                rgb = com.angel.erosionflow.temperatura.EscalaBrilloTermico.muestra(temp, mat).rgb();
+            } else {
+                rgb = com.angel.erosionflow.items.ItemPepitaMetal.color(matId);
+            }
+            return 0xFF000000 | (rgb & 0xFFFFFF);
+        }
+        if (!(state.getBlock() instanceof MoltenMetalBlock m)) return -1;
         String matId = m.materialId();
         Material mat = Materiales.tablaActiva().porId(matId).orElse(null);
         double temp = pos != null ? ClientCalorCache.temperatura(pos) : ModeloTemperatura.AMBIENTE_C;

@@ -373,7 +373,12 @@ public final class FundidosActivos {
     private static void pasoFlujo(ServerLevel sl, BlockPos pos, MoltenMetalBlockEntity m,
                                   Material mat, long ahora, Registro r) {
         if (!r.despiertas.contains(pos)) return;
+        if (intentarMezclaAleacion(sl, pos, m, mat, ahora, r)) return;
         int caudal = caudalGravitatorio(mat, m.tempC());
+        if (caudal <= 0) {
+            synchronized (r) { r.despiertas.remove(pos); }
+            return;
+        }
         FlujoMetal.Red red = new RedMundo(sl, r, ahora);
         FlujoMetal.Paso paso = FlujoMetal.paso(red, pos, caudal);
         if (paso.movido()) {
@@ -387,9 +392,54 @@ public final class FundidosActivos {
         }
     }
 
-    /** H3-F16: gravedad sin límite de viscosidad (hasta llenar 81). H3-F17 la modula por temperatura. */
+    /** H3-F17: la viscosidad dependiente de la temperatura limita la gravedad por paso. */
     static int caudalGravitatorio(Material mat, double tempC) {
-        return MetalPepitas.PEPITAS_BLOQUE;
+        return MetalFundido.caudalGravitatorio(tempC, mat);
+    }
+
+    /**
+     * H3-F17: dos metales distintos solo se mezclan si existe receta de
+     * aleación y ambos siguen líquidos; si no, se separan (no se toca nada).
+     */
+    private static boolean intentarMezclaAleacion(ServerLevel sl, BlockPos pos, MoltenMetalBlockEntity m,
+                                                   Material mat, long ahora, Registro r) {
+        if (m.tempC() < mat.fusionC()) return false;
+        for (Direction d : Direction.values()) {
+            BlockPos q = pos.relative(d);
+            if (!sl.isLoaded(q)) continue;
+            if (!(sl.getBlockState(q).getBlock() instanceof MoltenMetalBlock otra)) continue;
+            MoltenMetalBlockEntity mq = be(sl, q);
+            if (mq == null || !mq.tieneDatosActivos()) continue;
+            String matB = otra.materialId();
+            if (matB.equals(m.materialId())) continue;
+            MezclaMetal.Resultado res = MezclaMetal.evaluar(
+                    m.materialId(), m.pepitas(), m.tempC(), matB, mq.pepitas(), mq.tempC());
+            if (!res.mezcla()) continue;
+            // Mezcla válida: se combinan en pos y se libera q sin soltar masa.
+            int pepA = m.pepitas(), pepB = mq.pepitas();
+            mq.limpiar();
+            m.limpiar();
+            synchronized (r) {
+                r.activas.remove(q); r.despiertas.remove(q); r.enCola.remove(q);
+                r.activas.remove(pos); r.despiertas.remove(pos); r.enCola.remove(pos);
+            }
+            if (sl.getBlockState(q).getBlock() instanceof MoltenMetalBlock) {
+                sl.setBlock(q, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            }
+            MoltenMetalBlockEntity nueva = colocarCelda(sl, pos, res.material(), res.pepitas(), res.tempC());
+            if (nueva != null) {
+                synchronized (r) {
+                    r.activas.add(pos.immutable()); despertar(r, pos.immutable());
+                }
+                despertarVecinos(sl, pos);
+            } else {
+                // No hay bloque de fluido para la aleación: se devuelve la masa en piezas.
+                FundicionMetal.soltarPiezas(sl, pos, res.material(), res.pepitas());
+            }
+            FuegoMetal.ignitar(sl, pos);
+            return true;
+        }
+        return false;
     }
 
     /** Adaptador del motor puro de flujo sobre el mundo real. */
@@ -539,9 +589,21 @@ public final class FundidosActivos {
                 FundicionMetal.soltarPiezas(sl, pos, materialId, pepitas);
             }
         } else {
-            sl.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            FundicionMetal.soltarPepitas(sl, pos, materialId,
-                    MasaFundido.pepitasFuenteAlSolidificar(pepitas));
+            Block parcial = com.angel.erosionflow.blocks.EFBlocks.parcial(materialId);
+            if (parcial instanceof com.angel.erosionflow.blocks.MetalParcialBlock mp) {
+                int p = Math.max(1, Math.min(MetalPepitas.PEPITAS_BLOQUE - 1, pepitas));
+                BlockState estado = mp.defaultBlockState()
+                        .setValue(com.angel.erosionflow.blocks.MetalParcialBlock.PEPITAS, p);
+                sl.setBlockAndUpdate(pos, estado);
+                // Hereda la temperatura: la plancha/salpicadura sale caliente.
+                if (tempSolido > ModeloTemperatura.AMBIENTE_C + 0.5) {
+                    MapaCalor.get(sl).setTemperatura(pos, tempSolido, ahora, materialId,
+                            MetalPepitas.mb(p));
+                }
+            } else {
+                sl.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                FundicionMetal.soltarPiezas(sl, pos, materialId, pepitas);
+            }
         }
     }
 

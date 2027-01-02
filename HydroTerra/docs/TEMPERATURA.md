@@ -514,3 +514,26 @@ Comprobaciones concretas por profundidad:
   recuperan piezas canónicas (bloque/lingotes/pepitas) sin perder masa.
 - El agua y la lava siguen siendo fluidos vanilla; los voxels 3×3×9 y el
   flujo finito aplican solo al metal líquido.
+
+## Viscosidad, enfriamiento y solidificación (H3-F17 + adenda)
+
+- La viscosidad depende de la temperatura (`MetalFundido.viscosidad`): de
+  150 °C sobre el solidus (flujo pleno) baja suavemente hasta 0 en el
+  solidus. La gravedad mueve menos pepitas por paso al enfriarse y se
+  detiene al solidificar; la igualación lateral sigue en pasos de 1 pepita.
+- Al solidificar: **81 pepitas → bloque**; **9–80 pepitas → plancha parcial**
+  recuperable de altura `pepitas / 81`; **1–8 pepitas → salpicadura/pedazos**
+  de metal (capa fina con textura de costra y 3×3 voxels visibles) que al
+  romperse suelta **1 pepita por pepita**. Un bloque parcial no usa
+  BlockEntity ni NBT: la cuenta vive en la propiedad `pepitas` del
+  blockstate (1..80) y los pedazos salen calientes y marcados con `Costra`.
+- La plancha y la salpicadura heredan la temperatura del fundido en
+  `MapaCalor`; al romperse, las pilas conservan temperatura y costra.
+- Dos metales distintos solo se mezclan si existe receta de aleación
+  (`Aleaciones`/`CrisolLogica`) y ambos siguen líquidos (`MezclaMetal`). Si
+  no, se separan sin compartir celda.
+- El color del metal líquido recorre la escala de H3-F12 (blanco-amarillo →
+  naranja → rojo cereza → costra sólida). Las texturas nuevas son 32×32.
+- Conservación: un derrame de 81 pepitas que se enfría y se rompe entrega
+  exactamente 81 pepitas (bloque + planchas + salpicaduras, sin cascarilla
+  hasta H3-F20).

@@ -207,6 +207,27 @@ public class EFBlocks {
                     .mapColor(MapColor.STONE).strength(1.5F, 3.0F)
                     .sound(net.minecraft.world.level.block.SoundType.STONE)
                     .requiresCorrectToolForDrops()));
+    // H3-F17: bloques parciales recuperables (plancha 9-80 pepitas y
+    // salpicadura 1-8 pepitas) por metal; sin BlockEntity ni NBT propio.
+    public static final java.util.Map<String, RegistryObject<Block>> METAL_PARCIAL =
+            new java.util.LinkedHashMap<>();
+    static {
+        for (String m : com.angel.erosionflow.temperatura.FormasMetal.METALES) {
+            METAL_PARCIAL.put(m, BLOCKS.register("metal_parcial_" + m,
+                    () -> new MetalParcialBlock(m,
+                            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.METAL).strength(3.0F, 6.0F)
+                                    .sound(net.minecraft.world.level.block.SoundType.METAL)
+                                    .noOcclusion())));
+        }
+    }
+
+    /** Bloque parcial registrado para un material (null si no existe). */
+    public static Block parcial(String materialId) {
+        RegistryObject<Block> r = materialId == null ? null : METAL_PARCIAL.get(materialId);
+        return r == null ? null : r.get();
+    }
+
     // H18-F5: marco de cobre (bloque normal sin BE) y controlador mínimo de estructuras.
     public static final RegistryObject<Block> COPPER_FRAME = registerFrame("copper_frame",
             () -> new CopperFrameBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
