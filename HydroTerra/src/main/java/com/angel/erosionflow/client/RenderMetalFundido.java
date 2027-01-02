@@ -4,15 +4,17 @@ import com.angel.erosionflow.ErosionFlow;
 import com.angel.erosionflow.blocks.MoltenMetalBlock;
 import com.angel.erosionflow.materiales.Material;
 import com.angel.erosionflow.temperatura.ColorMetalFundido;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,8 +38,11 @@ import java.util.Map;
  * (shader de bloque sin luz direccional), uv2 {@code 0xF000F0} full-bright y
  * alfa 255 para que la textura luminosa cubra por completo el fluido oscuro
  * subyacente (sin manchas ni base gris asomando); así brilla igual de día que
- * de noche, con animación de UV por fotograma. Sin asignaciones por bloque y
- * sin tocar bloques fríos (solo entradas activas del caché).
+ * de noche, con animación de UV por fotograma. Por encima del solidus añade
+ * una segunda pasada aditiva cálida y pequeña (+14 R/G, +5 B a pleno brillo,
+ * 0 en el solidus) para superar claramente al sólido H3-F12 incluso de día
+ * con la base totalmente iluminada, conservando el matiz amarillo-blanco.
+ * Sin asignaciones por bloque/fotograma y sin tocar bloques fríos.
  */
 @Mod.EventBusSubscriber(modid = ErosionFlow.MODID, value = Dist.CLIENT,
         bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -47,13 +52,43 @@ public final class RenderMetalFundido {
     private static final int MAX_BLOQUES = 256;
     private static final float A = -0.004f;
     private static final float B = 1.004f;
+    /** Cubo ligeramente mayor para la pasada aditiva superpuesta sin z-fighting. */
+    private static final float AA = -0.010f;
+    private static final float BA = 1.010f;
     /** Shader de bloque translúcido: sin luz direccional; uv2 full-bright da la emisión. */
     private static final RenderType TIPO = RenderType.translucent();
 
-    private static final Direction[] DIRS = {
-            Direction.DOWN, Direction.UP, Direction.NORTH,
-            Direction.SOUTH, Direction.WEST, Direction.EAST
-    };
+    /**
+     * Acceso a estados protegidos de RenderStateShard para construir un
+     * RenderType aditivo propio sobre el framebuffer principal (el
+     * RenderType.lightning() de Vanilla escribe en el objetivo del clima y se
+     * acumula fotograma a fotograma hasta saturar a blanco puro).
+     */
+    private static final class Estados extends RenderStateShard {
+        private Estados() { super("erosionflow_metal_aditivo", () -> {}, () -> {}); }
+        static ShaderStateShard shader() { return RENDERTYPE_LIGHTNING_SHADER; }
+        static EmptyTextureStateShard texture() { return NO_TEXTURE; }
+        static TransparencyStateShard additive() { return ADDITIVE_TRANSPARENCY; }
+        static WriteMaskStateShard colorWrite() { return COLOR_WRITE; }
+        static DepthTestStateShard lequal() { return LEQUAL_DEPTH_TEST; }
+        static CullStateShard noCull() { return NO_CULL; }
+    }
+
+    /** Pasada aditiva (ONE, ONE) en el target principal, sin textura ni luz. */
+    private static final RenderType ADITIVO = RenderType.create(
+            "erosionflow_metal_aditivo",
+            DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.QUADS,
+            256, false, true,
+            RenderType.CompositeState.builder()
+                    .setShaderState(Estados.shader())
+                    .setTextureState(Estados.texture())
+                    .setTransparencyState(Estados.additive())
+                    .setWriteMaskState(Estados.colorWrite())
+                    .setDepthTestState(Estados.lequal())
+                    .setCullState(Estados.noCull())
+                    .createCompositeState(false));
+
     /** Por cara: 4 vértices {x,y,z,u,v} en orden antihorario visto desde fuera. */
     private static final float[][][] CARAS = {
             // DOWN (0,-1,0)
@@ -105,6 +140,8 @@ public final class RenderMetalFundido {
         float fase = (float) (seg % 1.0);
         float onda = (float) Math.sin(seg * Math.PI * 2.0);
         float vaiven = onda * 0.035f;
+
+        // Pasada 1: capa emisiva opaca con la textura casi blanca × tinte.
         int dibujados = 0;
         boolean alguno = false;
         VertexConsumer vc = null;
@@ -168,5 +205,58 @@ public final class RenderMetalFundido {
             dibujados++;
         }
         if (alguno) buffers.endBatch(TIPO);
+
+        // Pasada 2 (separada para no compartir el BufferBuilder del BufferSource):
+        // ganancia aditiva cálida solo por encima del solidus; 0 en el solidus.
+        int nAd = 0;
+        boolean algunAditivo = false;
+        VertexConsumer vcAd = null;
+        for (Map.Entry<Long, ClientCalorCache.Entrada> e : activos.entrySet()) {
+            if (nAd >= MAX_BLOQUES) break;
+            double temp = e.getValue().mostrada;
+            if (temp < 400.0) continue;
+            POS.set(e.getKey());
+            double dx = POS.getX() + 0.5 - cam.x;
+            double dy = POS.getY() + 0.5 - cam.y;
+            double dz = POS.getZ() + 0.5 - cam.z;
+            if (dx * dx + dy * dy + dz * dz > DIST_MAX_SQ) continue;
+            BlockState state = level.getBlockState(POS);
+            if (!(state.getBlock() instanceof MoltenMetalBlock molido)) continue;
+            String matId = molido.materialId();
+            Material material = ClientMaterialCache.tabla().porId(matId).orElse(null);
+            int alfaAd = ColorMetalFundido.alfaAditivo(temp, material);
+            if (alfaAd <= 0) continue;
+            int argb = ColorMetalFundido.argb(temp, material, matId);
+            if (((argb >>> 24) & 0xFF) == 0) continue;
+            int rojo = (argb >> 16) & 0xFF;
+            int verde = (argb >> 8) & 0xFF;
+            int azul = argb & 0xFF;
+            int azulAd = (int) Math.round(azul * ColorMetalFundido.ATENUACION_AZUL_ADITIVO);
+            // La pasada aditiva suma directamente estos valores RGB (alfa 255):
+            // ~14 en R/G y ~5 en B a pleno brillo; conserva el matiz amarillo-blanco.
+            int addRojo = (int) Math.round(rojo * (alfaAd / 255.0));
+            int addVerde = (int) Math.round(verde * (alfaAd / 255.0));
+            int addAzul = (int) Math.round(azulAd * (alfaAd / 255.0));
+            if (vcAd == null) vcAd = buffers.getBuffer(ADITIVO);
+            pose.pushPose();
+            pose.translate(POS.getX() - cam.x, POS.getY() - cam.y, POS.getZ() - cam.z);
+            Matrix4f matriz = pose.last().pose();
+            for (int cara = 0; cara < 6; cara++) {
+                float[][] v = CARAS[cara];
+                for (int k = 0; k < 4; k++) {
+                    float[] p = v[k];
+                    float ex = p[0] < 0.5f ? AA : BA;
+                    float ey = p[1] < 0.5f ? AA : BA;
+                    float ez = p[2] < 0.5f ? AA : BA;
+                    vcAd.vertex(matriz, ex, ey, ez)
+                            .color(addRojo, addVerde, addAzul, 255)
+                            .endVertex();
+                }
+            }
+            pose.popPose();
+            algunAditivo = true;
+            nAd++;
+        }
+        if (algunAditivo) buffers.endBatch(ADITIVO);
     }
 }

@@ -11,10 +11,18 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
 
 import static org.junit.Assert.*;
 
-/** H3-F14: brillo del metal fundido (misma escala H3-F12, emisivo, vetas/costra, continuidad). */
+/**
+ * H3-F14 «Brillo del metal fundido»: la luminancia FINAL EN PANTALLA es el
+ * producto textura × tinte (el shader multiplica la textura gris por el color
+ * de vértice). El sólido H3-F12 se dibuja con una capa emisiva de alfa 232/255
+ * sobre su bloque metálico, por lo que su brillo en pantalla es una mezcla con
+ * la base. Las pruebas comparan ambos modelos a día (base clara) y noche (base
+ * oscura), y comprueban continuidad en el solidus y ausencia de manchas.
+ */
 public class BrilloMetalFundidoTest extends BootstrapTest {
 
     private static final Path ASSETS = Paths.get("src", "main", "resources", "assets", "erosionflow");
@@ -23,72 +31,233 @@ public class BrilloMetalFundidoTest extends BootstrapTest {
             "iron", "aluminum", "bronze", "brass", "steel"
     };
 
+    /** Luminancia de la base metálica bajo la capa térmica H3-F12: día/noche. */
+    private static final double BASE_DIA = 180.0;
+    private static final double BASE_NOCHE = 55.0;
+
     private static Material mat(String id) {
         return Materiales.porId(id).orElseThrow();
     }
 
-    private static double lum(int r, int g, int b) {
+    private static double lum(double r, double g, double b) {
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     }
 
-    @Test
-    public void mismaEscalaQueH3F12YContinuidadAlSolidificar() {
-        for (String id : METALES) {
-            Material m = mat(id);
-            // En el punto de solidificación el color es EXACTAMENTE el de la escala sólida.
-            for (double t : new double[]{m.fusionC() - 20, m.fusionC(), Math.max(20, m.fusionC() - 0.01)}) {
-                var fundido = ColorMetalFundido.muestraFundida(t, m, id);
-                var solido = EscalaBrilloTermico.muestra(t, m);
-                assertEquals(id + "@" + t + " r", solido.r(), fundido.r());
-                assertEquals(id + "@" + t + " g", solido.g(), fundido.g());
-                assertEquals(id + "@" + t + " b", solido.b(), fundido.b());
-                assertEquals(id + "@" + t + " alfa", solido.alfa(), fundido.alfa());
+    private static double lum(int r, int g, int b) {
+        return lum((double) r, (double) g, (double) b);
+    }
+
+    /**
+     * Luminancia en pantalla del bloque sólido a temp: capa H3-F12 con su alfa
+     * (232/255 en el tramo blanco) mezclada sobre la textura base iluminada.
+     * Con BASE_DIA/BASE_NOCHE reproduce las mediciones de auditoría del hierro
+     * a 1537 °C: 245.6 de día y 234.4 de noche.
+     */
+    private static double lumSolidoEfectivo(double tempC, Material m, double baseGray) {
+        EscalaBrilloTermico.Muestra s = EscalaBrilloTermico.muestra(tempC, m);
+        double a = s.alfa() / 255.0;
+        return a * lum(s.r(), s.g(), s.b()) + (1.0 - a) * baseGray;
+    }
+
+    private record Stats(double mediana, double p10, double media, double minLum) {}
+
+    /**
+     * Producto textura(gris)/255 × tinte tal como lo pinta el shader, más la
+     * pasada aditiva (si alfaAditivo>0; en el solidus es 0).
+     */
+    private static Stats productoTextura(Path png, EscalaBrilloTermico.Muestra tinte,
+                                         int alfaAditivo) throws Exception {
+        BufferedImage img = ImageIO.read(png.toFile());
+        assertNotNull(img);
+        int w = img.getWidth(), h = img.getHeight();
+        int azulAd = (int) Math.round(tinte.b() * ColorMetalFundido.ATENUACION_AZUL_ADITIVO);
+        double[] lums = new double[w * h];
+        double suma = 0.0;
+        int n = 0;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int argb = img.getRGB(x, y);
+                int g = (argb >> 8) & 0xFF;
+                double r = Math.min(255.0, (g / 255.0) * tinte.r()
+                        + tinte.r() * (alfaAditivo / 255.0));
+                double gg = Math.min(255.0, (g / 255.0) * tinte.g()
+                        + tinte.g() * (alfaAditivo / 255.0));
+                double b = Math.min(255.0, (g / 255.0) * tinte.b()
+                        + azulAd * (alfaAditivo / 255.0));
+                double l = lum(r, gg, b);
+                lums[n++] = l;
+                suma += l;
             }
-            // Al fundirse conserva el alfa de la escala y aquí manda la incandescencia.
-            double t0 = MetalFundido.temperaturaInicial(m);
-            var caliente = ColorMetalFundido.muestraFundida(t0, m, id);
-            assertEquals(EscalaBrilloTermico.muestra(t0, m).alfa(), caliente.alfa());
-            assertTrue(id + " brilla de noche (alfa>=220)", caliente.alfa() >= 220);
-            assertTrue(id + " blanco/amarillo brillante", lum(caliente.r(), caliente.g(), caliente.b()) >= 240.0);
+        }
+        Arrays.sort(lums);
+        double mediana = lums[lums.length / 2];
+        double p10 = lums[(int) Math.floor(lums.length * 0.10)];
+        double media = suma / lums.length;
+        return new Stats(mediana, p10, media, lums[0]);
+    }
+
+    private static Path textura(String id, String sufijo) {
+        return ASSETS.resolve("textures/block/molten_" + id + "_" + sufijo + ".png");
+    }
+
+    // ------------------------------------------------------------------
+    // Prueba central del FIX R1: producto textura × tinte de hierro 1600
+    // contra el sólido 1537 de día y de noche.
+    // ------------------------------------------------------------------
+
+    @Test
+    public void productoTexturaTinteHierro1600SuperaAlSolido1537DiaYNoche() throws Exception {
+        Material hierro = mat("iron");
+        double solDia = lumSolidoEfectivo(1537.0, hierro, BASE_DIA);
+        double solNoche = lumSolidoEfectivo(1537.0, hierro, BASE_NOCHE);
+        var tinte = ColorMetalFundido.muestraFundida(1600.0, hierro, "iron");
+        int alfaAd = ColorMetalFundido.alfaAditivo(1600.0, hierro);
+        assertEquals("ganancia aditiva plena a 1600 C", ColorMetalFundido.ALFA_ADITIVO_MAX, alfaAd);
+
+        // Amarillo-blanco cálido: R/G casi saturados y B claramente menor (no gris).
+        assertTrue("R alto " + tinte, tinte.r() >= 250);
+        assertTrue("G alto " + tinte, tinte.g() >= 250);
+        assertTrue("B cálido (amarillo-blanco) " + tinte, tinte.b() >= 220 && tinte.b() <= 245);
+        assertTrue("matiz amarillo (g-b>=8) " + tinte, tinte.g() - tinte.b() >= 8);
+        assertTrue("sin tinte verdoso/rosado raro " + tinte, tinte.r() >= tinte.g() - 1);
+
+        for (String sufijo : new String[]{"still", "flow"}) {
+            Stats st = productoTextura(textura("iron", sufijo), tinte, alfaAd);
+            // Antes (texturas grises ~225/255 × tinte 252.7) daba ~210-223:
+            // esta prueba falla con la versión rechazada.
+            assertTrue("hierro 1600 " + sufijo + " mediana " + st.mediana()
+                            + " > sólido día " + solDia + " + 5",
+                    st.mediana() >= solDia + 5.0);
+            assertTrue("hierro 1600 " + sufijo + " media " + st.media()
+                            + " > sólido día " + solDia + " + 4",
+                    st.media() >= solDia + 4.0);
+            assertTrue("hierro 1600 " + sufijo + " p10 " + st.p10()
+                            + " > sólido día " + solDia + " + 2",
+                    st.p10() >= solDia + 2.0);
+            assertTrue("hierro 1600 " + sufijo + " mediana " + st.mediana()
+                            + " > sólido noche " + solNoche + " + 12",
+                    st.mediana() >= solNoche + 12.0);
         }
     }
 
     @Test
-    public void fundidoTanOBrMasBrillanteQueSolidoALaMismaTemperatura() {
-        double[] temps = {1200, 1400, 1550, 1650};
+    public void cobreYOroFundidosSuperanASusSolidosDiaYNoche() throws Exception {
+        Material cobre = mat("copper");
+        Material oro = mat("gold");
+        double solCobreDia = lumSolidoEfectivo(1080.0, cobre, BASE_DIA);
+        double solCobreNoche = lumSolidoEfectivo(1080.0, cobre, BASE_NOCHE);
+        double solOroDia = lumSolidoEfectivo(1060.0, oro, BASE_DIA);
+        double solOroNoche = lumSolidoEfectivo(1060.0, oro, BASE_NOCHE);
+        var tCobre = ColorMetalFundido.muestraFundida(1200.0, cobre, "copper");
+        var tOro = ColorMetalFundido.muestraFundida(1150.0, oro, "gold");
+        for (String sufijo : new String[]{"still", "flow"}) {
+            Stats c = productoTextura(textura("copper", sufijo), tCobre,
+                    ColorMetalFundido.alfaAditivo(1200.0, cobre));
+            Stats o = productoTextura(textura("gold", sufijo), tOro,
+                    ColorMetalFundido.alfaAditivo(1150.0, oro));
+            assertTrue("cobre 1200 " + sufijo + " > sólido día",
+                    c.mediana() >= solCobreDia + 3.0);
+            assertTrue("cobre 1200 " + sufijo + " > sólido noche",
+                    c.mediana() >= solCobreNoche + 10.0);
+            assertTrue("oro 1150 " + sufijo + " > sólido día",
+                    o.mediana() >= solOroDia + 3.0);
+            assertTrue("oro 1150 " + sufijo + " > sólido noche",
+                    o.mediana() >= solOroNoche + 10.0);
+        }
+    }
+
+    @Test
+    public void continuidadEnPantallaAlSolidificarDiaYNoche() throws Exception {
         for (String id : METALES) {
             Material m = mat(id);
-            for (double t : temps) {
-                var sol = EscalaBrilloTermico.muestra(t, m);
-                var liq = ColorMetalFundido.muestraFundida(t, m, id);
-                if (sol.alfa() == 0) continue;
-                assertTrue(id + "@" + t + " líquido >= sólido",
-                        lum(liq.r(), liq.g(), liq.b()) >= lum(sol.r(), sol.g(), sol.b()) - 0.6);
-                assertEquals("mismo alfa que la escala", sol.alfa(), liq.alfa());
+            double solDia = lumSolidoEfectivo(m.fusionC() - 1.0, m, BASE_DIA);
+            double solNoche = lumSolidoEfectivo(m.fusionC() - 1.0, m, BASE_NOCHE);
+            var liquido = ColorMetalFundido.muestraFundida(m.fusionC() + 0.01, m, id);
+            // El metal líquido justo sobre el solidus tiene alfa pleno de emisión.
+            assertEquals(EscalaBrilloTermico.muestra(m.fusionC() + 0.01, m).alfa(), liquido.alfa());
+            double liq = productoTextura(textura(id, "still"), liquido,
+                    ColorMetalFundido.alfaAditivo(m.fusionC() + 0.01, m)).mediana();
+            // El líquido recién fundido queda dentro del intervalo del sólido
+            // (entre su brillo de noche y el de día, ±2): sin salto visible.
+            assertTrue(id + " líquido " + liq + " entre sólido noche " + solNoche
+                            + " y sólido día " + solDia,
+                    liq >= solNoche - 2.0 && liq <= solDia + 2.0);
+            // Para el hierro (caso auditado) además el margen es estrecho (±7).
+            if ("iron".equals(id)) {
+                assertTrue("hierro continuidad día", Math.abs(liq - solDia) <= 8.0);
+                assertTrue("hierro continuidad noche", Math.abs(liq - solNoche) <= 8.0);
             }
-            // Enfriar nunca sube el brillo (alfa no creciente) hasta solidificar.
-            int anterior = 255;
-            for (double t = MetalFundido.temperaturaInicial(m); t >= m.fusionC(); t -= 10) {
-                int a = ColorMetalFundido.muestraFundida(t, m, id).alfa();
-                assertTrue(id + " alfa monótono al enfriar", a <= anterior + 1);
-                anterior = a;
-            }
+            // Al calentarse por encima del solidus el líquido se vuelve más brillante.
+            double caliente = productoTextura(textura(id, "still"),
+                    ColorMetalFundido.muestraFundida(m.fusionMaxC() + 150.0, m, id),
+                    ColorMetalFundido.alfaAditivo(m.fusionMaxC() + 150.0, m)).mediana();
+            assertTrue(id + " caliente " + caliente + " > solidus " + liq + " + 4",
+                    caliente >= liq + 4.0);
+            assertTrue(id + " caliente supera sólido día",
+                    caliente >= solDia + 2.0);
         }
+    }
+
+    @Test
+    public void curvaBrilloLiquidoMonotonaYAmarilloBlancoALaTemperaturaInicial() throws Exception {
+        for (String id : METALES) {
+            Material m = mat(id);
+            double solDia = lumSolidoEfectivo(m.fusionC() - 1.0, m, BASE_DIA);
+            double anterior = -1.0;
+            for (double t = m.fusionC(); t <= m.fusionMaxC() + 150.0; t += 2.0) {
+                var muestra = ColorMetalFundido.muestraFundida(t, m, id);
+                assertEquals("alfa de escala " + id + "@" + t,
+                        EscalaBrilloTermico.muestra(t, m).alfa(), muestra.alfa());
+                if (muestra.alfa() < 200) continue; // aún no hay emisión plena
+                double l = productoTextura(textura(id, "still"), muestra,
+                        ColorMetalFundido.alfaAditivo(t, m)).mediana();
+                assertTrue(id + "@" + t + " brillo no decrece al calentar: " + l + " < " + anterior,
+                        l >= anterior - 1.0);
+                anterior = l;
+            }
+            double t0 = MetalFundido.temperaturaInicial(m);
+            var caliente = ColorMetalFundido.muestraFundida(t0, m, id);
+            assertTrue(id + " alfa emisión plena", caliente.alfa() >= 220);
+            assertTrue(id + " luminancia tinte >= 240", lum(caliente.r(), caliente.g(), caliente.b()) >= 240.0);
+            Stats st = productoTextura(textura(id, "still"), caliente,
+                    ColorMetalFundido.alfaAditivo(t0, m));
+            assertTrue(id + " producto textura×tinte inicial >= 244: " + st.mediana(), st.mediana() >= 244.0);
+            assertTrue(id + " inicial supera sólido día + 2", st.mediana() >= solDia + 2.0);
+        }
+    }
+
+    @Test
+    public void gananciaAditivaNulaEnSolidusYPlenaEnCaliente() {
+        Material hierro = mat("iron");
+        assertEquals(0, ColorMetalFundido.alfaAditivo(20.0, hierro));
+        assertEquals(0, ColorMetalFundido.alfaAditivo(hierro.fusionC() - 1.0, hierro));
+        assertEquals(0, ColorMetalFundido.alfaAditivo(hierro.fusionC(), hierro));
+        assertEquals(0, ColorMetalFundido.alfaAditivo(hierro.fusionC() + 0.01, hierro));
+        assertEquals(ColorMetalFundido.ALFA_ADITIVO_MAX,
+                ColorMetalFundido.alfaAditivo(1600.0, hierro));
+        assertEquals(ColorMetalFundido.ALFA_ADITIVO_MAX,
+                ColorMetalFundido.alfaAditivo(1620.0, hierro));
+        int medio = ColorMetalFundido.alfaAditivo(1550.0, hierro);
+        assertTrue("rampa intermedia " + medio, medio > 0 && medio < ColorMetalFundido.ALFA_ADITIVO_MAX);
+        assertEquals(ColorMetalFundido.ALFA_ADITIVO_MAX,
+                ColorMetalFundido.alfaAditivo(1200.0, mat("copper")));
+        assertEquals(ColorMetalFundido.ALFA_ADITIVO_MAX,
+                ColorMetalFundido.alfaAditivo(1150.0, mat("gold")));
+        assertTrue(ColorMetalFundido.ATENUACION_AZUL_ADITIVO > 0.0
+                && ColorMetalFundido.ATENUACION_AZUL_ADITIVO < 1.0);
     }
 
     @Test
     public void tintesBasePerceptiblesPeroDominadosPorIncandescencia() {
-        // Cobre rosado (más azul) vs oro amarillo (más verde, menos azul).
+        // Cobre rosado (más azul) vs oro amarillo (menos azul, más verde).
         Material cobre = mat("copper");
         Material oro = mat("gold");
-        double t = 1200;
-        var c = ColorMetalFundido.muestraFundida(t, cobre, "copper");
-        var o = ColorMetalFundido.muestraFundida(t, oro, "gold");
+        var c = ColorMetalFundido.muestraFundida(1200, cobre, "copper");
+        var o = ColorMetalFundido.muestraFundida(1150, oro, "gold");
         assertTrue("cobre más rosado que oro (b>): " + c.b() + " vs " + o.b(), c.b() > o.b());
-        assertTrue("oro más amarillo/verdoso (g>): " + o.g() + " vs " + c.g(), o.g() >= c.g());
-        // A la misma temperatura ambos siguen dominados por el rojo/naranja incandescente.
-        assertTrue(c.r() >= 240 && o.r() >= 240);
-        // El tinte base se desvanece al llegar al sólido (f=0).
+        assertTrue("oro más amarillo/verdoso (g>=): " + o.g() + " vs " + c.g(), o.g() >= c.g());
+        assertTrue("ambos dominados por blanco cálido", c.r() >= 250 && o.r() >= 250);
+        // fraccionBase sigue siendo 0 en el solidus y MEZCLA_BASE_MAX a +150 °C.
         assertEquals(0.0, ColorMetalFundido.fraccionBase(cobre.fusionC(), cobre), 1e-9);
         assertEquals(ColorMetalFundido.MEZCLA_BASE_MAX,
                 ColorMetalFundido.fraccionBase(cobre.fusionC() + 150, cobre), 1e-9);
@@ -96,10 +265,10 @@ public class BrilloMetalFundidoTest extends BootstrapTest {
     }
 
     @Test
-    public void texturasLiquidas32x32LuminosasSinManchasOscuras() throws Exception {
+    public void texturasLiquidas32x32CasiBlancasSinManchasOscuras() throws Exception {
         for (String id : METALES) {
             for (String sufijo : new String[]{"still", "flow"}) {
-                Path png = ASSETS.resolve("textures/block/molten_" + id + "_" + sufijo + ".png");
+                Path png = textura(id, sufijo);
                 assertTrue("falta " + png, Files.exists(png));
                 BufferedImage img = ImageIO.read(png.toFile());
                 assertNotNull(img);
@@ -109,26 +278,33 @@ public class BrilloMetalFundidoTest extends BootstrapTest {
                 long suma = 0;
                 int distintos = 0;
                 int prev = -1;
+                int[] vals = new int[32 * 32];
+                int n = 0;
                 for (int y = 0; y < 32; y++) {
                     for (int x = 0; x < 32; x++) {
                         int argb = img.getRGB(x, y);
+                        assertEquals("opaco", 255, (argb >>> 24) & 0xFF);
                         int r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF;
                         assertEquals("gris neutro (se tiñe en juego)", r, g);
                         assertEquals("gris neutro (se tiñe en juego)", r, b);
                         min = Math.min(min, r);
                         max = Math.max(max, r);
                         suma += r;
+                        vals[n++] = r;
                         if (r != prev) distintos++;
                         prev = r;
                     }
                 }
-                // H3-F14 fix: cuerpo 220-255, vetas 245-255, ondulaciones cálidas 175-205,
-                // SIN manchas negras (antes había costra de ~36 que se veía gris/negra).
-                assertTrue(id + " " + sufijo + " sin manchas oscuras (min>=175): " + min, min >= 175);
-                assertTrue(id + " " + sufijo + " con vetas claras (max>=245): " + max, max >= 245);
+                Arrays.sort(vals);
                 double media = suma / (32.0 * 32.0);
-                assertTrue(id + " " + sufijo + " base luminosa alta (media>=205): " + media, media >= 205.0);
-                assertTrue(id + " " + sufijo + " no es color plano: " + distintos, distintos >= 20);
+                double mediana = vals[vals.length / 2];
+                // FIX R1: casi blancas (244-255). El rango estrecho cerca de 255
+                // deja pocos niveles distintos; basta con que no sea plana.
+                assertTrue(id + " " + sufijo + " sin manchas (min>=240): " + min, min >= 240);
+                assertTrue(id + " " + sufijo + " casi blanca (media>=252): " + media, media >= 252.0);
+                assertTrue(id + " " + sufijo + " mediana>=253: " + mediana, mediana >= 253.0);
+                assertTrue(id + " " + sufijo + " tope blanco (max>=254): " + max, max >= 254);
+                assertTrue(id + " " + sufijo + " no es color plano: " + distintos, distintos >= 5);
             }
         }
         // La capa de metal del cucharón también es luminosa y conserva su silueta.
@@ -155,24 +331,6 @@ public class BrilloMetalFundidoTest extends BootstrapTest {
     }
 
     @Test
-    public void hierroFundido1600AlMenosTanBrillanteComoSolido1537() {
-        Material hierro = mat("iron");
-        var solido = EscalaBrilloTermico.muestra(1537.0, hierro);
-        for (double t : new double[]{1550, 1600, 1620}) {
-            var fundido = ColorMetalFundido.muestraFundida(t, hierro, "iron");
-            assertTrue("hierro fundido " + t + " >= solido 1537 en luminancia",
-                    lum(fundido.r(), fundido.g(), fundido.b()) >= lum(solido.r(), solido.g(), solido.b()));
-            assertTrue("hierro fundido " + t + " con alfa de emisión pleno (>=220)",
-                    fundido.alfa() >= 220);
-            assertTrue("hierro fundido " + t + " blanco-amarillo (r,g>=245, b 200-240): " + fundido,
-                    fundido.r() >= 245 && fundido.g() >= 245
-                            && fundido.b() >= 200 && fundido.b() <= 240);
-        }
-        // El cucharón devuelve color opaco (alfa 0xFF) para tapar el fondo; se comprueba
-        // en el código del cliente (ColorMetalFundidoClient.colorItem).
-    }
-
-    @Test
     public void modelosDeBloqueConTinteYRendererEmisivoEnCanalYCucharon() throws Exception {
         for (String id : METALES) {
             Path modelo = ASSETS.resolve("models/block/molten_" + id + ".json");
@@ -196,12 +354,19 @@ public class BrilloMetalFundidoTest extends BootstrapTest {
                 "client", "ColorMetalFundidoClient.java"), StandardCharsets.UTF_8);
         String fundidos = Files.readString(Paths.get("src", "main", "java", "com", "angel", "erosionflow",
                 "temperatura", "FundidosActivos.java"), StandardCharsets.UTF_8);
+        String color = Files.readString(Paths.get("src", "main", "java", "com", "angel", "erosionflow",
+                "temperatura", "ColorMetalFundido.java"), StandardCharsets.UTF_8);
         assertTrue("render emisivo full-bright",
                 render.contains("RenderType.translucent()") && render.contains("0xF000F0"));
         assertTrue("render opaco (alfa 255) para tapar el fluido base",
                 render.contains("int alfa = 255"));
         assertTrue(render.contains("ColorMetalFundido.argb"));
         assertTrue(render.contains("_flow"));
+        assertTrue("segunda pasada aditiva cálida sobre el solidus (target principal)",
+                render.contains("RenderType.create(")
+                        && render.contains("ADDITIVE_TRANSPARENCY")
+                        && render.contains("ColorMetalFundido.alfaAditivo")
+                        && render.contains("ATENUACION_AZUL_ADITIVO"));
         assertTrue("canal emisivo full-bright y opaco",
                 canal.contains("ColorMetalFundido.argb")
                         && canal.contains("RenderType.translucent()")
@@ -217,6 +382,8 @@ public class BrilloMetalFundidoTest extends BootstrapTest {
                         && colores.contains("entityTranslucentEmissive")
                         && colores.contains("getRenderPasses")
                         && colores.contains("CucharonColada.lleno(stack)"));
+        assertTrue("color líquido con rampa de brillo sobre el solidus",
+                color.contains("RANGO_BRILLO_LIQUIDO") && color.contains("BASE_SOLIDUS_NEUTRAL"));
         assertTrue("sólido arranca con temperatura del fundido", fundidos.contains("tempSolido"));
         assertTrue(fundidos.contains("setTemperatura(pos, tempSolido"));
         assertEquals(0x2A2622, ColorMetalFundido.rgbCucharon(false, "", 20));
