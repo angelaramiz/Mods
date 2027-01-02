@@ -101,7 +101,7 @@ public class H3F17ViscosidadTest extends BootstrapTest {
                     "MetalParcialBlock.java"), StandardCharsets.UTF_8);
             assertTrue("sin BlockEntity ni NBT en bloque sólido",
                     !src.contains("extends BlockEntity") && !src.contains("saveAdditional"));
-            assertTrue(src.contains("crearPiezasCostra"));
+            assertTrue(src.contains("crearPiezasDerrameSolidificado"));
             assertTrue(src.contains("IntegerProperty.create(\"pepitas\", 1, 80)"));
             assertTrue(src.contains("alturaParcial(p)"));
             String ef = Files.readString(Paths.get("src/main/java/com/angel/erosionflow/blocks",
@@ -198,6 +198,47 @@ public class H3F17ViscosidadTest extends BootstrapTest {
         String fund = Files.readString(Paths.get("src/main/java/com/angel/erosionflow/temperatura",
                 "FundicionMetal.java"), StandardCharsets.UTF_8);
         assertTrue(fund.contains("crearPiezasCostra") && fund.contains("putBoolean(\"Costra\", true)"));
+    }
+
+    @Test
+    public void viscosidadPropiaPorMetalCobreYOroMasFluidosQueHierroYAcero() {
+        Material cobre = mat("copper");
+        Material oro = mat("gold");
+        Material hierro = mat("iron");
+        Material acero = mat("steel");
+        // Factores documentados en MetalFundido: >1 más fluido, <1 más pastoso.
+        assertTrue(MetalFundido.FACTORES_VISCOSIDAD.containsKey("copper"));
+        assertTrue(MetalFundido.FACTORES_VISCOSIDAD.containsKey("gold"));
+        assertTrue(MetalFundido.FACTORES_VISCOSIDAD.containsKey("iron"));
+        assertTrue(MetalFundido.FACTORES_VISCOSIDAD.containsKey("steel"));
+        assertTrue("cobre más fluido que hierro",
+                MetalFundido.factorViscosidad("copper") > MetalFundido.factorViscosidad("iron"));
+        assertTrue("oro más fluido que acero",
+                MetalFundido.factorViscosidad("gold") > MetalFundido.factorViscosidad("steel"));
+        assertTrue("acero más pastoso que hierro",
+                MetalFundido.factorViscosidad("steel") < MetalFundido.factorViscosidad("iron"));
+        assertEquals(1.0, MetalFundido.factorViscosidad("material_inexistente"), 0.0);
+        // A igual ΔT sobre fusión (60 °C): cobre y oro fluyen más que hierro y acero.
+        double dt = 60.0;
+        double vCobre = MetalFundido.viscosidad(cobre.fusionC() + dt, cobre);
+        double vOro = MetalFundido.viscosidad(oro.fusionC() + dt, oro);
+        double vHierro = MetalFundido.viscosidad(hierro.fusionC() + dt, hierro);
+        double vAcero = MetalFundido.viscosidad(acero.fusionC() + dt, acero);
+        assertTrue("cobre más fluido que hierro a igual ΔT: " + vCobre + " vs " + vHierro, vCobre > vHierro);
+        assertTrue("oro más fluido que hierro a igual ΔT", vOro > vHierro);
+        assertTrue("acero más viscoso que hierro a igual ΔT", vAcero < vHierro);
+        assertTrue("todos en rango 0..1", vAcero >= 0 && vCobre <= 1);
+        // La variante explícita usa el factor recibido y los extremos se conservan.
+        Material hierro2 = hierro;
+        double base = MetalFundido.viscosidad(hierro2.fusionC() + dt, hierro2, 1.0);
+        double fluido = MetalFundido.viscosidad(hierro2.fusionC() + dt, hierro2, 1.2);
+        assertTrue("factor >1 aumenta la fluidez", fluido > base);
+        assertEquals(0.0, MetalFundido.viscosidad(hierro2.fusionC(), hierro2, 1.2), 0.0);
+        assertEquals(1.0, MetalFundido.viscosidad(hierro2.fusionC() + 200.0, hierro2, 0.9), 0.0);
+        // La viscosidad por metal también modula el caudal gravitatorio.
+        int caudalCobre = MetalFundido.caudalGravitatorio(cobre.fusionC() + dt, cobre);
+        int caudalHierro = MetalFundido.caudalGravitatorio(hierro.fusionC() + dt, hierro);
+        assertTrue("cobre mueve más pepitas que hierro a igual ΔT", caudalCobre > caudalHierro);
     }
 
     @Test

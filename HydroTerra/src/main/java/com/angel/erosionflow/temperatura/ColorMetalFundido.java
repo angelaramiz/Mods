@@ -154,9 +154,51 @@ public final class ColorMetalFundido {
         return new EscalaBrilloTermico.Muestra(canal(r), canal(g), canal(b), inc.alfa());
     }
 
-    /** ARGB empaquetado para render (alfa de la escala H3-F12). */
+    /**
+     * ARGB empaquetado para render (alfa de la escala H3-F12). Ronda 1 del
+     * fix: versión sin asignaciones (no crea objetos {@code Muestra}) para el
+     * camino de render por frame.
+     */
     public static int argb(double tempC, Material material, String materialId) {
-        return muestraFundida(tempC, material, materialId).argb();
+        int inc = EscalaBrilloTermico.argb(tempC, material);
+        int alfa = (inc >>> 24) & 0xFF;
+        if (alfa <= 0 || !Double.isFinite(tempC)) return inc;
+        double f = fraccionBase(tempC, material);
+        int base = tinteBase(materialId);
+        double br = (base >> 16) & 0xFF, bg = (base >> 8) & 0xFF, bb = base & 0xFF;
+        double r = ((inc >> 16) & 0xFF) * (1.0 - f) + br * f;
+        double g = ((inc >> 8) & 0xFF) * (1.0 - f) + bg * f;
+        double b = (inc & 0xFF) * (1.0 - f) + bb * f;
+
+        double lumInc = luminancia((inc >> 16) & 0xFF, (inc >> 8) & 0xFF, inc & 0xFF);
+        double alfaSolido = alfa / 255.0;
+        double lumSolidus = alfaSolido * lumInc + (1.0 - alfaSolido) * BASE_SOLIDUS_NEUTRAL;
+        double lumPleno = Math.min(255.0, lumInc + BRILLO_EXTRA_MAX);
+        double rampa = rampaBrilloLiquido(tempC, material);
+        double objetivo = lumSolidus + (lumPleno - lumSolidus) * rampa;
+
+        double actual = luminancia(r, g, b);
+        if (actual > objetivo && actual > 0.0) {
+            double k = objetivo / actual;
+            r *= k;
+            g *= k;
+            b *= k;
+        } else if (actual < objetivo) {
+            double deficit = objetivo - actual;
+            for (int it = 0; it < 6 && deficit > 0.01; it++) {
+                double peso = 0.0;
+                if (r < 255.0) peso += 0.2126;
+                if (g < 255.0) peso += 0.7152;
+                if (b < 255.0) peso += 0.0722;
+                if (peso <= 0.0) break;
+                double add = deficit / peso;
+                if (r < 255.0) r += Math.min(add, 255.0 - r);
+                if (g < 255.0) g += Math.min(add, 255.0 - g);
+                if (b < 255.0) b += Math.min(add, 255.0 - b);
+                deficit = objetivo - luminancia(r, g, b);
+            }
+        }
+        return (alfa << 24) | (canal(r) << 16) | (canal(g) << 8) | canal(b);
     }
 
     /** RGB opaco 0xRRGGBB para tintes de bloque/ítem. */

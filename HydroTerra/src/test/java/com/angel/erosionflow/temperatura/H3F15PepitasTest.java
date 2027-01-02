@@ -39,9 +39,10 @@ public class H3F15PepitasTest extends BootstrapTest {
         assertEquals(2592.0, MetalPepitas.mb(162), 0.0);
         assertEquals(9, MetalPepitas.PEPITAS_MOLDE_LINGOTE);
         assertEquals(81, MetalPepitas.PEPITAS_MOLDE_BLOQUE);
-        // Redondeo al entero más cercano cuando el mB antiguo no era múltiplo de 16
-        assertEquals(63, MetalPepitas.pepitasDesdeMb(1000.0, "prueba"));
-        assertEquals(1008.0, MetalPepitas.mb(63), 0.0);
+        // Migración trunca hacia abajo (floor) cuando el mB antiguo no era múltiplo de 16: nunca crea metal
+        assertEquals(62, MetalPepitas.pepitasDesdeMb(1000.0, "prueba"));
+        assertEquals(992.0, MetalPepitas.mb(62), 0.0);
+        assertTrue(MetalPepitas.mb(MetalPepitas.pepitasDesdeMb(1000.0, "prueba")) <= 1000.0);
         assertEquals(0, MetalPepitas.pepitasDesdeMb(-5, "prueba"));
         assertEquals(0, MetalPepitas.redondearPepitas(Double.NaN));
         // Desglose exacto conservando la masa
@@ -99,21 +100,21 @@ public class H3F15PepitasTest extends BootstrapTest {
 
     @Test
     public void migracionNBTdeCanalYCucharon() {
-        // Canal antiguo en mB: 1,000 mB -> 63 pepitas (1,008 mB), con aviso en el log.
+        // Canal antiguo en mB: 1,000 mB -> 62 pepitas (992 mB), truncando con aviso en el log.
         CompoundTag canalViejo = new CompoundTag();
         canalViejo.putString(CanalColadaDatos.K_MATERIAL, "copper");
         canalViejo.putDouble(CanalColadaDatos.K_MB, 1000.0);
         canalViejo.putDouble(CanalColadaDatos.K_TEMP, 1250.0);
         CanalColadaDatos canal = CanalColadaDatos.deNBT(canalViejo);
         assertEquals("copper", canal.material());
-        assertEquals(63, canal.pepitas());
-        assertEquals(1008.0, canal.mb(), 1e-9);
+        assertEquals(62, canal.pepitas());
+        assertEquals(992.0, canal.mb(), 1e-9);
         assertEquals(1250.0, canal.tempC(), 1e-9);
         assertTrue(canal.tieneMetalLiquido());
         // Al escribir se usa la cuenta nueva en pepitas y se quita la clave mB legada.
         CompoundTag nuevo = new CompoundTag();
         canal.escribirNBT(nuevo);
-        assertEquals(63, nuevo.getInt(CanalColadaDatos.K_PEPITAS));
+        assertEquals(62, nuevo.getInt(CanalColadaDatos.K_PEPITAS));
         assertFalse(nuevo.contains(CanalColadaDatos.K_MB));
         // Canal vacío: sin ninguna clave propia
         CompoundTag vacioTag = new CompoundTag();
@@ -126,8 +127,8 @@ public class H3F15PepitasTest extends BootstrapTest {
         t.putString(CucharonColada.TAG_MATERIAL, "iron");
         t.putDouble(CucharonColada.TAG_MB, 1000.0);
         t.putDouble(CucharonColada.TAG_TEMP, 1550.0);
-        assertEquals(63, CucharonColada.pepitas(cucharon));
-        assertEquals(1008.0, CucharonColada.masaMb(cucharon), 1e-9);
+        assertEquals(62, CucharonColada.pepitas(cucharon));
+        assertEquals(992.0, CucharonColada.masaMb(cucharon), 1e-9);
         // Nuevo formato exacto: 81 pepitas = 1,296 mB
         CucharonColada.setContenidoPepitas(cucharon, "iron", 81, 1550, "");
         assertEquals(81, CucharonColada.pepitas(cucharon));
@@ -136,7 +137,7 @@ public class H3F15PepitasTest extends BootstrapTest {
         assertFalse(cucharon.getTag().contains(CucharonColada.TAG_MB));
         CucharonColada.vaciar(cucharon);
         assertFalse(cucharon.hasTag());
-        // Compatibilidad: setContenido en mB sigue redondeando a pepitas
+        // Compatibilidad: setContenido en mB trunca a pepitas (1,296 exacto = 81)
         CucharonColada.setContenido(cucharon, "iron", 1296, 1550, "");
         assertEquals(81, CucharonColada.pepitas(cucharon));
     }

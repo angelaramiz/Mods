@@ -3,7 +3,6 @@ package com.angel.erosionflow.blocks;
 import com.angel.erosionflow.temperatura.FundicionMetal;
 import com.angel.erosionflow.temperatura.MapaCalor;
 import com.angel.erosionflow.temperatura.MetalPepitas;
-import com.angel.erosionflow.temperatura.ModeloTemperatura;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -72,15 +71,12 @@ public class MetalParcialBlock extends Block {
             int p = state.hasProperty(PEPITAS) ? state.getValue(PEPITAS) : 0;
             if (p > 0) {
                 long ahora = sl.getGameTime();
-                double temp = ModeloTemperatura.AMBIENTE_C;
-                try {
-                    temp = MapaCalor.get(sl).getTemperatura(pos, ahora,
-                            com.angel.erosionflow.config.EFConfig.velocidadTermica());
-                } catch (RuntimeException | LinkageError ignorado) {
-                    // sin config en pruebas aisladas
-                }
-                for (ItemStack stack : FundicionMetal.crearPiezasCostra(
-                        materialId, p, temp, ahora)) {
+                // H3-F17 mejora ronda 1: el derrame solidificado suelta piezas
+                // sin efTempC flotante para que se apilen por metal; la masa y
+                // la marca Costra se conservan exactas. La temperatura del
+                // bloque en MapaCalor se elimina al romper.
+                for (ItemStack stack : FundicionMetal.crearPiezasDerrameSolidificado(
+                        materialId, p, ahora)) {
                     if (!stack.isEmpty()) popResource(sl, pos, stack);
                 }
                 try {

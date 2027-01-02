@@ -2,7 +2,8 @@
 
 > **H3-F15**: unidades en pepitas (1 pepita = 16 mB; 1 lingote = 9; 1 bloque
 > = 81 = 1,296 mB). Capacidad del canal: 81 pepitas (1,296 mB). Caudal: 15
-> pepitas (240 mB) cada 8 ticks. Migración de NBT antiguo en mB con redondeo
+> pepitas (240 mB) cada 8 ticks. Migración de NBT antiguo en mB truncando
+> hacia abajo (1,000 mB → 62 pepitas = 992 mB), sin crear metal y con aviso
 > registrado. Ver también `docs/TEMPERATURA.md`.
 
 Este documento describe la fase **H3-F11**. La gravedad en ErosionFlow se
@@ -35,7 +36,8 @@ hay bloques que caen nuevos.
   guarda material, la cuenta entera en **pepitas** (0..81), temperatura,
   estado del acero y tapón. Capacidad por defecto: **81 pepitas = 1,296 mB
   por bloque de canal** (`canalCapacidadMb`); una partida anterior en mB se
-  migra redondeando a pepita entera con aviso en el log. Al vaciarse se
+  migra truncando hacia abajo a pepita entera (1,000 mB → 62 pepitas = 992 mB)
+  con aviso en el log, nunca creando metal. Al vaciarse se
   eliminan los datos (también del NBT): un canal vacío no guarda datos activos.
 - **Procesamiento por intervalos y solo activos**: `CanalColadaRed` mantiene
   un registro disperso de los canales que tienen metal líquido en movimiento;

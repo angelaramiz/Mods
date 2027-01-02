@@ -9,8 +9,9 @@ import com.angel.erosionflow.ErosionFlow;
  * sigue viendo mB equivalentes (1 pepita = 16 mB). 1 lingote = 9 pepitas,
  * 1 bloque = 81 pepitas = 1,296 mB, crisol = 162 pepitas = 2,592 mB.</p>
  *
- * <p>La conversión desde datos antiguos en mB redondea al entero más cercano
- * y deja constancia en el log; nunca borra metal en silencio.</p>
+ * <p>La conversión desde datos antiguos en mB trunca hacia abajo a pepita
+ * entera (nunca crea metal de la nada) y deja constancia en el log cuando
+ * había fracción perdida.</p>
  */
 public final class MetalPepitas {
     private MetalPepitas() {}
@@ -39,20 +40,22 @@ public final class MetalPepitas {
     }
 
     /**
-     * Convierte una cantidad antigua en mB a pepitas enteras. Si no era
-     * múltiplo exacto de 16 mB, registra el redondeo en el log (contexto
-     * indica el contenedor/partida migrada).
+     * Convierte una cantidad antigua en mB a pepitas enteras truncando hacia
+     * abajo (igual que {@link #mbFloorAPepitas(double)}): nunca crea metal de
+     * la nada. Si no era múltiplo exacto de 16 mB registra el truncamiento en
+     * el log (contexto indica el contenedor/partida migrada).
      */
     public static int pepitasDesdeMb(double mb, String contexto) {
         if (!Double.isFinite(mb) || mb <= 0) return 0;
-        int pepitas = redondearPepitas(mb);
-        double exacto = pepitas * MB_POR_PEPITA;
-        if (Math.abs(exacto - mb) > 1e-6) {
+        int pepitas = mbFloorAPepitas(mb);
+        double equivalente = pepitas * MB_POR_PEPITA;
+        if (Math.abs(equivalente - mb) > 1e-6) {
             try {
                 ErosionFlow.LOGGER.warn(
                         "ErosionFlow migración a pepitas [{}]: {} mB no es múltiplo de 16; "
-                                + "redondeado a {} pepitas ({} mB).",
-                        contexto == null ? "metal" : contexto, mb, pepitas, exacto);
+                                + "truncado a {} pepitas ({} mB, se descartan {} mB).",
+                        contexto == null ? "metal" : contexto, mb, pepitas, equivalente,
+                        mb - equivalente);
             } catch (RuntimeException | LinkageError sinLog) {
                 // pruebas aisladas sin logger inicializado
             }

@@ -202,6 +202,19 @@ public final class FundicionMetal {
         }
     }
 
+    /**
+     * H3-F17 mejora ronda 1: piezas recuperadas de un derrame ya solidificado
+     * (bloque parcial roto en supervivencia). No escriben {@code efTempC} ni
+     * {@code efTempTick} en el NBT: así todas las pepitas/lingotes del mismo
+     * metal comparten etiqueta y se apilan limpiamente en el inventario, sin
+     * importar en qué tick o a qué temperatura se rompió cada bloque parcial.
+     * Conservan la marca {@code Costra} y la masa exacta.
+     */
+    public static java.util.List<ItemStack> crearPiezasDerrameSolidificado(String materialId,
+                                                                           int pepitas, long ahora) {
+        return crearPiezasCostra(materialId, pepitas, ModeloTemperatura.AMBIENTE_C, ahora);
+    }
+
     /** Como {@link #crearPiezas} para pedazos de salpicadura/plancha: siempre con costra. */
     public static java.util.List<ItemStack> crearPiezasCostra(String materialId, int pepitas,
                                                               double tempC, long ahora) {

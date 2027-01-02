@@ -145,13 +145,13 @@ public class CanalesColadaTest extends BootstrapTest {
         assertEquals(1296.0, CucharonColada.masaMb(ladle), 1e-9);
         assertEquals(1500.0, CucharonColada.temperaturaC(ladle), 1e-9);
         assertEquals(EstadoAcero.EN_SU_PUNTO, CucharonColada.estadoAcero(ladle));
-        // Migración de una pila vieja con Mb (1000 mB -> 63 pepitas, redondeo registrado)
+        // Migración de una pila vieja con Mb (1000 mB -> 62 pepitas, truncado registrado)
         ItemStack viejo = new ItemStack(net.minecraft.world.item.Items.PAPER);
         CompoundTag tagViejo = viejo.getOrCreateTag();
         tagViejo.putString(CucharonColada.TAG_MATERIAL, "copper");
         tagViejo.putDouble(CucharonColada.TAG_MB, 1000.0);
-        assertEquals(63, CucharonColada.pepitas(viejo));
-        assertEquals(1008.0, CucharonColada.masaMb(viejo), 1e-9);
+        assertEquals(62, CucharonColada.pepitas(viejo));
+        assertEquals(992.0, CucharonColada.masaMb(viejo), 1e-9);
         // Nueva capacidad de 1,296 mB
         assertEquals(81, CucharonColada.PEPITAS_CAPACIDAD);
         assertEquals(1296.0, CucharonColada.CAPACIDAD_MB, 1e-9);
@@ -278,14 +278,14 @@ public class CanalesColadaTest extends BootstrapTest {
         assertEquals(31, leido.pepitas());
         assertEquals(496.0, leido.mb(), 1e-9);
         assertEquals(1250.0, leido.tempC(), 1e-9);
-        // Migración de una partida anterior en mB: 1,000 mB -> 63 pepitas (redondeo registrado)
+        // Migración de una partida anterior en mB: 1,000 mB -> 62 pepitas (992 mB, truncado)
         CompoundTag legado = new CompoundTag();
         legado.putString(CanalColadaDatos.K_MATERIAL, "iron");
         legado.putDouble(CanalColadaDatos.K_MB, 1000.0);
         legado.putDouble(CanalColadaDatos.K_TEMP, 1550.0);
         CanalColadaDatos migrado = CanalColadaDatos.deNBT(legado);
-        assertEquals(63, migrado.pepitas());
-        assertEquals(1008.0, migrado.mb(), 1e-9);
+        assertEquals(62, migrado.pepitas());
+        assertEquals(992.0, migrado.mb(), 1e-9);
         // Al vaciarse se eliminan las claves
         leido.limpiar();
         leido.escribirNBT(tag);

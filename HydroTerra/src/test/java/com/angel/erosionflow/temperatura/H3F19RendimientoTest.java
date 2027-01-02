@@ -121,11 +121,15 @@ public class H3F19RendimientoTest extends BootstrapTest {
         String render = Files.readString(Paths.get("src/main/java/com/angel/erosionflow/client",
                 "RenderMetalFundido.java"), StandardCharsets.UTF_8);
         assertTrue("textura animada nueva en el render", render.contains("metal_animada"));
-        assertTrue("rejilla 3×3×9 por cuenta de pepitas",
-                render.contains("MetalPepitas.posicionVoxel") && render.contains("rejilla(pepitas)"));
-        assertTrue("capas de 9 y ancho 3",
-                render.contains("capa < 9") && render.contains("ix < 3") && render.contains("iz < 3"));
+        assertTrue("geometría 3×3×9 precomputada y fusionada",
+                render.contains("GeometriaMetalFundido") && render.contains("capasCompletas")
+                        && render.contains("prismaCaraCubierta") && render.contains("voxelCaraVisible"));
         assertTrue("color H3-F12", render.contains("ColorMetalFundido.argb"));
+        String geom = Files.readString(Paths.get("src/main/java/com/angel/erosionflow/client",
+                "GeometriaMetalFundido.java"), StandardCharsets.UTF_8);
+        assertTrue("modelo 3×3×9: 9 capas y ancho 3",
+                geom.contains("MetalPepitas.CAPAS_VOXEL") && geom.contains("MetalPepitas.ANCHO_VOXEL"));
+        assertTrue("geometría cacheada para 1..81", geom.contains("MASCARA"));
         String cfg = Files.readString(Paths.get("src/main/java/com/angel/erosionflow/config/EFConfig.java"),
                 StandardCharsets.UTF_8);
         assertTrue(cfg.contains("metalCeldasPorTick"));

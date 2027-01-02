@@ -23,7 +23,8 @@ Por dentro el metal fundido se cuenta en **pepitas enteras**: 1 pepita = 16 mB,
 1 lingote = 9 pepitas = 144 mB, 1 bloque = 81 pepitas = 1,296 mB, crisol =
 162 pepitas = 2,592 mB. Canal, cucharón y Bessemer tienen capacidad de 81
 pepitas. El jugador sigue viendo mB (pepitas × 16). Los datos antiguos en mB
-se redondean al entero más cercano de pepitas y el redondeo queda en el log.
+se truncan hacia abajo a pepita entera (1,000 mB → 62 pepitas = 992 mB; nunca
+crean metal) y el truncamiento queda registrado en el log.
 
 ## Unidades y masa (Forge)
 
@@ -517,18 +518,27 @@ Comprobaciones concretas por profundidad:
 
 ## Viscosidad, enfriamiento y solidificación (H3-F17 + adenda)
 
-- La viscosidad depende de la temperatura (`MetalFundido.viscosidad`): de
-  150 °C sobre el solidus (flujo pleno) baja suavemente hasta 0 en el
-  solidus. La gravedad mueve menos pepitas por paso al enfriarse y se
-  detiene al solidificar; la igualación lateral sigue en pasos de 1 pepita.
+- La viscosidad depende de la temperatura (`MetalFundido.viscosidad`) y del
+  metal: `MetalFundido.FACTORES_VISCOSIDAD` da el factor de fluidez propio
+  (cobre 1.20, oro 1.15, ... hierro 0.97, acero 0.90; 1.0 por defecto). Con
+  `x = (tempC - fusionC) * factor / 150` la viscosidad normalizada va de 0 en
+  el solidus a 1 en flujo pleno; a igual ΔT sobre fusión cobre y oro son más
+  fluidos que hierro y acero. La gravedad mueve menos pepitas por paso al
+  enfriarse y se detiene al solidificar; la igualación lateral sigue en pasos
+  de 1 pepita.
 - Al solidificar: **81 pepitas → bloque**; **9–80 pepitas → plancha parcial**
   recuperable de altura `pepitas / 81`; **1–8 pepitas → salpicadura/pedazos**
   de metal (capa fina con textura de costra y 3×3 voxels visibles) que al
   romperse suelta **1 pepita por pepita**. Un bloque parcial no usa
   BlockEntity ni NBT: la cuenta vive en la propiedad `pepitas` del
-  blockstate (1..80) y los pedazos salen calientes y marcados con `Costra`.
+  blockstate (1..80) y los pedazos quedan marcados con `Costra`.
 - La plancha y la salpicadura heredan la temperatura del fundido en
-  `MapaCalor`; al romperse, las pilas conservan temperatura y costra.
+  `MapaCalor`; al romperse sueltan drops sólidos sin `efTempC`/`efTempTick`
+  (solo material + `Costra`), de modo que las pepitas/lingotes del mismo
+  metal se apilan y un derrame de 81 pepitas en 41 bloques parciales se
+  recoge en 2 pilas (64 + 17) sin desbordar los 36 slots. Las piezas
+  calientes creadas por API (`crearPiezas`/`crearPiezasCostra`) conservan su
+  NBT térmico.
 - Dos metales distintos solo se mezclan si existe receta de aleación
   (`Aleaciones`/`CrisolLogica`) y ambos siguen líquidos (`MezclaMetal`). Si
   no, se separan sin compartir celda.
@@ -555,7 +565,8 @@ Comprobaciones concretas por profundidad:
   exacta (hasta la cascarilla de H3-F20 cuando exista).
 - Las entradas nuevas de fluido en mB se convierten truncando a pepitas
   enteras (nunca se acepta más de lo ofrecido); los datos guardados antiguos
-  se migran redondeando al entero más cercano con aviso en el log.
+  también se migran truncando hacia abajo (1,000 mB → 62 pepitas = 992 mB)
+  con aviso en el log, sin crear metal.
 
 ## Rendimiento y texturas 32×32 (H3-F19)
 
@@ -573,5 +584,12 @@ Comprobaciones concretas por profundidad:
   teñido con la escala H3-F12, con borde por voxel) y `metal_costra.png`
   (costra rugosa para salpicaduras/pedazos y bordes). El modelo del metal
   líquido es el 3×3×9 real (9 capas × 3×3 pepitas) en el juego.
+- Render optimizado (fix ronda 1): geometría precomputada para pepitas 1..81
+  en `GeometriaMetalFundido`, sin alocaciones por frame; cada bloque de capas
+  completas 3×3×N se dibuja como un prisma de 6 caras con UV repetida
+  (`metal_animada.png` con GL_REPEAT), solo la capa superior incompleta usa
+  vóxeles sueltos, y se omiten las caras laterales tapadas por celdas
+  vecinas con capas suficientes. La segunda pasada aditiva usa la misma
+  geometría fusionada y con culling.
 - Medición de referencia: 200 celdas activas a 20 TPS / MSPT bajo presupuesto
   en la entrega de la fase (servidor dedicado, `multiplicadorTiempo=1`).

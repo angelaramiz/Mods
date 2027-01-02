@@ -357,7 +357,9 @@ public class BrilloMetalFundidoTest extends BootstrapTest {
         String color = Files.readString(Paths.get("src", "main", "java", "com", "angel", "erosionflow",
                 "temperatura", "ColorMetalFundido.java"), StandardCharsets.UTF_8);
         assertTrue("render emisivo full-bright",
-                render.contains("RenderType.translucent()") && render.contains("0xF000F0"));
+                (render.contains("RenderType.translucent()")
+                        || render.contains("RENDERTYPE_TRANSLUCENT_SHADER"))
+                        && render.contains("0xF000F0"));
         assertTrue("render opaco (alfa 255) para tapar el fluido base",
                 render.contains("int alfa = 255"));
         assertTrue(render.contains("ColorMetalFundido.argb"));
