@@ -556,3 +556,22 @@ Comprobaciones concretas por profundidad:
 - Las entradas nuevas de fluido en mB se convierten truncando a pepitas
   enteras (nunca se acepta más de lo ofrecido); los datos guardados antiguos
   se migran redondeando al entero más cercano con aviso en el log.
+
+## Rendimiento y texturas 32×32 (H3-F19)
+
+- Simulación solo del conjunto activo (`FundidosActivos`): nunca se recorre
+  el mundo entero. Presupuesto por tick configurable (`metalCeldasPorTick`,
+  128 por defecto): se procesa un lote rotatorio y el resto pasa al siguiente
+  tick sin perder turno. Las métricas se ven con `/erosionflow metal estado`
+  y `/erosionflow rendimiento`.
+- Una celda quieta (sin movimiento posible) **duerme**; despierta si cambia un
+  vecino (`MoltenMetalBlock.updateShape/neighborChanged` → `despertarVecinos`).
+- Tope de celdas activas por chunk (`metalMaxCeldasPorChunk`, 128 por defecto):
+  al llegar al tope el metal **espera en el origen** en vez de crear celdas
+  nuevas; la gravedad hacia celdas existentes sigue funcionando.
+- Texturas nuevas 32×32: `metal_animada.png` (metal fundido animado por UV y
+  teñido con la escala H3-F12, con borde por voxel) y `metal_costra.png`
+  (costra rugosa para salpicaduras/pedazos y bordes). El modelo del metal
+  líquido es el 3×3×9 real (9 capas × 3×3 pepitas) en el juego.
+- Medición de referencia: 200 celdas activas a 20 TPS / MSPT bajo presupuesto
+  en la entrega de la fase (servidor dedicado, `multiplicadorTiempo=1`).

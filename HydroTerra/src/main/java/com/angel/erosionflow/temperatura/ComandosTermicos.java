@@ -62,6 +62,51 @@ public final class ComandosTermicos {
                 .then(Commands.argument("y", IntegerArgumentType.integer(-64, 320))
                         .executes(ctx -> mostrarLava(ctx.getSource(),
                                 IntegerArgumentType.getInteger(ctx, "y")))));
+        // H3-F15..F19: celdas de metal líquido en pepitas (diagnóstico y pruebas en vivo)
+        root.then(Commands.literal("metal")
+                .requires(src -> src.hasPermission(0))
+                .then(Commands.literal("estado").executes(ctx -> estadoMetal(ctx.getSource())))
+                .then(Commands.literal("celda")
+                        .requires(src -> src.hasPermission(2))
+                        .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                .then(Commands.argument("material",
+                                                com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .then(Commands.argument("pepitas", IntegerArgumentType.integer(1, 81))
+                                                .then(Commands.argument("temp", DoubleArgumentType.doubleArg(20, 4000))
+                                                        .executes(ctx -> ponerCelda(ctx))))))));
+    }
+
+    private static int ponerCelda(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel sl = ctx.getSource().getLevel();
+        try {
+            BlockPos pos = BlockPosArgument.getLoadedBlockPos(ctx, "pos");
+            String mat = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "material");
+            int p = IntegerArgumentType.getInteger(ctx, "pepitas");
+            double temp = DoubleArgumentType.getDouble(ctx, "temp");
+            var be = FundidosActivos.colocarCelda(sl, pos, mat, p, temp);
+            if (be == null) {
+                ctx.getSource().sendFailure(Component.literal("No se pudo crear la celda (material inválido)"));
+                return 0;
+            }
+            ctx.getSource().sendSuccess(() -> Component.literal("Celda " + mat + " " + p
+                    + " pepitas a " + ModeloTemperatura.formatearCelsius(temp) + " en "
+                    + pos.getX() + "," + pos.getY() + "," + pos.getZ()), false);
+            return 1;
+        } catch (Exception e) {
+            ctx.getSource().sendFailure(Component.literal("Posición inválida"));
+            return 0;
+        }
+    }
+
+    private static int estadoMetal(CommandSourceStack src) {
+        ServerLevel sl = src.getLevel();
+        envia(src, String.format(java.util.Locale.ROOT,
+                "Metal líquido: %d activas · %d despiertas · %d dormidas · procesadas último tick %d · lote %d/%d · %.3f ms · tope/chunk %d",
+                FundidosActivos.activos(sl), FundidosActivos.despiertas(sl), FundidosActivos.dormidas(sl),
+                FundidosActivos.procesadasUltimoTick(sl), FundidosActivos.maxPresupuestoUsado(),
+                FundidosActivos.maxCeldasPorTick(), FundidosActivos.msUltimoTick(),
+                FundidosActivos.maxCeldasPorChunk()));
+        return 1;
     }
 
     private static void lineas(CommandSourceStack src, java.util.List<String> ls) {
@@ -335,6 +380,11 @@ public final class ComandosTermicos {
         envia(src, "  Bloques activos (mapa disperso): " + activos
                 + " · inactivos en chunks descargados: " + inactivos);
         envia(src, "  Metal fundido activo: " + FundidosActivos.activos(sl)
+                + " (despiertas " + FundidosActivos.despiertas(sl)
+                + ", dormidas " + FundidosActivos.dormidas(sl)
+                + ", último tick " + FundidosActivos.msUltimoTick() + " ms, lote "
+                + FundidosActivos.maxPresupuestoUsado() + "/" + FundidosActivos.maxCeldasPorTick()
+                + ", tope/chunk " + FundidosActivos.maxCeldasPorChunk() + ")"
                 + " · Motor térmico: " + String.format(java.util.Locale.ROOT, "%.3f ms/paso prom (último %d ms, %d pasos)",
                         MotorCalor.msPromedio(), MotorCalor.msUltimoPaso(), MotorCalor.pasosEjecutados()));
         // H6-F4: métricas del motor de contaminación.

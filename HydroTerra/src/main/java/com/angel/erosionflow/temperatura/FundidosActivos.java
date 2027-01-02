@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraftforge.event.level.ChunkEvent;
@@ -51,7 +52,69 @@ public final class FundidosActivos {
         final Set<BlockPos> despiertas = new HashSet<>();
         final Deque<BlockPos> cola = new ArrayDeque<>();
         final Set<BlockPos> enCola = new HashSet<>();
+        final Map<Long, Integer> porChunk = new HashMap<>();
         long procesadasUltimoTick = 0;
+        int inicioRotacion = 0;
+    }
+
+    private static long chunkKey(BlockPos pos) {
+        return ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4);
+    }
+
+    private static void agregarActiva(Registro r, BlockPos clave) {
+        if (r.activas.add(clave)) {
+            r.porChunk.merge(chunkKey(clave), 1, Integer::sum);
+        }
+    }
+
+    private static void quitarActiva(Registro r, BlockPos clave) {
+        if (r.activas.remove(clave)) {
+            long k = chunkKey(clave);
+            Integer v = r.porChunk.get(k);
+            if (v == null || v <= 1) r.porChunk.remove(k);
+            else r.porChunk.put(k, v - 1);
+        }
+        r.despiertas.remove(clave);
+        r.enCola.remove(clave);
+    }
+
+    /** H3-F19: ayuda pura de planificación por presupuesto (índices del lote). */
+    public static int[] lotePresupuestado(int total, int inicio, int presupuesto) {
+        if (total <= 0) return new int[0];
+        int n = Math.min(Math.max(1, presupuesto), total);
+        int[] out = new int[n];
+        int ini = Math.floorMod(inicio, total);
+        for (int k = 0; k < n; k++) out[k] = (ini + k) % total;
+        return out;
+    }
+
+    /** H3-F19: ¿cabe una celda nueva en el chunk con el tope dado? */
+    public static boolean cabeEnChunk(int celdasActualesChunk, int maximoPorChunk) {
+        return celdasActualesChunk < Math.max(1, maximoPorChunk);
+    }
+
+    public static int celdasPorChunk(ServerLevel sl, BlockPos pos) {
+        Registro r = REGISTROS.get(sl);
+        if (r == null) return 0;
+        synchronized (r) {
+            return r.porChunk.getOrDefault(chunkKey(pos), 0);
+        }
+    }
+
+    public static int maxCeldasPorChunk() {
+        try {
+            return Math.max(1, EFConfig.METAL_MAX_CELDAS_POR_CHUNK.get());
+        } catch (RuntimeException | LinkageError sinConfig) {
+            return 128;
+        }
+    }
+
+    public static int maxCeldasPorTick() {
+        try {
+            return Math.max(1, EFConfig.METAL_CELDAS_POR_TICK.get());
+        } catch (RuntimeException | LinkageError sinConfig) {
+            return 128;
+        }
     }
 
     private static final Map<ServerLevel, Registro> REGISTROS =
@@ -107,10 +170,11 @@ public final class FundidosActivos {
         }
         Registro r = reg(sl);
         BlockPos clave = pos.immutable();
-        r.activas.add(clave);
-        r.despiertas.add(clave);
-        r.enCola.add(clave);
-        r.cola.add(clave);
+        synchronized (r) {
+            agregarActiva(r, clave);
+            r.despiertas.add(clave);
+            if (r.enCola.add(clave)) r.cola.add(clave);
+        }
         FuegoMetal.ignitar(sl, pos);
         if (!sl.players().isEmpty()) SincronizacionCalor.enviar(sl, sl.getGameTime());
     }
@@ -122,10 +186,11 @@ public final class FundidosActivos {
         if (!(st.getBlock() instanceof MoltenMetalBlock)) return;
         Registro r = reg(sl);
         BlockPos clave = pos.immutable();
-        r.activas.add(clave);
-        r.despiertas.add(clave);
-        r.enCola.add(clave);
-        r.cola.add(clave);
+        synchronized (r) {
+            agregarActiva(r, clave);
+            r.despiertas.add(clave);
+            if (r.enCola.add(clave)) r.cola.add(clave);
+        }
     }
 
     /** Coloca una celda con una cuenta y temperatura explícitas (motor finito). */
@@ -142,8 +207,10 @@ public final class FundidosActivos {
                 Double.isFinite(tempC) ? tempC : ModeloTemperatura.AMBIENTE_C, sl.getGameTime());
         Registro r = reg(sl);
         BlockPos clave = pos.immutable();
-        r.activas.add(clave);
-        despertar(r, clave);
+        synchronized (r) {
+            agregarActiva(r, clave);
+            despertar(r, clave);
+        }
         FuegoMetal.ignitar(sl, pos);
         return m;
     }
@@ -297,9 +364,7 @@ public final class FundidosActivos {
         }
         if (r != null) {
             synchronized (r) {
-                r.activas.remove(pos);
-                r.despiertas.remove(pos);
-                r.enCola.remove(pos);
+                quitarActiva(r, pos);
             }
             if (r.activas.isEmpty()) REGISTROS.remove(sl);
         }
@@ -317,23 +382,32 @@ public final class FundidosActivos {
 
     public static void tick(ServerLevel sl, long ahora) {
         Registro r = REGISTROS.get(sl);
-        if (r == null || r.activas.isEmpty()) return;
+        if (r == null) return;
+        List<BlockPos> copia;
+        synchronized (r) {
+            if (r.activas.isEmpty()) {
+                REGISTROS.remove(sl);
+                return;
+            }
+            copia = new ArrayList<>(r.activas);
+        }
         long t0 = System.nanoTime();
         double vel = EFConfig.velocidadTermica();
         MetalFundido.Parametros params = MetalFundido.activos();
-        List<BlockPos> copia;
+        int total = copia.size();
+        int presupuesto = maxCeldasPorTick();
+        int[] lote = lotePresupuestado(total, r.inicioRotacion, presupuesto);
         synchronized (r) {
-            copia = new ArrayList<>(r.activas);
+            r.inicioRotacion = total == 0 ? 0 : (Math.floorMod(r.inicioRotacion, total) + lote.length) % total;
         }
         long hechas = 0;
-        for (BlockPos pos : copia) {
+        for (int idx : lote) {
+            BlockPos pos = copia.get(idx);
             if (!sl.isLoaded(pos)) continue;
             BlockState st = sl.getBlockState(pos);
             if (!(st.getBlock() instanceof MoltenMetalBlock molido)) {
                 synchronized (r) {
-                    r.activas.remove(pos);
-                    r.despiertas.remove(pos);
-                    r.enCola.remove(pos);
+                    quitarActiva(r, pos);
                 }
                 continue;
             }
@@ -359,11 +433,14 @@ public final class FundidosActivos {
             }
             pasoFlujo(sl, pos, m, mat, ahora, r);
         }
-        if (r.activas.isEmpty()) REGISTROS.remove(sl);
-        r.procesadasUltimoTick = hechas;
+        synchronized (r) {
+            if (r.activas.isEmpty()) REGISTROS.remove(sl);
+            r.procesadasUltimoTick = hechas;
+        }
         celdasProcesadas += hechas;
         ticksProcesados++;
-        msUltimoTick = (System.nanoTime() - t0) / 1_000_000L;
+        msUltimoTick = Math.max(0, (System.nanoTime() - t0) / 1_000_000L);
+        maxPresupuestoUsado = lote.length;
     }
 
     /**
@@ -420,8 +497,8 @@ public final class FundidosActivos {
             mq.limpiar();
             m.limpiar();
             synchronized (r) {
-                r.activas.remove(q); r.despiertas.remove(q); r.enCola.remove(q);
-                r.activas.remove(pos); r.despiertas.remove(pos); r.enCola.remove(pos);
+                quitarActiva(r, q);
+                quitarActiva(r, pos);
             }
             if (sl.getBlockState(q).getBlock() instanceof MoltenMetalBlock) {
                 sl.setBlock(q, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
@@ -429,7 +506,7 @@ public final class FundidosActivos {
             MoltenMetalBlockEntity nueva = colocarCelda(sl, pos, res.material(), res.pepitas(), res.tempC());
             if (nueva != null) {
                 synchronized (r) {
-                    r.activas.add(pos.immutable()); despertar(r, pos.immutable());
+                    agregarActiva(r, pos.immutable()); despertar(r, pos.immutable());
                 }
                 despertarVecinos(sl, pos);
             } else {
@@ -492,7 +569,9 @@ public final class FundidosActivos {
 
         @Override
         public boolean permiteCrear(BlockPos pos) {
-            return true; // H3-F19 aplica el tope de celdas activas por chunk.
+            synchronized (reg) {
+                return cabeEnChunk(reg.porChunk.getOrDefault(chunkKey(pos), 0), maxCeldasPorChunk());
+            }
         }
 
         @Override
@@ -503,9 +582,7 @@ public final class FundidosActivos {
             if (pepitas <= 0) {
                 if (m != null) m.limpiar();
                 synchronized (reg) {
-                    reg.activas.remove(pos);
-                    reg.despiertas.remove(pos);
-                    reg.enCola.remove(pos);
+                    quitarActiva(reg, pos);
                 }
                 if (sl.getBlockState(pos).getBlock() instanceof MoltenMetalBlock) {
                     sl.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
@@ -524,7 +601,7 @@ public final class FundidosActivos {
                 m = colocarCelda(sl, pos, material, p, tempC);
             }
             synchronized (reg) {
-                reg.activas.add(pos);
+                agregarActiva(reg, pos);
                 reg.despiertas.add(pos);
                 if (reg.enCola.add(pos)) reg.cola.add(pos);
             }
@@ -569,9 +646,7 @@ public final class FundidosActivos {
         Registro r = REGISTROS.get(sl);
         if (r != null) {
             synchronized (r) {
-                r.activas.remove(pos);
-                r.despiertas.remove(pos);
-                r.enCola.remove(pos);
+                quitarActiva(r, pos);
             }
         }
         if (pepitas >= MasaFundido.PEPITAS_POR_BLOQUE) {
@@ -614,6 +689,10 @@ public final class FundidosActivos {
     public static long celdasProcesadas() { return celdasProcesadas; }
     public static long ticksProcesados() { return ticksProcesados; }
     public static int maxPresupuestoUsado() { return maxPresupuestoUsado; }
+    public static long procesadasUltimoTick(ServerLevel sl) {
+        Registro r = REGISTROS.get(sl);
+        return r == null ? 0 : r.procesadasUltimoTick;
+    }
 
     /** Crea BlockEntities para celdas de mundos anteriores al cargar su chunk. */
     @SubscribeEvent

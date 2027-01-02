@@ -89,7 +89,7 @@ public final class RenderMetalFundido {
             {0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}
     };
 
-    private record Sprites(TextureAtlasSprite still, TextureAtlasSprite flow) {}
+    private record Sprites(TextureAtlasSprite still, TextureAtlasSprite flow, TextureAtlasSprite animada) {}
     private static final Map<String, Sprites> SPRITES = new HashMap<>();
     private static final BlockPos.MutableBlockPos POS = new BlockPos.MutableBlockPos();
     private static long ultimoNanos = 0L;
@@ -103,7 +103,10 @@ public final class RenderMetalFundido {
                     "block/molten_" + id + "_still"));
             TextureAtlasSprite flow = atlas.apply(new ResourceLocation(ErosionFlow.MODID,
                     "block/molten_" + id + "_flow"));
-            return new Sprites(still, flow);
+            // H3-F19: textura animada 32×32 propia para los voxels 3×3×9.
+            TextureAtlasSprite animada = atlas.apply(new ResourceLocation(ErosionFlow.MODID,
+                    "block/metal_animada"));
+            return new Sprites(still, flow, animada);
         });
     }
 
@@ -179,8 +182,8 @@ public final class RenderMetalFundido {
                             if (nx >= 0 && nx < 3 && ny >= 0 && ny < 9 && nz >= 0 && nz < 3
                                     && lleno[ny][nz][nx]) continue;
                             if (vc == null) vc = buffers.getBuffer(TIPO);
-                            boolean flujo = cara >= 2;
-                            TextureAtlasSprite s = flujo ? spr.flow() : spr.still();
+                            // Textura animada 32×32 con borde por cara: cada voxel se lee separado.
+                            TextureAtlasSprite s = spr.animada();
                             float u0 = s.getU0(), u1 = s.getU1(), v0 = s.getV0(), v1 = s.getV1();
                             float[][] v = CARAS[cara];
                             float[] n = NORMALES[cara];
