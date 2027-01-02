@@ -1,79 +1,79 @@
 {
  "parent": "minecraft:block/block",
  "textures": {
-  "particle": "erosionflow:block/metal_costra",
-  "all": "erosionflow:block/metal_costra"
+  "particle": "erosionflow:block/metal_solido",
+  "all": "erosionflow:block/metal_solido"
  },
  "elements": [
   {
    "from": [
-    0,
-    0,
-    0
+    0.0,
+    0.0,
+    0.0
    ],
    "to": [
-    16,
-    0.1975,
-    16
+    5.3333,
+    1.7778,
+    5.3333
    ],
    "faces": {
     "down": {
      "texture": "#all",
      "uv": [
-      0,
-      0,
-      16,
-      16
+      0.0,
+      0.0,
+      5.3333,
+      5.3333
      ],
      "tintindex": 0
     },
     "up": {
      "texture": "#all",
      "uv": [
-      0,
-      0,
-      16,
-      16
+      0.0,
+      0.0,
+      5.3333,
+      5.3333
      ],
      "tintindex": 0
     },
     "north": {
      "texture": "#all",
      "uv": [
-      0,
-      0,
-      16,
-      16
+      0.0,
+      14.2222,
+      5.3333,
+      16.0
      ],
      "tintindex": 0
     },
     "south": {
      "texture": "#all",
      "uv": [
-      0,
-      0,
-      16,
-      16
+      0.0,
+      14.2222,
+      5.3333,
+      16.0
      ],
      "tintindex": 0
     },
     "west": {
      "texture": "#all",
      "uv": [
-      0,
-      0,
-      16,
-      16
+      0.0,
+      14.2222,
+      5.3333,
+      16.0
      ],
      "tintindex": 0
     },
     "east": {
      "texture": "#all",
      "uv": [
-      0,
-      0,
-      16,
-      16
+      0.0,
+      14.2222,
+      5.3333,
+      16.0
      ],
      "tintindex": 0
     }

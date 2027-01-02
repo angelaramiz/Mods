@@ -121,27 +121,26 @@ public final class ColorMetalFundido {
 
     private static void calcular(double tempC, Material material, String materialId,
                                  boolean liquido, double[] out) {
-        int inc = EscalaBrilloTermico.argb(tempC, material);
-        int alfa = (inc >>> 24) & 0xFF;
+        EscalaBrilloTermico.Muestra base = EscalaBrilloTermico.muestraMetal(tempC, material);
+        int alfa = base.alfa();
         if (alfa <= 0 || !Double.isFinite(tempC)) {
-            // Sin emisión visible: conservar el RGB de la tabla (argb devuelve 0
-            // por debajo del umbral) para coherencia con muestraSolida/Fundida.
-            EscalaBrilloTermico.Muestra m = EscalaBrilloTermico.muestra(tempC, material);
-            out[0] = m.r();
-            out[1] = m.g();
-            out[2] = m.b();
-            out[3] = m.alfa();
+            // Sin emisión visible: conservar el RGB de la tabla para coherencia
+            // con muestraSolida/Fundida (el bloque parcial usa su color frío de metal).
+            out[0] = base.r();
+            out[1] = base.g();
+            out[2] = base.b();
+            out[3] = 0;
             return;
         }
-        double ir = (inc >> 16) & 0xFF;
-        double ig = (inc >> 8) & 0xFF;
-        double ib = inc & 0xFF;
+        double ir = base.r();
+        double ig = base.g();
+        double ib = base.b();
         double lumInc = luminancia(ir, ig, ib);
         // Croma ortogonal a la luminancia derivado del tinte base del metal.
-        int base = tinteBase(materialId);
-        double br = (base >> 16) & 0xFF;
-        double bg = (base >> 8) & 0xFF;
-        double bb = base & 0xFF;
+        int baseCol = tinteBase(materialId);
+        double br = (baseCol >> 16) & 0xFF;
+        double bg = (baseCol >> 8) & 0xFF;
+        double bb = baseCol & 0xFF;
         double lb = luminancia(br, bg, bb);
         double dr = br - lb, dg = bg - lb, db = bb - lb;
         double maxPos = Math.max(dr, Math.max(dg, db));
@@ -160,18 +159,20 @@ public final class ColorMetalFundido {
             b = Math.min(255.0, ib + cb);
             objetivo = lumInc;
         } else {
-            // Líquido: luminancia objetivo (continua con el sólido en el
-            // solidus y sube suave hasta el brillo pleno) + croma del metal.
-            double af = alfa / 255.0;
-            double lumSolidus = af * lumInc + (1.0 - af) * BASE_SOLIDUS_NEUTRAL;
+            // Líquido: se parte del color de la MISMA tabla y se lleva su
+            // luminancia al objetivo (continua con el sólido en el solidus y
+            // creciente hasta el brillo pleno) conservando el matiz; antes se
+            // construía desde gris (objetivo) y se desaturaba a blanco.
+            // BASE_SOLIDUS_NEUTRAL queda como referencia documental de la
+            // mezcla día/noche de la escala sólida; el color de la tabla ya
+            // cae entre ambos brillos, así que no hace falta mezclar.
             double lumPleno = Math.min(255.0, lumInc + BRILLO_EXTRA_MAX);
             double rampa = rampaBrilloLiquido(tempC, material);
-            objetivo = lumSolidus + (lumPleno - lumSolidus) * rampa;
-            // Refuerzo leve de matiz al calentarse (sin cambiar la luminancia).
+            objetivo = lumInc + (lumPleno - lumInc) * rampa;
             double refuerzo = 1.0 + 0.35 * rampa;
-            r = Math.min(255.0, objetivo + cr * refuerzo);
-            g = Math.min(255.0, objetivo + cg * refuerzo);
-            b = Math.min(255.0, objetivo + cb * refuerzo);
+            r = Math.min(255.0, Math.max(0.0, ir + cr * refuerzo));
+            g = Math.min(255.0, Math.max(0.0, ig + cg * refuerzo));
+            b = Math.min(255.0, Math.max(0.0, ib + cb * refuerzo));
         }
         // Ajuste de luminancia sin asignar objetos.
         double actual = luminancia(r, g, b);

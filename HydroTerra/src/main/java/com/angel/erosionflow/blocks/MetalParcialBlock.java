@@ -1,6 +1,7 @@
 package com.angel.erosionflow.blocks;
 
 import com.angel.erosionflow.temperatura.FundicionMetal;
+import com.angel.erosionflow.temperatura.GeometriaMetalParcial;
 import com.angel.erosionflow.temperatura.MapaCalor;
 import com.angel.erosionflow.temperatura.MetalPepitas;
 import com.angel.erosionflow.temperatura.ModeloTemperatura;
@@ -21,15 +22,23 @@ import java.util.List;
 
 /**
  * H3-F17 + adenda: bloque parcial recuperable de metal solidificado.
- * 1–8 pepitas = salpicadura/pedazos (textura de costra, al romper suelta
- * 1 pepita por pepita); 9–80 pepitas = plancha (al romper conserva la masa
- * como lingotes y pepitas). La altura visual/física es pepitas / 81. No usa
- * BlockEntity ni NBT: la cuenta vive en la propiedad {@code pepitas} del
- * blockstate. Hereda la temperatura de H3-F12 en MapaCalor y los pedazos
- * salen calientes y marcados con costra.
+ * 1–8 pepitas = salpicadura/pedazos; 9–80 pepitas = plancha (al romper
+ * conserva la masa como lingotes y pepitas). No usa BlockEntity ni NBT: la
+ * cuenta vive en la propiedad {@code pepitas} del blockstate. Hereda la
+ * temperatura de H3-F12 en MapaCalor y los pedazos salen calientes y
+ * marcados con costra.
+ *
+ * <p>Fix v0.2.2: la forma sólida es EXACTAMENTE la misma pila de vóxeles
+ * 3×3×9 que tenía el líquido al solidificar (capas 3×3 apiladas + vóxeles
+ * de la capa superior en zigzag, {@link GeometriaMetalParcial}); ya no es
+ * una losa plana que cubre todo el tile. La silueta, la altura y la masa
+ * coinciden con la celda líquida de origen.</p>
  */
 public class MetalParcialBlock extends Block {
     public static final IntegerProperty PEPITAS = IntegerProperty.create("pepitas", 1, 80);
+
+    /** Formas de colisión/selección por cuenta (1..80), construidas una vez. */
+    private static volatile VoxelShape[] FORMAS;
 
     private final String materialId;
 
@@ -52,11 +61,43 @@ public class MetalParcialBlock extends Block {
         builder.add(PEPITAS);
     }
 
+    /** Forma voxelizada pura (misma pila que el líquido) para 1..80 pepitas. */
+    public static VoxelShape formaVoxel(int pepitas) {
+        VoxelShape[] formas = FORMAS;
+        if (formas == null) {
+            synchronized (MetalParcialBlock.class) {
+                formas = FORMAS;
+                if (formas == null) {
+                    formas = new VoxelShape[GeometriaMetalParcial.MAX_PEPITAS + 1];
+                    float[] cajas = new float[GeometriaMetalParcial.MAX_CAJAS
+                            * GeometriaMetalParcial.FLOATS_POR_CAJA];
+                    for (int p = 1; p <= GeometriaMetalParcial.MAX_PEPITAS; p++) {
+                        int n = GeometriaMetalParcial.cajas(p, cajas);
+                        VoxelShape shape = Shapes.empty();
+                        for (int i = 0; i < n; i++) {
+                            int o = i * GeometriaMetalParcial.FLOATS_POR_CAJA;
+                            shape = Shapes.or(shape, Shapes.box(
+                                    cajas[o], cajas[o + 1], cajas[o + 2],
+                                    cajas[o + 3], cajas[o + 4], cajas[o + 5]));
+                        }
+                        formas[p] = shape;
+                    }
+                    FORMAS = formas;
+                }
+            }
+        }
+        return formas[Math.max(1, Math.min(GeometriaMetalParcial.MAX_PEPITAS, pepitas))];
+    }
+
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        int p = state.hasProperty(PEPITAS) ? state.getValue(PEPITAS) : 1;
-        float h = MetalPepitas.alturaParcial(p) * 16.0f;
-        return Shapes.box(0.0, 0.0, 0.0, 1.0, Math.max(1.0 / 32.0, h / 16.0), 1.0);
+        return formaVoxel(state.hasProperty(PEPITAS) ? state.getValue(PEPITAS) : 1);
+    }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos,
+                                        CollisionContext context) {
+        return getShape(state, level, pos, context);
     }
 
     @Override

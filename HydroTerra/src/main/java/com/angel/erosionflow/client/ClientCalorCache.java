@@ -1,8 +1,18 @@
 package com.angel.erosionflow.client;
 
+import com.angel.erosionflow.blocks.MetalParcialBlock;
+import com.angel.erosionflow.config.EFConfig;
+import com.angel.erosionflow.materiales.AsociacionMaterial;
+import com.angel.erosionflow.materiales.Material;
+import com.angel.erosionflow.materiales.Materiales;
+import com.angel.erosionflow.temperatura.MetalPepitas;
 import com.angel.erosionflow.temperatura.ModeloTemperatura;
 import com.angel.erosionflow.temperatura.ModeloTermicoCliente;
+import com.angel.erosionflow.temperatura.TemperaturaMundo;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -15,6 +25,14 @@ import java.util.Map;
  * entre sincronizaciones (cada 20 ticks), de modo que el brillo de los
  * sólidos calientes también evoluciona de forma continua. Sin datos para
  * bloques fríos.
+ *
+ * <p>Fix v0.2.2: cada entrada usa el τ real del bloque que representa — los
+ * bloques parciales ({@code MetalParcialBlock}, 1..80 pepitas) tienen
+ * {@code τ = tauTicks(material, pepitas × 16 mB)}, mucho menor que un bloque
+ * completo — y se reemplaza en cada sincronización. Antes todos los sólidos
+ * predecían con el τ de un bloque de 81 pepitas: los parciales pequeños se
+ * quedaban "calientes" en el cliente y al llegar cada HeatSync (1 s) el color
+ * saltaba de golpe (anillos blanco→gris).</p>
  */
 public final class ClientCalorCache {
     public static final class Entrada {
@@ -23,10 +41,14 @@ public final class ClientCalorCache {
         public final ModeloTermicoCliente modelo = new ModeloTermicoCliente();
         public boolean pendiente = true;
 
-        Entrada(double temp) {
+        Entrada(double temp, double tauFallback) {
             this.objetivo = temp;
             this.mostrada = temp;
-            this.modelo.solicitar(temp, ModeloTermicoCliente.tauSolidoPorDefecto(), false);
+            // τ exacto del bloque (masa real del parcial/bloque): no se estima,
+            // se reemplaza en cada sincronización. Así un parcial de 1 pepita
+            // (τ≈51 ticks) no arrastra el τ del bloque completo que tenía el
+            // líquido espejado en la costura y no da un salto al primer HeatSync.
+            this.modelo.solicitar(temp, tauFallback, false);
         }
     }
 
@@ -40,6 +62,40 @@ public final class ClientCalorCache {
     }
 
     /**
+     * τ de respaldo para la posición según el bloque real en el cliente:
+     * parcial = masa de sus pepitas; bloque metálico = su masa; si no se puede
+     * consultar, el τ de bloque completo de siempre.
+     */
+    public static double tauFallback(BlockPos pos) {
+        try {
+            ClientLevel level = Minecraft.getInstance().level;
+            if (level != null && pos != null && level.isLoaded(pos)) {
+                BlockState st = level.getBlockState(pos);
+                double vel = EFConfig.velocidadTermica();
+                if (st.getBlock() instanceof MetalParcialBlock parcial) {
+                    Material m = Materiales.tablaActiva().porId(parcial.materialId()).orElse(null);
+                    int p = st.hasProperty(MetalParcialBlock.PEPITAS)
+                            ? st.getValue(MetalParcialBlock.PEPITAS) : 1;
+                    return Math.max(ModeloTermicoCliente.TAU_MIN,
+                            ModeloTemperatura.tauTicks(m, MetalPepitas.mb(p), vel));
+                }
+                String id = TemperaturaMundo.idBloque(st);
+                Material m = Materiales.asociacionDe(id)
+                        .map(AsociacionMaterial::materialId)
+                        .flatMap(mid -> Materiales.tablaActiva().porId(mid))
+                        .orElse(null);
+                if (m != null && m.esMetalElaborado()) {
+                    return Math.max(ModeloTermicoCliente.TAU_MIN,
+                            ModeloTemperatura.tauTicks(m, TemperaturaMundo.masaDe(st), vel));
+                }
+            }
+        } catch (RuntimeException | LinkageError ignorado) {
+            // sin nivel/registro (pruebas o arranque): usar respaldo
+        }
+        return ModeloTermicoCliente.tauSolidoPorDefecto();
+    }
+
+    /**
      * Espeja la temperatura del líquido realmente dibujado (RenderMetalFundido)
      * para que en la costura líquido→sólido el cliente ya tenga ese valor en la
      * caché térmica aunque el HeatSync del sólido llegue en el tick siguiente.
@@ -48,7 +104,7 @@ public final class ClientCalorCache {
         if (temp <= ModeloTemperatura.AMBIENTE_C + 0.5) return;
         Entrada e = TEMPS.get(clave);
         if (e == null) {
-            e = new Entrada(temp);
+            e = new Entrada(temp, fallbackTau);
             TEMPS.put(clave, e);
         }
         e.objetivo = temp;
@@ -62,13 +118,14 @@ public final class ClientCalorCache {
         if (temp <= ModeloTemperatura.AMBIENTE_C + 0.5) {
             TEMPS.remove(key);
         } else {
+            double tau = tauFallback(pos);
             Entrada e = TEMPS.get(key);
             if (e == null) {
-                TEMPS.put(key, new Entrada(temp));
+                TEMPS.put(key, new Entrada(temp, tau));
             } else {
                 e.objetivo = temp;
                 e.pendiente = true;
-                e.modelo.solicitar(temp, ModeloTermicoCliente.tauSolidoPorDefecto(), false);
+                e.modelo.solicitar(temp, tau, false);
             }
         }
     }
@@ -90,15 +147,17 @@ public final class ClientCalorCache {
             if (v == null || v <= ModeloTemperatura.AMBIENTE_C + 0.5) {
                 it.remove();
             } else {
+                double tau = tauFallback(BlockPos.of(e.getKey()));
                 e.getValue().objetivo = v;
                 e.getValue().pendiente = true;
-                e.getValue().modelo.solicitar(v, ModeloTermicoCliente.tauSolidoPorDefecto(), false);
+                e.getValue().modelo.solicitar(v, tau, false);
             }
         }
         for (Map.Entry<Long, Double> n : nuevas.entrySet()) {
             double v = n.getValue() == null ? 0.0 : n.getValue();
             if (v <= ModeloTemperatura.AMBIENTE_C + 0.5) continue;
-            TEMPS.computeIfAbsent(n.getKey(), k -> new Entrada(v));
+            TEMPS.computeIfAbsent(n.getKey(),
+                    k -> new Entrada(v, tauFallback(BlockPos.of(k))));
         }
     }
 

@@ -181,7 +181,6 @@ public final class RenderMetalFundido {
             if (pepitas <= 0) continue;
             double temp = ce.mostrada;
             if (temp < 400.0) continue;
-            ClientCalorCache.actualizarLiquido(ce.clave, temp, tickNow, ModeloTermicoCliente.tauSolidoPorDefecto());
             long clave = ce.clave;
             int bx = BlockPos.getX(clave);
             int by = BlockPos.getY(clave);
@@ -193,6 +192,10 @@ public final class RenderMetalFundido {
             POS.set(bx, by, bz);
             BlockState state = level.getBlockState(POS);
             if (!(state.getBlock() instanceof MoltenMetalBlock molido)) continue;
+            // Solo las celdas que siguen siendo líquido espejan su temperatura
+            // a la caché térmica (un fantasma de costura sobre un sólido ya no
+            // debe sobrescribir el τ real del bloque parcial).
+            ClientCalorCache.actualizarLiquido(ce.clave, temp, tickNow, ModeloTermicoCliente.tauSolidoPorDefecto());
             String matId = molido.materialId();
             if (ce.bloque != molido || !matId.equals(ce.materialId) || ce.material == null) {
                 ce.bloque = molido;

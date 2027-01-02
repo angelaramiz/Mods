@@ -142,7 +142,10 @@ public class TemperaturaEventos {
         if (FundidosActivos.consumirSolidificacion(sl)) {
             PENDIENTE_SYNC_SOLIDO.add(sl);
         }
-        if (enviarPendiente) {
+        // v0.2.2: cambios de pepitas/celdas (derrame, gotas, mezclas) salen en
+        // un único snapshot coherente al final del tick, con los datos reales.
+        boolean cambioMetal = FundidosActivos.consumirCambio(sl);
+        if (enviarPendiente || cambioMetal) {
             if (!sl.players().isEmpty()) SincronizacionCalor.enviar(sl, ahora);
         } else if (ahora % 20L == 0L) {
             SincronizacionCalor.enviar(sl, ahora);

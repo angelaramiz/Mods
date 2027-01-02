@@ -1,6 +1,7 @@
 package com.angel.erosionflow.client;
 
 import com.angel.erosionflow.ErosionFlow;
+import com.angel.erosionflow.blocks.MetalParcialBlock;
 import com.angel.erosionflow.materiales.AsociacionMaterial;
 import com.angel.erosionflow.materiales.FormaMaterial;
 import com.angel.erosionflow.materiales.Material;
@@ -8,6 +9,7 @@ import com.angel.erosionflow.materiales.Materiales;
 import com.angel.erosionflow.materiales.TablaMateriales;
 import com.angel.erosionflow.temperatura.CalorMetal;
 import com.angel.erosionflow.temperatura.ColorMetalFundido;
+import com.angel.erosionflow.temperatura.GeometriaMetalParcial;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -22,6 +24,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -41,9 +44,16 @@ import java.util.Map;
 /**
  * H3-F12: capa translúcida emisiva continua sobre la textura base intacta de
  * los bloques de metal. Una sola textura blanca 32x32 tintada por vértice
- * con el RGB y el alfa de {@link EscalaBrilloTermico}; un solo RenderType;
- * sin asignaciones por bloque/fotograma; caras ocultas contra bloques
- * opacos adyacentes omitidas; límite de 56 bloques.
+ * con el RGB y el alfa de {@link com.angel.erosionflow.temperatura.EscalaBrilloTermico};
+ * un solo RenderType; sin asignaciones por bloque/fotograma; límite de 56
+ * bloques.
+ *
+ * <p>Fix v0.2.2: los bloques parciales ({@code MetalParcialBlock}) ya no se
+ * dibujan como una losa de altura pepitas/81 que cubría todo el tile: la
+ * capa emisiva usa EXACTAMENTE las mismas cajas de vóxeles que el líquido al
+ * solidificar ({@link GeometriaMetalParcial}) y el color continuo de
+ * {@link ColorMetalFundido#argbSolido}. El alfa ya no se fuerza a 210 en los
+ * parciales (eso producía un salto al cruzar el umbral visible).</p>
  */
 @Mod.EventBusSubscriber(modid = ErosionFlow.MODID, value = Dist.CLIENT,
         bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -75,28 +85,24 @@ public final class RenderCalorMetal {
                     .setWriteMaskState(Estados.soloColor())
                     .createCompositeState(false));
     private static final double DIST_MAX_SQ = 56.0 * 56.0;
-    private static final float A = -0.004f;
-    private static final float B = 1.004f;
+    /** Inflado mínimo de la capa sobre el modelo para evitar z-fighting. */
+    private static final float A = -0.003f;
+    private static final float B = 1.003f;
+    private static final float EPS_CAJA = 0.0015f;
 
     private static final Direction[] DIRS = {
             Direction.DOWN, Direction.UP, Direction.NORTH,
             Direction.SOUTH, Direction.WEST, Direction.EAST
     };
 
-    /** Por cara: 4 vértices {x,y,z,u,v}; normales aparte. */
-    private static final float[][][] CARAS = {
-            // DOWN (0,-1,0)
-            {{A, A, A, 0, 0}, {A, A, B, 0, 1}, {B, A, B, 1, 1}, {B, A, A, 1, 0}},
-            // UP (0,1,0)
-            {{A, B, A, 0, 0}, {B, B, A, 1, 0}, {B, B, B, 1, 1}, {A, B, B, 0, 1}},
-            // NORTH (0,0,-1)
-            {{A, B, A, 0, 0}, {A, A, A, 0, 1}, {B, A, A, 1, 1}, {B, B, A, 1, 0}},
-            // SOUTH (0,0,1)
-            {{B, B, B, 0, 0}, {B, A, B, 0, 1}, {A, A, B, 1, 1}, {A, B, B, 1, 0}},
-            // WEST (-1,0,0)
-            {{A, B, B, 0, 0}, {A, A, B, 0, 1}, {A, A, A, 1, 1}, {A, B, A, 1, 0}},
-            // EAST (1,0,0)
-            {{B, B, A, 0, 0}, {B, A, A, 0, 1}, {B, A, B, 1, 1}, {B, B, B, 1, 0}}
+    /** Por cara: 4 vértices {x,y,z,u,v} en coordenadas unitarias de caja. */
+    private static final float[][][] CARAS_UNIT = {
+            {{0, 0, 0, 0, 0}, {1, 0, 0, 1, 0}, {1, 0, 1, 1, 1}, {0, 0, 1, 0, 1}}, // DOWN
+            {{0, 1, 0, 0, 0}, {0, 1, 1, 0, 1}, {1, 1, 1, 1, 1}, {1, 1, 0, 1, 0}}, // UP
+            {{0, 1, 0, 0, 0}, {1, 1, 0, 1, 0}, {1, 0, 0, 1, 1}, {0, 0, 0, 0, 1}}, // NORTH
+            {{1, 1, 1, 0, 0}, {0, 1, 1, 1, 0}, {0, 0, 1, 1, 1}, {1, 0, 1, 0, 1}}, // SOUTH
+            {{0, 1, 1, 0, 0}, {0, 1, 0, 1, 0}, {0, 0, 0, 1, 1}, {0, 0, 1, 0, 1}}, // WEST
+            {{1, 1, 0, 0, 0}, {1, 1, 1, 1, 0}, {1, 0, 1, 1, 1}, {1, 0, 0, 0, 1}}  // EAST
     };
     private static final float[][] NORMALES = {
             {0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}
@@ -106,6 +112,8 @@ public final class RenderCalorMetal {
     private static TablaMateriales tablaCache;
     private static final BlockPos.MutableBlockPos POS = new BlockPos.MutableBlockPos();
     private static final BlockPos.MutableBlockPos VECINO = new BlockPos.MutableBlockPos();
+    private static final float[] CAJAS = new float[GeometriaMetalParcial.MAX_CAJAS
+            * GeometriaMetalParcial.FLOATS_POR_CAJA];
     private static long ultimoNanos;
     private static ClientLevel nivelAnterior;
 
@@ -122,7 +130,7 @@ public final class RenderCalorMetal {
         if (CACHE.containsKey(block)) return CACHE.get(block);
         DatosBloque datos = null;
         ResourceLocation key = ForgeRegistries.BLOCKS.getKey(block);
-        if (block instanceof com.angel.erosionflow.blocks.MetalParcialBlock parcial) {
+        if (block instanceof MetalParcialBlock parcial) {
             Material m = tabla.porId(parcial.materialId()).orElse(null);
             if (m != null && m.esMetalElaborado()) datos = new DatosBloque(m, parcial.materialId());
         } else if (key != null) {
@@ -135,6 +143,12 @@ public final class RenderCalorMetal {
         }
         CACHE.put(block, datos);
         return datos;
+    }
+
+    private static boolean solido(ClientLevel level, int x, int y, int z) {
+        VECINO.set(x, y, z);
+        BlockState st = level.getBlockState(VECINO);
+        return !(st.getBlock() instanceof LightBlock) && st.isSolidRender(level, VECINO);
     }
 
     @SubscribeEvent
@@ -163,56 +177,87 @@ public final class RenderCalorMetal {
             double temp = e.getValue().mostrada;
             if (temp < 400.0) continue;
             POS.set(e.getKey());
-            double dx = POS.getX() + 0.5 - cam.x;
-            double dy = POS.getY() + 0.5 - cam.y;
-            double dz = POS.getZ() + 0.5 - cam.z;
+            int px = POS.getX(), py = POS.getY(), pz = POS.getZ();
+            double dx = px + 0.5 - cam.x;
+            double dy = py + 0.5 - cam.y;
+            double dz = pz + 0.5 - cam.z;
             if (dx * dx + dy * dy + dz * dz > DIST_MAX_SQ) continue;
             BlockState state = mc.level.getBlockState(POS);
             DatosBloque datos = datosDe(state.getBlock());
             if (datos == null) continue;
-            // H3-F14 fix ronda 4: misma curva de color/croma que el líquido en el
-            // solidus (sin salto a gris al solidificar) y misma luminancia H3-F12.
+            // v0.2.2: misma curva/escala continua que el líquido en el solidus.
             int argb = ColorMetalFundido.argbSolido(temp, datos.material(), datos.materialId());
             int alfa = (argb >>> 24) & 0xFF;
-            if (state.getBlock() instanceof com.angel.erosionflow.blocks.MetalParcialBlock && alfa > 0) {
-                // H3-F17: en la plancha/salpicadura el color caliente debe leerse nítido
-                // (blanco→amarillo→naranja→rojo) sobre la textura base clara.
-                alfa = Math.max(alfa, 210);
-            }
             if (alfa == 0) continue;
             if (vc == null) vc = buffers.getBuffer(TIPO);
             int rojo = (argb >> 16) & 0xFF;
             int verde = (argb >> 8) & 0xFF;
             int azul = argb & 0xFF;
 
-            float alto = 1.0f;
-            if (state.getBlock() instanceof com.angel.erosionflow.blocks.MetalParcialBlock parcial) {
-                alto = com.angel.erosionflow.temperatura.MetalPepitas.alturaParcial(
-                        state.getValue(com.angel.erosionflow.blocks.MetalParcialBlock.PEPITAS));
+            boolean parcial = state.getBlock() instanceof MetalParcialBlock;
+            int nCajas;
+            if (parcial) {
+                int pep = state.getValue(MetalParcialBlock.PEPITAS);
+                nCajas = GeometriaMetalParcial.cajas(pep, CAJAS);
+                if (nCajas <= 0) continue;
+            } else {
+                CAJAS[0] = A; CAJAS[1] = A; CAJAS[2] = A;
+                CAJAS[3] = B; CAJAS[4] = B; CAJAS[5] = B;
+                nCajas = 1;
             }
+            boolean tapa0 = solido(mc.level, px, py - 1, pz);
+            boolean tapa1 = solido(mc.level, px, py + 1, pz);
+            boolean tapa2 = solido(mc.level, px, py, pz - 1);
+            boolean tapa3 = solido(mc.level, px, py, pz + 1);
+            boolean tapa4 = solido(mc.level, px - 1, py, pz);
+            boolean tapa5 = solido(mc.level, px + 1, py, pz);
+
             pose.pushPose();
-            pose.translate(POS.getX() - cam.x, POS.getY() - cam.y, POS.getZ() - cam.z);
+            pose.translate(px - cam.x, py - cam.y, pz - cam.z);
             Matrix4f matriz = pose.last().pose();
             Matrix3f normal = pose.last().normal();
-            for (int cara = 0; cara < 6; cara++) {
-                VECINO.setWithOffset(POS, DIRS[cara]);
-                BlockState vecino = mc.level.getBlockState(VECINO);
-                // H3-F14 fix ronda 4: el bloque de luz técnica de la
-                // transición no debe tapar la cara emisiva del sólido.
-                if (!(vecino.getBlock() instanceof net.minecraft.world.level.block.LightBlock)
-                        && vecino.isSolidRender(mc.level, VECINO)) continue;
-                float[][] v = CARAS[cara];
-                float[] n = NORMALES[cara];
-                for (int k = 0; k < 4; k++) {
-                    float[] p = v[k];
-                    float py = p[1] < 0.5f ? p[1] * alto : p[1] * alto;
-                    vc.vertex(matriz, p[0], py, p[2])
-                            .color(rojo, verde, azul, alfa)
-                            .uv(p[3], p[4])
-                            .overlayCoords(OverlayTexture.NO_OVERLAY)
-                            .uv2(0xF000F0)
-                            .normal(normal, n[0], n[1], n[2])
-                            .endVertex();
+            for (int b = 0; b < nCajas; b++) {
+                int o = b * GeometriaMetalParcial.FLOATS_POR_CAJA;
+                float x0 = CAJAS[o], y0 = CAJAS[o + 1], z0 = CAJAS[o + 2];
+                float x1 = CAJAS[o + 3], y1 = CAJAS[o + 4], z1 = CAJAS[o + 5];
+                float xa = x0 - EPS_CAJA, ya = y0 - EPS_CAJA, za = z0 - EPS_CAJA;
+                float xb = x1 + EPS_CAJA, yb = y1 + EPS_CAJA, zb = z1 + EPS_CAJA;
+                for (int cara = 0; cara < 6; cara++) {
+                    // Solo se consulta el vecino si la cara cae en el borde del bloque.
+                    boolean borde = switch (cara) {
+                        case 0 -> y0 <= 0.0001f;
+                        case 1 -> y1 >= 0.9999f;
+                        case 2 -> z0 <= 0.0001f;
+                        case 3 -> z1 >= 0.9999f;
+                        case 4 -> x0 <= 0.0001f;
+                        default -> x1 >= 0.9999f;
+                    };
+                    if (borde) {
+                        boolean tapada = switch (cara) {
+                            case 0 -> tapa0;
+                            case 1 -> tapa1;
+                            case 2 -> tapa2;
+                            case 3 -> tapa3;
+                            case 4 -> tapa4;
+                            default -> tapa5;
+                        };
+                        if (tapada) continue;
+                    }
+                    float[][] v = CARAS_UNIT[cara];
+                    float[] n = NORMALES[cara];
+                    for (int k = 0; k < 4; k++) {
+                        float[] p = v[k];
+                        float vx = p[0] < 0.5f ? xa : xb;
+                        float vy = p[1] < 0.5f ? ya : yb;
+                        float vz = p[2] < 0.5f ? za : zb;
+                        vc.vertex(matriz, vx, vy, vz)
+                                .color(rojo, verde, azul, alfa)
+                                .uv(p[3], p[4])
+                                .overlayCoords(OverlayTexture.NO_OVERLAY)
+                                .uv2(0xF000F0)
+                                .normal(normal, n[0], n[1], n[2])
+                                .endVertex();
+                    }
                 }
             }
             pose.popPose();

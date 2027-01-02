@@ -310,16 +310,16 @@ public final class ColorMetalFundidoClient {
     public static int colorBloque(BlockState state, BlockAndTintGetter nivel, BlockPos pos, int tintIndex) {
         if (tintIndex != 0) return -1;
         if (state.getBlock() instanceof com.angel.erosionflow.blocks.MetalParcialBlock parcial) {
+            // v0.2.2: el tinte del modelo de bloque es SIEMPRE el color frío
+            // real del metal (se hornea en la malla del chunk y no debe
+            // cambiar con la temperatura). Todo el color caliente dinámico
+            // (naranja→rojo→apagado) lo aporta la capa emisiva de
+            // RenderCalorMetal, que sí se redibuja por fotograma; antes el
+            // tinte caliente quedaba congelado en la malla y al desvanecerse
+            // la capa emisiva el bloque quedaba de un color intermedio (blanco
+            // / tan / mostaza) para siempre.
             String matId = parcial.materialId();
-            Material mat = Materiales.tablaActiva().porId(matId).orElse(null);
-            double temp = pos != null ? ClientCalorCache.temperatura(pos) : ModeloTemperatura.AMBIENTE_C;
-            int rgb;
-            if (temp > 400.0) {
-                rgb = com.angel.erosionflow.temperatura.EscalaBrilloTermico.muestra(temp, mat).rgb();
-            } else {
-                rgb = com.angel.erosionflow.items.ItemPepitaMetal.color(matId);
-            }
-            return 0xFF000000 | (rgb & 0xFFFFFF);
+            return 0xFF000000 | (com.angel.erosionflow.items.ItemPepitaMetal.color(matId) & 0xFFFFFF);
         }
         if (!(state.getBlock() instanceof MoltenMetalBlock m)) return -1;
         String matId = m.materialId();

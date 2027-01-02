@@ -41,8 +41,8 @@ public class H3F14FixRonda4Test extends BootstrapTest {
         return lum(m.r(), m.g(), m.b());
     }
 
-    private static double lumSolidoEfectivo(double tempC, Material m, double baseGray) {
-        EscalaBrilloTermico.Muestra s = EscalaBrilloTermico.muestra(tempC, m);
+    private static double lumSolidoEfectivo(double tempC, Material m, String id, double baseGray) {
+        EscalaBrilloTermico.Muestra s = ColorMetalFundido.muestraSolida(tempC, m, id);
         double a = s.alfa() / 255.0;
         return a * lum(s) + (1.0 - a) * baseGray;
     }
@@ -142,14 +142,18 @@ public class H3F14FixRonda4Test extends BootstrapTest {
                     sol.b() >= liq.b() - 25 && sol.b() <= liq.b() + 25, true);
 
             double pm = productoMediana(id, liq);
-            double solDia = lumSolidoEfectivo(fus - 0.01, m, 180.0);
-            double solNoche = lumSolidoEfectivo(fus - 0.01, m, 55.0);
+            double solDia = lumSolidoEfectivo(fus - 0.01, m, id, 180.0);
+            double solNoche = lumSolidoEfectivo(fus - 0.01, m, id, 55.0);
             assertTrue(id + " líquido en solidus no salta respecto al sólido noche: "
                             + pm + " vs " + solNoche,
                     Math.abs(pm - solNoche) <= 8.0);
             assertTrue(id + " líquido en solidus no salta respecto al sólido día: "
                             + pm + " vs " + solDia,
                     Math.abs(pm - solDia) <= 8.0);
+            // v0.2.2: a la temperatura de fusión el metal es naranja-amarillo
+            // (misma escala en líquido y sólido), no blanco.
+            assertTrue(id + " color de fusión no blanco: " + liq,
+                    liq.b() <= 140 && liq.r() >= 240 && liq.g() >= 190);
         }
     }
 
@@ -163,7 +167,9 @@ public class H3F14FixRonda4Test extends BootstrapTest {
                 cuLiq.b() - auLiq.b() >= 10);
         assertTrue("oro más verde/amarillo que cobre: " + auLiq.g() + " vs " + cuLiq.g(),
                 auLiq.g() >= cuLiq.g());
-        assertTrue("ambos muy luminosos", lum(cuLiq) >= 249.0 && lum(auLiq) >= 249.0);
+        assertTrue("ambos luminosos en naranja-amarillo (sin blanco)",
+                lum(cuLiq) >= 200.0 && lum(auLiq) >= 200.0
+                        && cuLiq.b() <= 140 && auLiq.b() <= 140);
         EscalaBrilloTermico.Muestra cuSol = ColorMetalFundido.muestraSolida(1080.0, cobre, "copper");
         EscalaBrilloTermico.Muestra auSol = ColorMetalFundido.muestraSolida(1060.0, oro, "gold");
         assertTrue("cobre sólido caliente más azul que oro: " + cuSol.b() + " vs " + auSol.b(),
@@ -176,7 +182,9 @@ public class H3F14FixRonda4Test extends BootstrapTest {
                 "silver", "aluminum", "bronze", "brass", "zinc"}) {
             Material m = mat(id);
             for (double t = 400.0; t <= 1600.0; t += 37.0) {
-                EscalaBrilloTermico.Muestra base = EscalaBrilloTermico.muestra(t, m);
+                // v0.2.2: la escala de metal (tabla H3-F12 comprimida en su tramo
+                // alto) es la base única de líquido y sólido.
+                EscalaBrilloTermico.Muestra base = EscalaBrilloTermico.muestraMetal(t, m);
                 EscalaBrilloTermico.Muestra sol = ColorMetalFundido.muestraSolida(t, m, id);
                 assertEquals(id + "@" + t + " alfa", base.alfa(), sol.alfa());
                 assertEquals(id + "@" + t + " luminancia sólida", lum(base), lum(sol), 1.5);
@@ -184,6 +192,8 @@ public class H3F14FixRonda4Test extends BootstrapTest {
                 assertEquals(id + "@" + t + " alfa líquido", base.alfa(), liq.alfa());
                 assertTrue(id + "@" + t + " argb/ muestra coherentes",
                         (ColorMetalFundido.argb(t, m, id) >>> 24) == base.alfa());
+                assertTrue(id + "@" + t + " nunca blanco puro",
+                        !(base.r() >= 250 && base.g() >= 250 && base.b() >= 240));
             }
         }
     }

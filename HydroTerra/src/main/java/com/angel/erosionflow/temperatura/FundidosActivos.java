@@ -125,6 +125,28 @@ public final class FundidosActivos {
     /** Niveles donde hubo al menos una solidificación en el tick actual. */
     private static final Set<ServerLevel> SOLIDIFICADOS =
             Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    /**
+     * v0.2.2: niveles cuyo snapshot de celdas líquidas (pepitas) cambió y debe
+     * reenviarse al final del tick, ya con los datos definitivos. Antes cada
+     * celda nueva disparaba un MetalSync inmediato desde onPlace con la
+     * inicialización por defecto (81 pepitas) antes de fijar su cuenta real:
+     * el cliente dibujaba una torre/cubo fantasma de 81 durante un ciclo.
+     */
+    private static final Set<ServerLevel> CAMBIO_PENDIENTE =
+            Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+
+    /** Semilla de inicialización para la celda que onPlace registra al colocar. */
+    private record SemillaCelda(String materialId, int pepitas, double tempC) {}
+    private static final ThreadLocal<SemillaCelda> SEMILLA = new ThreadLocal<>();
+
+    private static void marcarCambio(ServerLevel sl) {
+        if (sl != null) CAMBIO_PENDIENTE.add(sl);
+    }
+
+    /** true si hubo cambios de masa/forma desde la última consulta (para MetalSync). */
+    public static boolean consumirCambio(ServerLevel sl) {
+        return sl != null && CAMBIO_PENDIENTE.remove(sl);
+    }
 
     private static volatile long msUltimoTick = 0;
     private static volatile long celdasProcesadas = 0;
@@ -168,10 +190,21 @@ public final class FundidosActivos {
         Material mat = Materiales.tablaActiva().porId(materialId).orElse(null);
         if (mat == null || !mat.esMetalElaborado()) return;
         if (!m.tieneDatosActivos()) {
-            int pepitas = st.hasProperty(LiquidBlock.LEVEL)
-                    ? MetalPepitas.pepitasDesdeNivelLegado(st.getValue(LiquidBlock.LEVEL))
-                    : MetalPepitas.PEPITAS_BLOQUE;
-            double t0 = MetalFundido.temperaturaInicial(mat);
+            // v0.2.2: si venimos de colocarCelda, la semilla trae la cuenta y
+            // temperatura reales; nunca se inicializa con 81/1688 por defecto
+            // una celda que va a nacer con 1 pepita.
+            SemillaCelda semilla = SEMILLA.get();
+            int pepitas;
+            double t0;
+            if (semilla != null && semilla.materialId() != null && semilla.materialId().equals(materialId)) {
+                pepitas = Math.max(1, Math.min(MetalPepitas.PEPITAS_BLOQUE, semilla.pepitas()));
+                t0 = Double.isFinite(semilla.tempC()) ? semilla.tempC() : ModeloTemperatura.AMBIENTE_C;
+            } else {
+                pepitas = st.hasProperty(LiquidBlock.LEVEL)
+                        ? MetalPepitas.pepitasDesdeNivelLegado(st.getValue(LiquidBlock.LEVEL))
+                        : MetalPepitas.PEPITAS_BLOQUE;
+                t0 = MetalFundido.temperaturaInicial(mat);
+            }
             m.fijar(pepitas, t0, sl.getGameTime());
         }
         Registro r = reg(sl);
@@ -181,8 +214,10 @@ public final class FundidosActivos {
             r.despiertas.add(clave);
             if (r.enCola.add(clave)) r.cola.add(clave);
         }
+        // v0.2.2: sin envío inmediato aquí; el snapshot coherente sale al final
+        // del tick desde TemperaturaEventos (ver marcarCambio/consumirCambio).
+        marcarCambio(sl);
         FuegoMetal.ignitar(sl, pos);
-        if (!sl.players().isEmpty()) SincronizacionCalor.enviar(sl, sl.getGameTime());
     }
 
     /**
@@ -217,24 +252,40 @@ public final class FundidosActivos {
         }
     }
 
-    /** Coloca una celda con una cuenta y temperatura explícitas (motor finito). */
+    /**
+     * Coloca una celda con una cuenta y temperatura explícitas (motor finito).
+     * v0.2.2: la semilla viaja a {@link #registrar} durante onPlace para que
+     * la BlockEntity nazca ya con la masa/temperatura reales (nunca 81/1688
+     * transitorios) y el snapshot al cliente se difiere al final del tick.
+     */
     public static MoltenMetalBlockEntity colocarCelda(ServerLevel sl, BlockPos pos, String materialId,
                                                        int pepitas, double tempC) {
-        if (pepitas <= 0) return null;
+        if (sl == null || pos == null || pepitas <= 0) return null;
         Block bloque = EFFluidsBloque(materialId);
         if (bloque == null) return null;
+        int p = Math.min(MetalPepitas.PEPITAS_BLOQUE, pepitas);
+        double t = Double.isFinite(tempC) ? tempC : ModeloTemperatura.AMBIENTE_C;
         BlockState estado = bloque.defaultBlockState();
-        sl.setBlock(pos, estado, Block.UPDATE_CLIENTS);
+        SEMILLA.set(new SemillaCelda(materialId, p, t));
+        try {
+            sl.setBlock(pos, estado, Block.UPDATE_CLIENTS);
+        } finally {
+            SEMILLA.remove();
+        }
         MoltenMetalBlockEntity m = crearSiFalta(sl, pos, estado);
         if (m == null) return null;
-        m.fijar(Math.min(MetalPepitas.PEPITAS_BLOQUE, pepitas),
-                Double.isFinite(tempC) ? tempC : ModeloTemperatura.AMBIENTE_C, sl.getGameTime());
+        // Reafirma los datos reales por si onPlace no corrió (mismo bloque ya
+        // presente): el valor definitivo queda fijado antes de cualquier sync.
+        m.fijar(p, t, sl.getGameTime());
         Registro r = reg(sl);
         BlockPos clave = pos.immutable();
         synchronized (r) {
             agregarActiva(r, clave);
             despertar(r, clave);
+            r.despiertas.add(clave);
+            if (r.enCola.add(clave)) r.cola.add(clave);
         }
+        marcarCambio(sl);
         FuegoMetal.ignitar(sl, pos);
         return m;
     }
@@ -368,7 +419,7 @@ public final class FundidosActivos {
             MoltenMetalBlockEntity m = be(sl, pos);
             if (m != null) {
                 m.fijarTemperatura(t, sl.getGameTime());
-                if (!sl.players().isEmpty()) SincronizacionCalor.enviar(sl, sl.getGameTime());
+                marcarCambio(sl);
             }
         }
         return t;
@@ -392,6 +443,7 @@ public final class FundidosActivos {
             }
             if (r.activas.isEmpty()) REGISTROS.remove(sl);
         }
+        if (pepitas > 0) marcarCambio(sl);
         return pepitas;
     }
 
@@ -433,6 +485,7 @@ public final class FundidosActivos {
                 synchronized (r) {
                     quitarActiva(r, pos);
                 }
+                marcarCambio(sl);
                 continue;
             }
             MoltenMetalBlockEntity m = be(sl, pos);
@@ -635,6 +688,7 @@ public final class FundidosActivos {
                 if (sl.getBlockState(pos).getBlock() instanceof MoltenMetalBlock) {
                     sl.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                 }
+                marcarCambio(sl);
                 return;
             }
             int p = Math.min(MetalPepitas.PEPITAS_BLOQUE, pepitas);
@@ -653,6 +707,7 @@ public final class FundidosActivos {
                 reg.despiertas.add(pos);
                 if (reg.enCola.add(pos)) reg.cola.add(pos);
             }
+            marcarCambio(sl);
             if (m != null) m.setChanged();
         }
 
@@ -701,6 +756,7 @@ public final class FundidosActivos {
             }
         }
         SOLIDIFICADOS.add(sl);
+        marcarCambio(sl);
         if (pepitas >= MasaFundido.PEPITAS_POR_BLOQUE) {
             ResourceLocation key = new ResourceLocation(MetalFundido.idBloqueAlSolidificar(materialId));
             Block solido = ForgeRegistries.BLOCKS.getValue(key);

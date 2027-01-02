@@ -225,6 +225,82 @@ public final class EscalaBrilloTermico {
     }
 
     // ------------------------------------------------------------------
+    // v0.2.2: escala térmica del metal (líquido, parcial y sólido)
+    // ------------------------------------------------------------------
+
+    /**
+     * Tope visual de la tabla para metal incandescente. La tabla H3-F12
+     * original termina en blanco (255,252,244) a 1538 °C; para metal eso se
+     * veía como un tile blanco y un brillo inicial "blanco con manchas".
+     * El metal usa la MISMA tabla pero comprimida en su tramo alto: a la
+     * temperatura de fusión le corresponde el naranja-amarillo de 1200 °C de
+     * la tabla (255,202,92) y el exceso de recarga (hasta +150 °C) lleva de
+     * forma continua al amarillo anaranjado de 1245 °C (255,213,121). Nunca
+     * se llega al blanco.
+     */
+    public static final double T_METAL_INICIO_COMPRESION = 800.0;
+    public static final double T_METAL_FUSION = 1200.0;
+    public static final double T_METAL_EXTRA_MAX = 45.0;
+    public static final double RECARGA_REFERENCIA_C = 150.0;
+    /** Alfa de la tabla en 1200 °C (se renormaliza a {@link #ALFA_METAL_MAXIMO} en fusión). */
+    private static final double ALFA_TABLA_FUSION = 201.0;
+    /**
+     * Alfa máximo de la capa emisiva de metal (240/255 ≈ 94 %): en el solidus
+     * el sólido queda casi tan cubierto como el líquido opaco, sin salto de
+     * luminancia ni de día ni de noche.
+     */
+    public static final int ALFA_METAL_MAXIMO = 240;
+
+    /**
+     * Temperatura visual (en la tabla H3-F12) para metal. Reutiliza
+     * {@link #temperaturaEquivalente(double, Material)} y comprime de forma
+     * lineal y continua el tramo [800, 1538] a [800, 1200]; por encima de la
+     * temperatura máxima de fusión suma hasta +45 °C equivalentes según la
+     * recarga (150 °C de referencia). Monótona y continua en todo el rango:
+     * el mismo valor alimenta el líquido, el metal parcial y el sólido.
+     */
+    public static double temperaturaVisualMetal(double tempC, Material m) {
+        if (!Double.isFinite(tempC)) return ModeloTemperatura.AMBIENTE_C;
+        double teq = temperaturaEquivalente(tempC, m);
+        double visual;
+        if (teq <= T_METAL_INICIO_COMPRESION) {
+            visual = teq;
+        } else {
+            double f = Math.min(1.0, (teq - T_METAL_INICIO_COMPRESION)
+                    / (T_FIN_ESCALA - T_METAL_INICIO_COMPRESION));
+            visual = T_METAL_INICIO_COMPRESION
+                    + f * (T_METAL_FUSION - T_METAL_INICIO_COMPRESION);
+        }
+        if (m != null && m.esMetalElaborado()) {
+            double exceso = tempC - m.fusionMaxC();
+            if (exceso > 0.0) {
+                visual += Math.min(1.0, exceso / RECARGA_REFERENCIA_C) * T_METAL_EXTRA_MAX;
+            }
+        }
+        return Math.min(T_METAL_FUSION + T_METAL_EXTRA_MAX, visual);
+    }
+
+    /**
+     * Muestra RGB+alfa de metal (misma tabla que H3-F12, evaluada en la
+     * temperatura visual de {@link #temperaturaVisualMetal}). El alfa se
+     * renormaliza para llegar a {@link #ALFA_MAXIMO} ya en la temperatura de
+     * fusión, de modo que el sólido recién formado conserva la cobertura del
+     * líquido y luego la va perdiendo de forma continua al enfriarse.
+     */
+    public static Muestra muestraMetal(double tempC, Material m) {
+        Muestra base = muestraEnTabla(temperaturaVisualMetal(tempC, m));
+        int alfa = base.alfa() <= 0 ? 0 : (int) Math.round(Math.min(ALFA_METAL_MAXIMO,
+                base.alfa() * (ALFA_METAL_MAXIMO / ALFA_TABLA_FUSION)));
+        return new Muestra(base.r(), base.g(), base.b(), alfa);
+    }
+
+    /** ARGB empaquetado de {@link #muestraMetal} (alfa 0 = sin emisión). */
+    public static int argbMetal(double tempC, Material m) {
+        Muestra s = muestraMetal(tempC, m);
+        return (s.alfa() << 24) | (s.r() << 16) | (s.g() << 8) | s.b();
+    }
+
+    // ------------------------------------------------------------------
     // Nombres (tramos)
     // ------------------------------------------------------------------
 

@@ -82,6 +82,8 @@ public class H3F17ViscosidadTest extends BootstrapTest {
         assertEquals(3, MetalPepitas.desglose(27).lingotes());
         assertEquals(3.0f / 9.0f, MetalPepitas.alturaParcial(27), 1e-6);
         assertEquals(27.0f / 81.0f, MetalPepitas.alturaParcial(27), 1e-6);
+        // v0.2.2: la forma sólida es la pila de vóxeles 3x3x9 (altura 3/9 para 27).
+        assertEquals(3.0f / 9.0f, GeometriaMetalParcial.alturaMaxima(27), 1e-6);
         assertEquals(80, MetalPepitas.desglose(80).lingotes() * 9 + MetalPepitas.desglose(80).pepitas());
         // 9–17 -> 1 lingote + resto en pepitas
         assertEquals(1, MetalPepitas.desglose(17).lingotes());
@@ -90,10 +92,11 @@ public class H3F17ViscosidadTest extends BootstrapTest {
 
     @Test
     public void bloqueParcialEsRecuperableSinBlockEntityYConAlturaProporcional() {
-        // Altura física/visual = pepitas / 81 (el constructor de Block exige registro vivo)
+        // v0.2.2: forma y altura del sólido = pila de vóxeles 3x3x9 del líquido
+        assertEquals(3.0 / 9.0, GeometriaMetalParcial.alturaMaxima(27), 1e-4);
+        assertEquals(1.0 / 9.0, GeometriaMetalParcial.alturaMaxima(4), 1e-4);
+        assertEquals(9.0 / 9.0, GeometriaMetalParcial.alturaMaxima(80), 1e-4);
         assertEquals(27.0 / 81.0, MetalPepitas.alturaParcial(27), 1e-4);
-        assertEquals(4.0 / 81.0, MetalPepitas.alturaParcial(4), 1e-4);
-        assertEquals(80.0 / 81.0, MetalPepitas.alturaParcial(80), 1e-4);
         assertEquals(MetalPepitas.FormaSolida.PLANCHA, MetalPepitas.formaAlSolidificar(27));
         assertEquals(MetalPepitas.FormaSolida.SALPICADURA, MetalPepitas.formaAlSolidificar(4));
         try {
@@ -103,7 +106,7 @@ public class H3F17ViscosidadTest extends BootstrapTest {
                     !src.contains("extends BlockEntity") && !src.contains("saveAdditional"));
             assertTrue(src.contains("crearPiezasDerrameSolidificado"));
             assertTrue(src.contains("IntegerProperty.create(\"pepitas\", 1, 80)"));
-            assertTrue(src.contains("alturaParcial(p)"));
+            assertTrue(src.contains("GeometriaMetalParcial") || src.contains("formaVoxel"));
             String ef = Files.readString(Paths.get("src/main/java/com/angel/erosionflow/blocks",
                     "EFBlocks.java"), StandardCharsets.UTF_8);
             for (String m : FormasMetal.METALES) {
@@ -163,15 +166,19 @@ public class H3F17ViscosidadTest extends BootstrapTest {
     }
 
     @Test
-    public void colorDelMetalRecorreLaEscalaH3F12DeBlancoAmarilloANaranjaRojoYCostra() {
+    public void colorDelMetalRecorreLaEscalaH3F12DeAmarilloANaranjaRojoYCostra() {
         Material hierro = mat("iron");
-        EscalaBrilloTermico.Muestra blanco = ColorMetalFundido.muestraFundida(1600, hierro, "iron");
-        EscalaBrilloTermico.Muestra amarillo = ColorMetalFundido.muestraFundida(1200, hierro, "iron");
-        EscalaBrilloTermico.Muestra naranja = ColorMetalFundido.muestraFundida(950, hierro, "iron");
+        // v0.2.2: el hierro recién fundido es naranja-amarillo (no blanco);
+        // la escala H3-F14 se extiende/comprime para metal y nunca llega a blanco.
+        EscalaBrilloTermico.Muestra inicial = ColorMetalFundido.muestraFundida(1688, hierro, "iron");
+        EscalaBrilloTermico.Muestra amarillo = ColorMetalFundido.muestraFundida(1400, hierro, "iron");
+        EscalaBrilloTermico.Muestra naranja = ColorMetalFundido.muestraFundida(1050, hierro, "iron");
         EscalaBrilloTermico.Muestra rojo = ColorMetalFundido.muestraFundida(700, hierro, "iron");
-        EscalaBrilloTermico.Muestra costra = EscalaBrilloTermico.muestra(300, hierro);
-        // blanco-amarillo -> más rojo que azul; al enfriar baja el verde y el azul
-        assertTrue(blanco.g() >= 240 && blanco.b() >= blanco.r() - 40);
+        EscalaBrilloTermico.Muestra costra = EscalaBrilloTermico.muestraMetal(300, hierro);
+        assertTrue("inicial naranja-amarillo: " + inicial,
+                inicial.r() >= 245 && inicial.g() >= 200 && inicial.g() <= 230
+                        && inicial.b() >= 70 && inicial.b() <= 130);
+        assertTrue("nunca blanco: b<150", inicial.b() < 150);
         assertTrue(amarillo.g() > naranja.g());
         assertTrue(naranja.g() > rojo.g());
         assertTrue(rojo.r() >= rojo.g());
