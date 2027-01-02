@@ -25,7 +25,8 @@
             0,
             16,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "up": {
           "texture": "#still",
@@ -34,7 +35,8 @@
             0,
             16,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "north": {
           "texture": "#flow",
@@ -43,7 +45,8 @@
             0,
             16,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "south": {
           "texture": "#flow",
@@ -52,7 +55,8 @@
             0,
             16,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "west": {
           "texture": "#flow",
@@ -61,7 +65,8 @@
             0,
             16,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "east": {
           "texture": "#flow",
@@ -70,7 +75,8 @@
             0,
             16,
             16
-          ]
+          ],
+          "tintindex": 0
         }
       }
     }

@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "erosionflow:item/casting_ladle"
+    "layer0": "erosionflow:item/casting_ladle",
+    "layer1": "erosionflow:item/casting_ladle_molten"
   }
 }

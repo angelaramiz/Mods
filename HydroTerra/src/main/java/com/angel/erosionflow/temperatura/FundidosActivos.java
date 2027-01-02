@@ -138,12 +138,19 @@ public final class FundidosActivos {
             }
             if (MetalFundido.solidificado(d.tempC, mat)) {
                 boolean fuente = !st.hasProperty(LiquidBlock.LEVEL) || st.getValue(LiquidBlock.LEVEL) == 0;
+                double tempSolido = d.tempC;
                 mapa.remove(pos);
                 if (fuente) {
                     ResourceLocation key = new ResourceLocation(MetalFundido.idBloqueAlSolidificar(d.materialId));
                     Block solido = ForgeRegistries.BLOCKS.getValue(key);
-                    if (solido != null) sl.setBlockAndUpdate(pos, solido.defaultBlockState());
-                    else sl.removeBlock(pos, false);
+                    if (solido != null) {
+                        sl.setBlockAndUpdate(pos, solido.defaultBlockState());
+                        // H3-F14: el sólido arranca con la temperatura del fundido (sin salto de brillo).
+                        if (tempSolido > ModeloTemperatura.AMBIENTE_C + 0.5) {
+                            MapaCalor.get(sl).setTemperatura(pos, tempSolido, ahora,
+                                    d.materialId, TemperaturaMundo.masaDe(sl.getBlockState(pos)));
+                        }
+                    } else sl.removeBlock(pos, false);
                 } else {
                     sl.removeBlock(pos, false);
                 }
