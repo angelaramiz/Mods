@@ -80,6 +80,13 @@ public class CrucibleBlock extends BaseEntityBlock {
         ItemStack stack = player.getItemInHand(hand);
         String id = Termica.idItem(stack);
 
+        if (stack.getItem() instanceof com.angel.erosionflow.items.CucharonColada) {
+            var uso = com.angel.erosionflow.items.CucharonColada.lleno(stack)
+                    ? be.recibirDelCucharon(stack, ahora)
+                    : be.llenarCucharon(stack, ahora);
+            decir(player, uso.mensaje());
+            return InteractionResult.CONSUME;
+        }
         if (!stack.isEmpty()) {
             if (stack.getItem() instanceof ItemGotaFundida) {
                 String mat = ItemGotaFundida.material(stack);

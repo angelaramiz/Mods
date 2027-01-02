@@ -75,6 +75,12 @@ public class MoldBlock extends BaseEntityBlock {
             }
             return InteractionResult.CONSUME;
         }
+        net.minecraft.world.item.ItemStack stack = player.getItemInHand(hand);
+        if (stack.getItem() instanceof com.angel.erosionflow.items.CucharonColada) {
+            String msg = be.verterDesdeCucharon(sl, pos, player, stack);
+            player.displayClientMessage(Component.literal(msg), false);
+            return InteractionResult.CONSUME;
+        }
         String msg = be.verterDesde(sl, pos, ahora);
         player.displayClientMessage(Component.literal(msg), false);
         return InteractionResult.CONSUME;

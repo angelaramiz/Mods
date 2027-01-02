@@ -537,3 +537,22 @@ Comprobaciones concretas por profundidad:
 - Conservación: un derrame de 81 pepitas que se enfría y se rompe entrega
   exactamente 81 pepitas (bloque + planchas + salpicaduras, sin cascarilla
   hasta H3-F20).
+
+## Integración con la colada (H3-F18)
+
+- Canales, moldes, cucharón, crisol y Bessemer cuentan en pepitas enteras.
+- Molde de lingote/lámina/barra: exactamente **9 pepitas**; molde de bloque:
+  exactamente **81**. El sobrante al verter permanece en el cucharón, canal o
+  crisol; nunca se crea metal.
+- Cucharón ↔ canal, cucharón ↔ molde, cucharón ↔ crisol y válvula del
+  Bessemer ↔ cucharón conservan la cuenta al verter y recoger.
+- El sangrado del Bessemer mueve **1 pepita (16 mB) por tick** (5 pepitas por
+  paso de 5 ticks) y descuenta exactamente las pepitas aceptadas por el
+  destino (canal/molde). Se usa 16 mB porque el balance del Bessemer no exige
+  32 mB.
+- Un derrame al suelo se reparte en celdas y al enfriarse forma bloque,
+  plancha o salpicadura según la cuenta; al romperlo todo se recupera la masa
+  exacta (hasta la cascarilla de H3-F20 cuando exista).
+- Las entradas nuevas de fluido en mB se convierten truncando a pepitas
+  enteras (nunca se acepta más de lo ofrecido); los datos guardados antiguos
+  se migran redondeando al entero más cercano con aviso en el log.

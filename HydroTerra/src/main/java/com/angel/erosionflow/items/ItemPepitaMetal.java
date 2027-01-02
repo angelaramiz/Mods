@@ -59,7 +59,14 @@ public class ItemPepitaMetal extends Item {
 
     /** Crea una pila de N pepitas del material dado (N se acota a 1–64). */
     public static ItemStack crear(String materialId, int pepitas) {
-        return crearCon(EFItems.METAL_NUGGET.get(), materialId, pepitas);
+        Item item;
+        try {
+            item = EFItems.METAL_NUGGET.get();
+        } catch (RuntimeException | LinkageError sinRegistro) {
+            item = null;
+        }
+        if (item == null) item = net.minecraft.world.item.Items.STONE; // sólo en pruebas aisladas sin registro
+        return crearCon(item, materialId, pepitas);
     }
 
     /** Variante con ítem explícito (pruebas unitarias sin registro Forge). */

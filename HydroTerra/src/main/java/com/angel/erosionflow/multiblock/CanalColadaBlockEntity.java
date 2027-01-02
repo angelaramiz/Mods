@@ -83,8 +83,14 @@ public class CanalColadaBlockEntity extends BlockEntity implements com.angel.ero
     @Override
     public double recibirFundido(String materialNuevo, double mbNuevo, double tempNuevo,
                                  String estadoNuevo, long ahora) {
+        return MetalPepitas.mb(recibirFundidoPepitas(materialNuevo,
+                MetalPepitas.mbFloorAPepitas(mbNuevo), tempNuevo, estadoNuevo, ahora));
+    }
+
+    /** H3-F18: recepción en pepitas enteras; devuelve las pepitas aceptadas. */
+    public int recibirFundidoPepitas(String materialNuevo, int pepitasNuevas, double tempNuevo,
+                                     String estadoNuevo, long ahora) {
         if (datos.tapon()) return 0;
-        int pepitasNuevas = MetalPepitas.pepitasDesdeMb(mbNuevo, "canal");
         CanalColadaLogica.Recepcion r = CanalColadaLogica.recibirPepitas(
                 datos.material(), datos.pepitas(), datos.tempC(), materialNuevo, pepitasNuevas, tempNuevo);
         if (!r.aceptada()) return 0;
@@ -98,7 +104,7 @@ public class CanalColadaBlockEntity extends BlockEntity implements com.angel.ero
         } else {
             setChanged();
         }
-        return r.aceptadoMb();
+        return r.pepitasAceptadas();
     }
 
     private ServerLevel nivel() {

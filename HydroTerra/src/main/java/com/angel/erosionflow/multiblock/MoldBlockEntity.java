@@ -95,13 +95,19 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
     @Override
     public double recibirFundido(String materialNuevo, double mbNuevo, double tempNuevo,
                                  String estadoNuevo, long ahora) {
-        if (!pieza.isEmpty() || materialNuevo == null || materialNuevo.isEmpty() || mbNuevo <= 0
+        int nuggetsNuevos = MetalPepitas.mbFloorAPepitas(mbNuevo);
+        return MetalPepitas.mb(recibirFundidoPepitas(materialNuevo, nuggetsNuevos,
+                tempNuevo, estadoNuevo, ahora));
+    }
+
+    /** H3-F18: recepción en pepitas enteras (el sobrante lo conserva el origen). */
+    public int recibirFundidoPepitas(String materialNuevo, int pepitasNuevas, double tempNuevo,
+                                     String estadoNuevo, long ahora) {
+        if (!pieza.isEmpty() || materialNuevo == null || materialNuevo.isEmpty() || pepitasNuevas <= 0
                 || !Double.isFinite(tempNuevo)) return 0;
         if (!material.isEmpty() && !material.equals(materialNuevo)) return 0;
-        int nuggetsNuevos = MetalPepitas.pepitasDesdeMb(mbNuevo, "molde");
-        if (nuggetsNuevos <= 0) return 0;
         int espacio = Math.max(0, capacidadPepitas() - pepitas);
-        int aceptado = Math.min(nuggetsNuevos, espacio);
+        int aceptado = Math.min(pepitasNuevas, espacio);
         if (aceptado <= 0) return 0;
         boolean vacio = pepitas <= 0 || material.isEmpty();
         if (vacio) {
@@ -118,7 +124,41 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
         termica.fijar(tempC, ahora);
         setChanged();
         if (level instanceof ServerLevel sl) sync(sl, getBlockPos());
-        return MetalPepitas.mb(aceptado);
+        return aceptado;
+    }
+
+    /**
+     * H3-F18: verter desde el cucharón al molde. El molde acepta exactamente
+     * hasta su capacidad (9 o 81 pepitas) y el sobrante queda en el cucharón.
+     */
+    public String verterDesdeCucharon(ServerLevel sl, BlockPos pos,
+                                      net.minecraft.world.entity.player.Player player,
+                                      ItemStack cucharon) {
+        if (!pieza.isEmpty()) return "El molde ya tiene una pieza: recógela con clic derecho";
+        if (!com.angel.erosionflow.items.CucharonColada.lleno(cucharon)) {
+            return "El cucharón está vacío";
+        }
+        String mat = com.angel.erosionflow.items.CucharonColada.material(cucharon);
+        int pepitasCuch = com.angel.erosionflow.items.CucharonColada.pepitas(cucharon);
+        double temp = com.angel.erosionflow.items.CucharonColada.temperaturaC(cucharon);
+        String estado = com.angel.erosionflow.items.CucharonColada.estadoAcero(cucharon);
+        if (!material.isEmpty() && !material.equals(mat)) {
+            return "El molde ya contiene otro metal";
+        }
+        int espacio = Math.max(0, capacidadPepitas() - pepitas);
+        if (espacio <= 0) return "El molde ya está lleno";
+        int pedidas = Math.min(pepitasCuch, espacio);
+        int aceptadas = recibirFundidoPepitas(mat, pedidas, temp, estado, sl.getGameTime());
+        if (aceptadas <= 0) return "No hay espacio en el molde";
+        int resto = pepitasCuch - aceptadas;
+        if (resto > 0) {
+            com.angel.erosionflow.items.CucharonColada.setContenidoPepitas(cucharon, mat, resto, temp, estado);
+        } else {
+            com.angel.erosionflow.items.CucharonColada.vaciar(cucharon);
+        }
+        return "Vertido " + Math.round(MetalPepitas.mb(aceptadas)) + " mB ("
+                + Math.round(mB()) + "/" + Math.round(capacidad()) + ")"
+                + (resto > 0 ? " · sobrante en cucharón: " + Math.round(MetalPepitas.mb(resto)) + " mB" : "");
     }
 
     /** Vierte desde un crisol adyacente con metal fundido. */
@@ -142,7 +182,7 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
         int faltaP = Math.max(0, capP - pepitas);
         FluidStack extraido = crisol.extraerFundido(matCrisol, MetalPepitas.mb(faltaP), ahora);
         if (extraido.isEmpty()) return "No hay metal fundido suficiente en el crisol";
-        int pExtra = Math.min(faltaP, MetalPepitas.pepitasDesdeMb(extraido.getAmount(), "molde"));
+        int pExtra = Math.min(faltaP, MetalPepitas.mbFloorAPepitas(extraido.getAmount()));
         if (pExtra <= 0) return "No hay metal fundido suficiente en el crisol";
         if (material.isEmpty()) material = matCrisol;
         double tEntrada = Termica.leerTemperaturaFluido(extraido, ahora);

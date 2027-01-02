@@ -60,6 +60,12 @@ public final class MetalPepitas {
         return pepitas;
     }
 
+    /** Conversión de entrada de fluido nueva: nunca acepta más de lo ofrecido. */
+    public static int mbFloorAPepitas(double mb) {
+        if (!Double.isFinite(mb) || mb <= 0) return 0;
+        return (int) Math.floor(mb / MB_POR_PEPITA + 1e-9);
+    }
+
     /** mB equivalentes mostrables al jugador para un entero de pepitas. */
     public static double mb(int pepitas) {
         return Math.max(0, pepitas) * MB_POR_PEPITA;

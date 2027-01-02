@@ -166,7 +166,7 @@ public class BessemerControllerBlockEntity extends BlockEntity {
             ControladorBessemer.validarYActualizar(sl, getBlockPos());
         }
         if (!valida) return 0;
-        int pepitasNuevas = MetalPepitas.pepitasDesdeMb(mb, "bessemer");
+        int pepitasNuevas = MetalPepitas.mbFloorAPepitas(mb);
         BessemerLogica.RecepcionCargaPepitas r = BessemerLogica.recibirCargaPepitas(
                 cargaPepitas, tempC, soplando, aceroPendientePepitas > 0, revestimientoAgotado(),
                 Arrabio.ID, pepitasNuevas, tempNueva);

@@ -228,6 +228,63 @@ public class CrucibleBlockEntity extends BlockEntity implements TermicaBlockEnti
         return new Uso(true, n, "Aleación formada: " + resultado + " (" + (int) mezcla.mB() + " mB)");
     }
 
+    /** H3-F18: verter desde el cucharón al crisol conservando las pepitas. */
+    public Uso recibirDelCucharon(ItemStack cucharon, long ahora) {
+        if (!com.angel.erosionflow.items.CucharonColada.lleno(cucharon)) {
+            return new Uso(false, 0, "El cucharón está vacío");
+        }
+        String mat = com.angel.erosionflow.items.CucharonColada.material(cucharon);
+        int pep = com.angel.erosionflow.items.CucharonColada.pepitas(cucharon);
+        double temp = com.angel.erosionflow.items.CucharonColada.temperaturaC(cucharon);
+        String estado = com.angel.erosionflow.items.CucharonColada.estadoAcero(cucharon);
+        String actual = materialContenido();
+        if (!actual.isEmpty() && !actual.equals(mat)) {
+            return new Uso(false, 0, "El crisol ya contiene otro metal");
+        }
+        int libre = CAPACIDAD_PEPITAS - contenidoPepitas();
+        int mov = Math.min(pep, Math.max(0, libre));
+        if (mov <= 0) return new Uso(false, 0, "El crisol está lleno");
+        if (fundidoPepitas > 0) {
+            double tNueva = (fundidoPepitas * temperaturaC + mov * temp) / (double) (fundidoPepitas + mov);
+            temperaturaC = Math.max(temperaturaC, tNueva);
+            fundidoPepitas += mov;
+        } else if (cargaPepitas > 0 && cargaMaterial.equals(mat)) {
+            cargaPepitas += mov;
+        } else {
+            fundidoMaterial = mat;
+            fundidoPepitas = mov;
+            temperaturaC = Math.max(temperaturaC, temp);
+        }
+        int resto = pep - mov;
+        if (resto > 0) {
+            com.angel.erosionflow.items.CucharonColada.setContenidoPepitas(
+                    cucharon, mat, resto, temp, estado);
+        } else {
+            com.angel.erosionflow.items.CucharonColada.vaciar(cucharon);
+        }
+        termica.fijar(temperaturaC, ahora);
+        setChanged();
+        return new Uso(true, mov, "Cucharón vertido: " + Math.round(MetalPepitas.mb(mov)) + " mB");
+    }
+
+    /** H3-F18: llenar el cucharón con metal fundido del crisol. */
+    public Uso llenarCucharon(ItemStack cucharon, long ahora) {
+        if (!tieneFundido()) return new Uso(false, 0, "El crisol no tiene metal fundido");
+        if (com.angel.erosionflow.items.CucharonColada.lleno(cucharon)) {
+            return new Uso(false, 0, "El cucharón ya está lleno");
+        }
+        int mov = Math.min(fundidoPepitas, com.angel.erosionflow.items.CucharonColada.PEPITAS_CAPACIDAD);
+        if (mov <= 0) return new Uso(false, 0, "El crisol no tiene metal fundido");
+        Material mat = Materiales.tablaActiva().porId(fundidoMaterial).orElse(null);
+        double t = Math.max(temperaturaC, mat == null ? temperaturaC : mat.fusionMaxC());
+        com.angel.erosionflow.items.CucharonColada.setContenidoPepitas(
+                cucharon, fundidoMaterial, mov, t, "");
+        fundidoPepitas -= mov;
+        if (fundidoPepitas <= 0) { fundidoPepitas = 0; fundidoMaterial = ""; }
+        setChanged();
+        return new Uso(true, mov, "Cucharón lleno: " + Math.round(MetalPepitas.mb(mov)) + " mB");
+    }
+
     public Uso verterBloque(ServerLevel sl, BlockPos pos) {
         if (!tieneFundido() || fundidoPepitas < MetalPepitas.PEPITAS_BLOQUE) {
             return new Uso(false, 0, "Se necesitan 1,296 mB para verter un bloque");
