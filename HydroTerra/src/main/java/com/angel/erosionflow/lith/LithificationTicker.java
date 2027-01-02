@@ -82,7 +82,11 @@ public class LithificationTicker {
         boolean cementing = false;
         boolean acidic = false;
         for (Direction dir : Direction.values()) {
-            FluidState fluid = level.getFluidState(target.relative(dir));
+            BlockPos vecino = target.relative(dir);
+            // No forzar la carga síncrona de chunks vecinos no cargados al
+            // borde de la zona explorada (evita tirones de TPS en exploración).
+            if (!level.hasChunkAt(vecino)) continue;
+            FluidState fluid = level.getFluidState(vecino);
             if (!cementing && SedimentAPI.isCementing(fluid)) cementing = true;
             if (!acidic && SedimentAPI.isAcidic(fluid)) acidic = true;
             if (cementing && acidic) break;

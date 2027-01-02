@@ -10,5 +10,19 @@ import net.minecraft.server.level.ServerLevel;
  */
 @FunctionalInterface
 public interface ColocadorVetas {
-    boolean colocar(ServerLevel nivel, GeneracionVetas.Veta veta, boolean colocarIndicadores);
+    /**
+     * Coloca la veta completa (mena + corona de roca anfitriona) devolviendo
+     * cuántas celdas quedaron realmente colocadas y si está completa.
+     */
+    ResultadoColocacion colocar(ServerLevel nivel, GeneracionVetas.Veta veta);
+
+    /**
+     * Coloca los indicadores superficiales de una veta ya colocada. Solo debe
+     * llamarse cuando {@link ResultadoColocacion#completo()} es true.
+     * Devuelve cuántos indicadores se colocaron.
+     */
+    default int colocarIndicadores(ServerLevel nivel, GeneracionVetas.Veta veta,
+                                   ResultadoColocacion resultado) {
+        return 0;
+    }
 }

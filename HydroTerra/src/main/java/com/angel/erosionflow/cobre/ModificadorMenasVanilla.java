@@ -48,6 +48,22 @@ public final class ModificadorMenasVanilla implements BiomeModifier {
         return false;
     }
 
+    /**
+     * Bloques de mena vanilla que pueden aparecer en un chunk nuevo, incluidos
+     * los de las vetas por ruido de 1.18 (OreVeinifier): cualquier
+     * {@code minecraft:*_ore}, escombros antiguos y bloques de mena cruda de
+     * esas vetas. Se usa para barrer el chunk nuevo cuando
+     * {@code eliminarMenasVanilla=true}.
+     */
+    public static boolean esBloqueMenaVanilla(String bloqueId) {
+        if (bloqueId == null || !bloqueId.startsWith("minecraft:")) return false;
+        String path = bloqueId.substring("minecraft:".length());
+        if (path.endsWith("_ore")) return true;
+        if (path.equals("ancient_debris")) return true;
+        return path.equals("raw_iron_block") || path.equals("raw_copper_block")
+                || path.equals("raw_gold_block");
+    }
+
     @Override
     public void modify(Holder<Biome> biome, Phase phase, ModifiableBiomeInfo.BiomeInfo.Builder builder) {
         if (phase != Phase.REMOVE || !EFConfig.eliminarMenasVanilla()) return;

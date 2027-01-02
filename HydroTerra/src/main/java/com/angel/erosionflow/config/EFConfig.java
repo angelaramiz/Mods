@@ -289,7 +289,7 @@ public class EFConfig {
         BUILDER.push("geologia");
         VETAS_ACTIVAS = BUILDER.comment("H1-F6: genera vetas agrupadas de menas al crear chunks nuevos (false = sin generación)")
                 .define("generarVetas", true);
-        ELIMINAR_MENAS_VANILLA = BUILDER.comment("H1-F6: quita los features de menas dispersas (vanilla y equivalentes) de los biomas")
+        ELIMINAR_MENAS_VANILLA = BUILDER.comment("H1-F6 r1: quita features de mena del bioma y barre del chunk nuevo las menas vanilla (incluidas vetas por ruido 1.18 y bloques crudos)")
                 .define("eliminarMenasVanilla", true);
         INDICADORES_SUPERFICIE = BUILDER.comment("H1-F6: coloca manchas y fragmentos superficiales agrupados sobre las vetas")
                 .define("indicadoresSuperficie", true);

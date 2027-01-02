@@ -235,14 +235,17 @@ Implementación: `events/CommonEvents.java` (`onRegisterCommands`, `showAir`, `s
   [docs/VETAS_H1F6.md](docs/VETAS_H1F6.md).
 - Cada veta es un cuerpo continuo y denso de 8–15 bloques (filón, lente o bolsada) con
   grados `pobre`/`normal`/`rico` como estado del bloque (72/144/216 mB), envuelto por su
-  roca anfitriona y con indicadores superficiales agrupados (4–7 manchas + 2–4 fragmentos
-  de colores claros). Hay cobre garantizado cerca del spawn.
+  roca anfitriona y colocado entero (se reubica si hay bedrock; sustituye sandstone/agua).
+  Ronda 1: 2–3 vetas de cobre y 1–2 de hematita por chunk más minerales de distrito, en
+  capas; solo las vetas superficiales y completas llevan indicadores agrupados (4–7
+  manchas + 2–4 fragmentos claros, 32×32). Cobre garantizado a ≤8 bloques 3D del spawn real.
 - `ModificadorMenasVanilla` (`erosionflow:remove_vanilla_ores`) quita los features de
-  menas dispersas vanilla (carbón, hierro, cobre, oro, etc.) y equivalentes de los
-  biomas; configurable en `EFConfig` (`generarVetas`, `eliminarMenasVanilla`,
-  `indicadoresSuperficie`, sección `geologia`).
-- Diagnóstico: `/erosionflow geologia info|features|ubicar|contar|medir`
-  (`contar` y `medir` solo manuales, con permiso 2; nunca por tick).
+  menas dispersas vanilla y, en chunks nuevos, un barrido retira también las menas de las
+  vetas por ruido de 1.18 (`OreVeinifier`) y bloques crudos; configurable en `EFConfig`
+  (`generarVetas`, `eliminarMenasVanilla`, `indicadoresSuperficie`, sección `geologia`).
+- Diagnóstico: `/erosionflow geologia info|features|ubicar|contar|medir|auditar|spawn`
+  (`contar`/`medir`/`auditar` solo manuales, con permiso 2; `medir` es asíncrono por
+  forceload y reporta TPS/MSPT; nunca por tick).
 
 ## Estructura del repositorio
 

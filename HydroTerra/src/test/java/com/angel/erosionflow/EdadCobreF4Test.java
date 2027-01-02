@@ -61,12 +61,12 @@ public class EdadCobreF4Test extends BootstrapTest {
             assertEquals(cz, c.z() >> 4);
             assertTrue("anfitrión bajo la superficie", c.y() < -61);
         }
-        // no todas las chunks tienen veta (probabilidad ~40 %)
+        // H1-F6 ronda 1: densidad jugable; el cobre base está en todos los chunks (2-3 vetas).
         int conVeta = 0;
         for (int i = 0; i < 200; i++) {
             if (!GeneracionVetas.generarCobre(ctx(i, 5, 999L, false)).isEmpty()) conVeta++;
         }
-        assertTrue("probabilidad razonable: " + conVeta, conVeta > 30 && conVeta < 140);
+        assertTrue("cobre presente en todos los chunks (ronda 1): " + conVeta, conVeta == 200);
         // distintas chunk/seed dan vetas distintas
         assertNotEquals(a, GeneracionVetas.generarCobre(ctx(4, -2, 12345L, true)));
     }

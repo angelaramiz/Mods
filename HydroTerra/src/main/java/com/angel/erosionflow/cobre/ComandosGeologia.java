@@ -1,6 +1,5 @@
 package com.angel.erosionflow.cobre;
 
-import com.angel.erosionflow.blocks.EFBlocks;
 import com.angel.erosionflow.blocks.OreMineralBlock;
 import com.angel.erosionflow.config.EFConfig;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -11,24 +10,32 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.chunk.ChunkStatus;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
-/** Diagnóstico de geología H1-F6: info, features del bioma, ubicar, contar y medir. */
+/** Diagnóstico de geología H1-F6: info, features, ubicar, contar, medir, auditar y spawn. */
 public final class ComandosGeologia {
     private ComandosGeologia() {}
 
@@ -37,6 +44,7 @@ public final class ComandosGeologia {
                 .requires(src -> src.hasPermission(0))
                 .then(Commands.literal("info").executes(ComandosGeologia::info))
                 .then(Commands.literal("features").executes(ComandosGeologia::features))
+                .then(Commands.literal("spawn").executes(ComandosGeologia::spawn))
                 .then(Commands.literal("ubicar")
                         .then(Commands.argument("cx", IntegerArgumentType.integer(-1875000, 1875000))
                                 .then(Commands.argument("cz", IntegerArgumentType.integer(-1875000, 1875000))
@@ -51,7 +59,25 @@ public final class ComandosGeologia {
                         .then(Commands.argument("cx", IntegerArgumentType.integer(-1875000, 1875000))
                                 .then(Commands.argument("cz", IntegerArgumentType.integer(-1875000, 1875000))
                                         .then(Commands.argument("lado", IntegerArgumentType.integer(1, 32))
-                                                .executes(ComandosGeologia::medir))))));
+                                                .executes(ComandosGeologia::medir)))))
+                .then(Commands.literal("auditar")
+                        .requires(src -> src.hasPermission(2))
+                        .then(Commands.argument("cx", IntegerArgumentType.integer(-1875000, 1875000))
+                                .then(Commands.argument("cz", IntegerArgumentType.integer(-1875000, 1875000))
+                                        .then(Commands.argument("lado", IntegerArgumentType.integer(1, 32))
+                                                .executes(ComandosGeologia::auditar)))))
+                .then(Commands.literal("cargar")
+                        .requires(src -> src.hasPermission(2))
+                        .then(Commands.argument("cx", IntegerArgumentType.integer(-1875000, 1875000))
+                                .then(Commands.argument("cz", IntegerArgumentType.integer(-1875000, 1875000))
+                                        .then(Commands.argument("lado", IntegerArgumentType.integer(1, 32))
+                                                .executes(ComandosGeologia::cargar)))))
+                .then(Commands.literal("liberar")
+                        .requires(src -> src.hasPermission(2))
+                        .then(Commands.argument("cx", IntegerArgumentType.integer(-1875000, 1875000))
+                                .then(Commands.argument("cz", IntegerArgumentType.integer(-1875000, 1875000))
+                                        .then(Commands.argument("lado", IntegerArgumentType.integer(1, 32))
+                                                .executes(ComandosGeologia::liberar))))));
     }
 
     private static void envia(CommandSourceStack src, String texto) {
@@ -65,10 +91,16 @@ public final class ComandosGeologia {
                 EFConfig.vetasActivas(), EFConfig.eliminarMenasVanilla(), EFConfig.indicadoresSuperficie()));
         envia(src, "Proveedores de vetas: " + ApiVetas.mineralesRegistrados()
                 + " (total " + ApiVetas.totalProveedores() + ")");
-        envia(src, "Menas registradas: " + Rocas.Mineral.values().length
-                + " · probabilidad cobre/chunk=" + GeneracionVetas.PROBABILIDAD_COBRE
-                + " · otras/chunk=" + GeneracionVetas.PROBABILIDAD_OTRAS
-                + " · distrito=" + GeneracionVetas.DISTRITO_CHUNKS + "x" + GeneracionVetas.DISTRITO_CHUNKS);
+        envia(src, String.format(Locale.ROOT,
+                "Menas registradas: %d · cobre/chunk=%d+%.2f extra · hierro/chunk=%d+%.2f extra · distrito=%dx%d (prob %.2f) · máx vetas/chunk=%d · indicadores en vetas a <=%d bloques de superficie",
+                Rocas.Mineral.values().length,
+                GeneracionVetas.VETAS_COBRE_BASE, GeneracionVetas.PROBABILIDAD_COBRE_EXTRA,
+                GeneracionVetas.VETAS_HIERRO_BASE, GeneracionVetas.PROBABILIDAD_HIERRO_EXTRA,
+                GeneracionVetas.DISTRITO_CHUNKS, GeneracionVetas.DISTRITO_CHUNKS,
+                GeneracionVetas.PROBABILIDAD_OTRAS, GeneracionVetas.MAX_VETAS_POR_CHUNK,
+                GeneracionVetas.PROFUNDIDAD_MAX_INDICADORES));
+        BlockPos spawn = src.getLevel().getSharedSpawnPos();
+        envia(src, "Spawn del mundo: (" + spawn.getX() + "," + spawn.getY() + "," + spawn.getZ() + ")");
         informarFeatures(src);
         return 1;
     }
@@ -106,18 +138,56 @@ public final class ComandosGeologia {
         }
     }
 
+    private static int spawn(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel sl = ctx.getSource().getLevel();
+        BlockPos spawn = sl.getSharedSpawnPos();
+        int r = 16;
+        double best = Double.MAX_VALUE;
+        BlockPos mejor = null;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                for (int dy = -r; dy <= r; dy++) {
+                    BlockPos p = spawn.offset(dx, dy, dz);
+                    if (p.getY() < sl.getMinBuildHeight() || p.getY() >= sl.getMaxBuildHeight()) continue;
+                    if (!sl.isLoaded(p)) continue;
+                    BlockState st = sl.getBlockState(p);
+                    if (st.getBlock() instanceof OreMineralBlock ore) {
+                        Rocas.Mineral m = ore.mineral();
+                        if (m == Rocas.Mineral.MALAQUITA || m == Rocas.Mineral.COBRE_NATIVO) {
+                            double d = Math.sqrt(spawn.distSqr(p));
+                            if (d < best) {
+                                best = d;
+                                mejor = p;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (mejor == null) {
+            envia(ctx.getSource(), String.format(Locale.ROOT,
+                    "Spawn (%d,%d,%d): sin mena de cobre en radio %d",
+                    spawn.getX(), spawn.getY(), spawn.getZ(), r));
+            return 0;
+        }
+        envia(ctx.getSource(), String.format(Locale.ROOT,
+                "Spawn (%d,%d,%d): cobre real más cercano en (%d,%d,%d) · distancia 3D=%.3f bloques (%s)",
+                spawn.getX(), spawn.getY(), spawn.getZ(), mejor.getX(), mejor.getY(), mejor.getZ(),
+                best, best <= 8.0 ? "<=8 OK" : ">8 FALLA"));
+        return best <= 8.0 ? 1 : 0;
+    }
+
     private static int ubicar(CommandContext<CommandSourceStack> ctx) {
         ServerLevel sl = ctx.getSource().getLevel();
         int cx = IntegerArgumentType.getInteger(ctx, "cx");
         int cz = IntegerArgumentType.getInteger(ctx, "cz");
         int centroX = cx * 16 + 8, centroZ = cz * 16 + 8;
-        int sup = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                centroX, centroZ) - 1;
-        if (sup < sl.getMinBuildHeight() + 3) sup = sl.getMinBuildHeight() + 4;
+        int sup = VetasMundo.alturaSuelo(sl, centroX, centroZ);
         BlockPos spawn = sl.getSharedSpawnPos();
         boolean garant = (spawn.getX() >> 4) == cx && (spawn.getZ() >> 4) == cz;
         GeneracionVetas.Contexto c = new GeneracionVetas.Contexto(cx, cz, sl.getSeed(), sup, garant,
-                sl.getMinBuildHeight(), garant ? spawn.getX() : centroX, garant ? spawn.getZ() : centroZ);
+                sl.getMinBuildHeight(), garant ? spawn.getX() : centroX,
+                garant ? spawn.getZ() : centroZ, garant ? spawn.getY() : sup + 1);
         List<GeneracionVetas.Veta> vetas = ApiVetas.generar(c);
         envia(ctx.getSource(), "Chunk (" + cx + "," + cz + ") seed=" + sl.getSeed()
                 + " sup=" + sup + " garantizada=" + garant + " → " + vetas.size() + " veta(s)");
@@ -129,20 +199,29 @@ public final class ComandosGeologia {
                 else p++;
             }
             envia(ctx.getSource(), String.format(Locale.ROOT,
-                    "  %s en %s · centro (%d,%d,%d) · menas=%d (p%d/n%d/r%d) · anfitrion=%d · manchas=%d · fragmentos=%d",
+                    "  %s en %s · centro (%d,%d,%d) · menas=%d (p%d/n%d/r%d) · anfitrion=%d · manchas=%d · fragmentos=%d · prof=%d",
                     v.mineral().id(), v.bloqueAnfitrion(), v.centroX(), v.centroY(), v.centroZ(),
-                    v.menas().size(), p, n, r, v.anfitrion().size(), v.manchas().size(), v.fragmentos().size()));
-            StringBuilder ms = new StringBuilder();
-            for (GeneracionVetas.Mancha m : v.manchas()) {
-                ms.append(" (").append(m.x()).append(',').append(m.y()).append(',').append(m.z()).append(')');
+                    v.menas().size(), p, n, r, v.anfitrion().size(), v.manchas().size(),
+                    v.fragmentos().size(), v.profundidad()));
+            if (!v.manchas().isEmpty() || !v.fragmentos().isEmpty()) {
+                StringBuilder ms = new StringBuilder();
+                for (GeneracionVetas.Mancha m : v.manchas()) {
+                    ms.append(" (").append(m.x()).append(',').append(m.y()).append(',').append(m.z()).append(')');
+                }
+                StringBuilder fs = new StringBuilder();
+                for (GeneracionVetas.Celda f : v.fragmentos()) {
+                    fs.append(" (").append(f.x()).append(',').append(f.y()).append(',').append(f.z()).append(')');
+                }
+                envia(ctx.getSource(), "    manchas:" + ms + " · fragmentos:" + fs);
             }
-            StringBuilder fs = new StringBuilder();
-            for (GeneracionVetas.Celda f : v.fragmentos()) {
-                fs.append(" (").append(f.x()).append(',').append(f.y()).append(',').append(f.z()).append(')');
-            }
-            envia(ctx.getSource(), "    manchas:" + ms + " · fragmentos:" + fs);
         }
         return 1;
+    }
+
+    private static boolean esMenaVanilla(String id) {
+        if (!ModificadorMenasVanilla.esBloqueMenaVanilla(id)) return false;
+        String path = id.substring("minecraft:".length());
+        return path.endsWith("_ore") || path.equals("ancient_debris");
     }
 
     private static int contar(CommandContext<CommandSourceStack> ctx) {
@@ -163,6 +242,7 @@ public final class ComandosGeologia {
             Map<String, Integer> indicadores = new LinkedHashMap<>();
             Map<String, Integer> grados = new LinkedHashMap<>();
             Map<String, Integer> vanilla = new LinkedHashMap<>();
+            Map<String, Integer> crudos = new LinkedHashMap<>();
             int otros = 0;
             BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
             for (int x = minX; x <= maxX; x++) {
@@ -182,9 +262,11 @@ public final class ComandosGeologia {
                             grados.merge(m + ":" + g.id(), 1, Integer::sum);
                         } else if (id.endsWith("_stain") || id.endsWith("_fragment")) {
                             indicadores.merge(id, 1, Integer::sum);
-                        } else if (key.getNamespace().equals("minecraft")
-                                && (key.getPath().endsWith("_ore") || key.getPath().equals("ancient_debris"))) {
+                        } else if (esMenaVanilla(id)) {
                             vanilla.merge(id, 1, Integer::sum);
+                        } else if (key.getNamespace().equals("minecraft")
+                                && key.getPath().startsWith("raw_") && key.getPath().endsWith("_block")) {
+                            crudos.merge(id, 1, Integer::sum);
                         } else if (key.getNamespace().equals("erosionflow") && key.getPath().endsWith("_ore")) {
                             otros++;
                         }
@@ -194,8 +276,12 @@ public final class ComandosGeologia {
             envia(ctx.getSource(), String.format(Locale.ROOT,
                     "Conteo [%d,%d,%d]..[%d,%d,%d] volumen=%d: menas=%s · grados=%s",
                     minX, minY, minZ, maxX, maxY, maxZ, volumen, menas, grados));
+            int totalVanilla = 0;
+            for (int v : vanilla.values()) totalVanilla += v;
+            for (int v : crudos.values()) totalVanilla += v;
             envia(ctx.getSource(), "Indicadores=" + indicadores
-                    + " · menas vanilla dispersas=" + vanilla + (vanilla.isEmpty() ? " (0 OK)" : " (HAY VANILLA)")
+                    + " · menas vanilla=" + vanilla + " crudos=" + crudos
+                    + (totalVanilla == 0 ? " (0 OK)" : " (HAY VANILLA)")
                     + " · otras menas erosionflow=" + otros);
             return 1;
         } catch (Exception e) {
@@ -209,52 +295,217 @@ public final class ComandosGeologia {
         int cx0 = IntegerArgumentType.getInteger(ctx, "cx");
         int cz0 = IntegerArgumentType.getInteger(ctx, "cz");
         int lado = IntegerArgumentType.getInteger(ctx, "lado");
-        // Drena la cola previa (p. ej. chunks del spawn) para que la medición
-        // solo cuente lo generado por esta llamada.
-        VetasMundo.procesarTodosPendientes(sl);
-        VetasMundo.reiniciarMetricas();
-        List<Long> tiempos = new ArrayList<>();
-        int generados = 0, yaExistian = 0;
-        for (int dx = 0; dx < lado; dx++) {
-            for (int dz = 0; dz < lado; dz++) {
-                int cx = cx0 + dx, cz = cz0 + dz;
-                if (sl.getChunkSource().getChunkNow(cx, cz) != null) {
-                    yaExistian++;
-                    continue;
-                }
-                long t0 = System.nanoTime();
-                sl.getChunk(cx * 16 + 8, cz * 16 + 8);
-                long dt = System.nanoTime() - t0;
-                tiempos.add(dt);
-                generados++;
-            }
+        return MedidorGeologia.iniciar(sl, ctx.getSource(), cx0, cz0, lado);
+    }
+
+    private static int cargar(CommandContext<CommandSourceStack> ctx) {
+        return MedidorGeologia.iniciarCarga(ctx.getSource().getLevel(), ctx.getSource(),
+                IntegerArgumentType.getInteger(ctx, "cx"),
+                IntegerArgumentType.getInteger(ctx, "cz"),
+                IntegerArgumentType.getInteger(ctx, "lado"));
+    }
+
+    private static int liberar(CommandContext<CommandSourceStack> ctx) {
+        int n = MedidorGeologia.liberarArea(ctx.getSource().getLevel(),
+                IntegerArgumentType.getInteger(ctx, "cx"),
+                IntegerArgumentType.getInteger(ctx, "cz"),
+                IntegerArgumentType.getInteger(ctx, "lado"));
+        envia(ctx.getSource(), "Tickets de carga liberados para " + n + " chunks.");
+        return 1;
+    }
+
+    private record Pos3(int x, int y, int z) {}
+
+    private static boolean bloqueInteresante(BlockState st) {
+        if (st.isAir()) return false;
+        if (st.getBlock() instanceof OreMineralBlock) return true;
+        ResourceLocation key = ForgeRegistries.BLOCKS.getKey(st.getBlock());
+        if (key == null) return false;
+        String id = key.toString();
+        if (ModificadorMenasVanilla.esBloqueMenaVanilla(id)) return true;
+        return mineralDeIndicador(id) != null;
+    }
+
+    private static Rocas.Mineral mineralDeIndicador(String id) {
+        for (Rocas.Mineral m : Rocas.Mineral.values()) {
+            if (id.equals(m.bloqueMancha()) || id.equals(m.bloqueFragmento())) return m;
         }
-        long tCola0 = System.nanoTime();
-        int procesadosCola = VetasMundo.procesarTodosPendientes(sl);
-        long tCola = System.nanoTime() - tCola0;
-        if (tiempos.isEmpty()) {
-            envia(ctx.getSource(), "No se generaron chunks nuevos (todos existían: " + yaExistian + ")");
+        return null;
+    }
+
+    private static int auditar(CommandContext<CommandSourceStack> ctx) {
+        try {
+            ServerLevel sl = ctx.getSource().getLevel();
+            int cx0 = IntegerArgumentType.getInteger(ctx, "cx");
+            int cz0 = IntegerArgumentType.getInteger(ctx, "cz");
+            int lado = IntegerArgumentType.getInteger(ctx, "lado");
+            int totalChunks = lado * lado;
+            Map<Rocas.Mineral, Set<Pos3>> menasPos = new EnumMap<>(Rocas.Mineral.class);
+            Map<Rocas.Mineral, Integer> counts = new EnumMap<>(Rocas.Mineral.class);
+            Map<Rocas.Mineral, List<Pos3>> indic = new EnumMap<>(Rocas.Mineral.class);
+            Map<String, Integer> vanilla = new LinkedHashMap<>();
+            for (int dx = 0; dx < lado; dx++) {
+                for (int dz = 0; dz < lado; dz++) {
+                    int cx = cx0 + dx, cz = cz0 + dz;
+                    LevelChunk lc = sl.getChunkSource().getChunkNow(cx, cz);
+                    if (lc == null || !lc.getStatus().isOrAfter(ChunkStatus.FULL)) {
+                        envia(ctx.getSource(), "Auditar: chunk no cargado/FULL (" + cx + "," + cz
+                                + "); usa forceload y espera a que generen todos.");
+                        return 0;
+                    }
+                    int baseCX = cx << 4, baseCZ = cz << 4;
+                    LevelChunkSection[] secs = lc.getSections();
+                    for (int i = 0; i < secs.length; i++) {
+                        LevelChunkSection sec = secs[i];
+                        if (sec == null || sec.hasOnlyAir()) continue;
+                        if (!sec.maybeHas(ComandosGeologia::bloqueInteresante)) continue;
+                        int baseY = sl.getSectionYFromSectionIndex(i) << 4;
+                        for (int ly = 0; ly < 16; ly++) {
+                            for (int lx = 0; lx < 16; lx++) {
+                                for (int lz = 0; lz < 16; lz++) {
+                                    BlockState st = sec.getBlockState(lx, ly, lz);
+                                    if (st.isAir()) continue;
+                                    int wx = baseCX + lx, wy = baseY + ly, wz = baseCZ + lz;
+                                    if (st.getBlock() instanceof OreMineralBlock ore) {
+                                        Rocas.Mineral m = ore.mineral();
+                                        menasPos.computeIfAbsent(m, k -> new HashSet<>()).add(new Pos3(wx, wy, wz));
+                                        counts.merge(m, 1, Integer::sum);
+                                    } else {
+                                        ResourceLocation key = ForgeRegistries.BLOCKS.getKey(st.getBlock());
+                                        if (key == null) continue;
+                                        String id = key.toString();
+                                        if (ModificadorMenasVanilla.esBloqueMenaVanilla(id)) {
+                                            vanilla.merge(id, 1, Integer::sum);
+                                        } else {
+                                            Rocas.Mineral mi = mineralDeIndicador(id);
+                                            if (mi != null) {
+                                                indic.computeIfAbsent(mi, k -> new ArrayList<>())
+                                                        .add(new Pos3(wx, wy, wz));
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            // Grupos conectados por mineral (conexión por caras).
+            int totalGrupos = 0, violaciones = 0, minTam = Integer.MAX_VALUE, maxTam = 0;
+            StringBuilder detalleViol = new StringBuilder();
+            for (Rocas.Mineral m : Rocas.Mineral.values()) {
+                Set<Pos3> set = menasPos.getOrDefault(m, Set.of());
+                Set<Pos3> vistos = new HashSet<>();
+                int gruposM = 0, minM = Integer.MAX_VALUE, maxM = 0, violM = 0;
+                int[][] dirs = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+                for (Pos3 p : set) {
+                    if (!vistos.add(p)) continue;
+                    gruposM++;
+                    int n = 0;
+                    ArrayDeque<Pos3> q = new ArrayDeque<>();
+                    q.add(p);
+                    while (!q.isEmpty()) {
+                        Pos3 c = q.poll();
+                        n++;
+                        for (int[] d : dirs) {
+                            Pos3 np = new Pos3(c.x() + d[0], c.y() + d[1], c.z() + d[2]);
+                            if (set.contains(np) && vistos.add(np)) q.add(np);
+                        }
+                    }
+                    minM = Math.min(minM, n);
+                    maxM = Math.max(maxM, n);
+                    if (n < 8 || n > 15) {
+                        violM++;
+                        if (detalleViol.length() < 600) {
+                            detalleViol.append(' ').append(m.id()).append(':').append(n);
+                        }
+                    }
+                }
+                if (gruposM > 0) {
+                    totalGrupos += gruposM;
+                    violaciones += violM;
+                    minTam = Math.min(minTam, minM);
+                    maxTam = Math.max(maxTam, maxM);
+                }
+            }
+            if (totalGrupos == 0) { minTam = 0; maxTam = 0; }
+            // Indicadores huérfanos: >12 bloques 3D de cualquier mena del mismo mineral.
+            int totalInd = 0, huerfanos = 0;
+            double maxDist = 0;
+            List<Double> dists = new ArrayList<>();
+            for (Rocas.Mineral m : Rocas.Mineral.values()) {
+                List<Pos3> lista = indic.get(m);
+                if (lista == null) continue;
+                Set<Pos3> ores = menasPos.getOrDefault(m, Set.of());
+                for (Pos3 ind : lista) {
+                    totalInd++;
+                    if (ores.isEmpty()) {
+                        huerfanos++;
+                        maxDist = Double.POSITIVE_INFINITY;
+                        continue;
+                    }
+                    double best = Double.MAX_VALUE;
+                    for (Pos3 o : ores) {
+                        double ddx = ind.x() - o.x(), ddy = ind.y() - o.y(), ddz = ind.z() - o.z();
+                        double d = Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz);
+                        if (d < best) best = d;
+                    }
+                    dists.add(best);
+                    if (best > 12.0) huerfanos++;
+                    if (best > maxDist) maxDist = best;
+                }
+            }
+            Collections.sort(dists);
+            double medianaDist = dists.isEmpty() ? 0 : dists.get(dists.size() / 2);
+            // Cobre real más cercano al spawn (3D, bloques colocados).
+            BlockPos spawn = sl.getSharedSpawnPos();
+            double mejorCobre = Double.MAX_VALUE;
+            Pos3 posCobre = null;
+            for (Rocas.Mineral m : new Rocas.Mineral[]{Rocas.Mineral.MALAQUITA, Rocas.Mineral.COBRE_NATIVO}) {
+                for (Pos3 o : menasPos.getOrDefault(m, Set.of())) {
+                    double dx = o.x() - spawn.getX(), dy = o.y() - spawn.getY(), dz = o.z() - spawn.getZ();
+                    double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                    if (d < mejorCobre) {
+                        mejorCobre = d;
+                        posCobre = o;
+                    }
+                }
+            }
+            int cobreBloques = counts.getOrDefault(Rocas.Mineral.MALAQUITA, 0)
+                    + counts.getOrDefault(Rocas.Mineral.COBRE_NATIVO, 0);
+            int hierroBloques = counts.getOrDefault(Rocas.Mineral.HEMATITA, 0);
+            int totalVanilla = 0;
+            for (int v : vanilla.values()) totalVanilla += v;
+            envia(ctx.getSource(), String.format(Locale.ROOT,
+                    "Auditoría geología chunk (%d,%d) lado=%d = %d chunks FULL · spawn=(%d,%d,%d)",
+                    cx0, cz0, lado, totalChunks, spawn.getX(), spawn.getY(), spawn.getZ()));
+            envia(ctx.getSource(), "Vanilla: menas=" + vanilla + " total=" + totalVanilla
+                    + (totalVanilla == 0 ? " (0 OK)" : " (HAY VANILLA)"));
+            envia(ctx.getSource(), String.format(Locale.ROOT,
+                    "Vetas ErosionFlow: bloques por mineral=%s · grupos=%d · tamaño grupos min=%d max=%d · violaciones(<8 o >15)=%d%s",
+                    counts, totalGrupos, minTam, maxTam, violaciones,
+                    detalleViol.length() == 0 ? "" : " [" + detalleViol.toString().trim() + "]"));
+            envia(ctx.getSource(), String.format(Locale.ROOT,
+                    "Indicadores: total=%d · huérfanos(>12 bloques de mena propia)=%d · dist media/mediana/max=%.2f/%.2f/%.2f",
+                    totalInd, huerfanos,
+                    dists.isEmpty() ? 0.0 : dists.stream().mapToDouble(Double::doubleValue).average().orElse(0),
+                    medianaDist, maxDist));
+            if (posCobre == null) {
+                envia(ctx.getSource(), "Cobre al spawn: ninguna mena de cobre en el área auditada");
+            } else {
+                envia(ctx.getSource(), String.format(Locale.ROOT,
+                        "Cobre al spawn: más cercano (%d,%d,%d) · distancia 3D=%.3f bloques (%s)",
+                        posCobre.x(), posCobre.y(), posCobre.z(), mejorCobre,
+                        mejorCobre <= 8.0 ? "<=8 OK" : ">8 FALLA"));
+            }
+            envia(ctx.getSource(), String.format(Locale.ROOT,
+                    "Densidad real: hierro=%.1f bloques/100 chunks (%d) · cobre=%.1f bloques/100 chunks (%d)",
+                    hierroBloques * 100.0 / totalChunks, hierroBloques,
+                    cobreBloques * 100.0 / totalChunks, cobreBloques));
+            return 1;
+        } catch (Exception e) {
+            ctx.getSource().sendFailure(Component.literal("Error en auditoría: " + e));
             return 0;
         }
-        List<Long> orden = new ArrayList<>(tiempos);
-        java.util.Collections.sort(orden);
-        double suma = 0;
-        for (long t : orden) suma += t;
-        double media = suma / orden.size() / 1e6;
-        double mediana = orden.get(orden.size() / 2) / 1e6;
-        double p95 = orden.get(Math.min(orden.size() - 1, (int) Math.ceil(orden.size() * 0.95) - 1)) / 1e6;
-        double min = orden.get(0) / 1e6;
-        double max = orden.get(orden.size() - 1) / 1e6;
-        double colocacion = VetasMundo.nanosGeneracion() / 1e6;
-        envia(ctx.getSource(), String.format(Locale.ROOT,
-                "Medición geología: chunks nuevos=%d (existían=%d) · creación chunk ms [media %.3f · mediana %.3f · p95 %.3f · min %.3f · max %.3f] · total creación %.1f ms",
-                generados, yaExistian, media, mediana, p95, min, max, suma / 1e6));
-        envia(ctx.getSource(), String.format(Locale.ROOT,
-                "Vetas: chunks con veta=%d/%d (procesados cola=%d) · colocación total %.1f ms · %.3f ms/chunk procesado · coste total (creación+colocación) %.3f ms/chunk",
-                VetasMundo.chunksConVeta(), VetasMundo.chunksProcesados(), procesadosCola,
-                colocacion, VetasMundo.chunksProcesados() == 0 ? 0.0
-                        : colocacion / VetasMundo.chunksProcesados(),
-                (suma + tCola) / 1e6 / generados));
-        return 1;
     }
 }

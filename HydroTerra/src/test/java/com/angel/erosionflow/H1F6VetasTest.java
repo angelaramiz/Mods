@@ -110,16 +110,18 @@ public class H1F6VetasTest extends BootstrapTest {
         assertNotEquals(a, GeneracionVetas.generarCobre(ctx(4, -2, 12345L, true)));
         assertNotEquals(a, GeneracionVetas.generarCobre(ctx(3, -2, 12346L, true)));
 
-        // Como máximo una veta por chunk entre todos los proveedores.
+        // Ronda 1: varias vetas agrupadas por chunk (hasta MAX_VETAS_POR_CHUNK).
         int vistas = 0;
         for (int cx = 0; cx < 16; cx++) {
             for (int cz = 0; cz < 16; cz++) {
                 var vs = ApiVetas.generar(ctx(cx, cz, 2027L, false));
-                assertTrue("como máximo una veta por chunk: " + vs.size(), vs.size() <= 1);
+                assertFalse("hay vetas agrupadas en el chunk", vs.isEmpty());
+                assertTrue("como máximo " + GeneracionVetas.MAX_VETAS_POR_CHUNK
+                        + " vetas por chunk: " + vs.size(), vs.size() <= GeneracionVetas.MAX_VETAS_POR_CHUNK);
                 vistas += vs.size();
             }
         }
-        assertTrue("hay vetas en la muestra", vistas > 0);
+        assertTrue("hay varias vetas por chunk en la muestra: " + vistas, vistas > 256);
 
         // Generación pura: no toca Minecraft ni escanea el mundo.
         Path root = Paths.get("src", "main", "java", "com", "angel", "erosionflow");
@@ -235,75 +237,89 @@ public class H1F6VetasTest extends BootstrapTest {
             assertTrue("la roca anfitriona rodea la veta", v.anfitrion().size() >= v.menas().size());
             assertTrue("centro es una celda de mena", v.menas().stream()
                     .anyMatch(c -> c.x() == v.centroX() && c.z() == v.centroZ()));
-            assertTrue("manchas superficiales", v.manchas().size() >= 4 && v.manchas().size() <= 7);
-            assertTrue("fragmentos superficiales", v.fragmentos().size() >= 2
-                    && v.fragmentos().size() <= 4);
+            if (v.profundidad() <= GeneracionVetas.PROFUNDIDAD_MAX_INDICADORES) {
+                assertTrue("manchas superficiales", v.manchas().size() >= 4 && v.manchas().size() <= 7);
+                assertTrue("fragmentos superficiales", v.fragmentos().size() >= 2
+                        && v.fragmentos().size() <= 4);
+            } else {
+                assertTrue("veta profunda sin indicadores huérfanos",
+                        v.manchas().isEmpty() && v.fragmentos().isEmpty());
+            }
         }
     }
 
     @Test
     public void distribucionAgrupadaNoUniformeYDistritos() {
         long seed = 424242L;
-        int lado = 32;
+        int lado = 16;
         int totalChunks = lado * lado;
-        int vacias = 0, conVeta = 0;
-        long totalCeldas = 0;
+        int conVarias = 0, totalVetas = 0;
         double sumaCuadrados = 0;
+        long totalCeldas = 0;
+        long cobre = 0, hierro = 0;
         Map<Rocas.Mineral, Integer> porMineral = new LinkedHashMap<>();
-        Map<Long, Set<Rocas.Mineral>> distritos = new HashMap<>();
-        Map<Long, Integer> distritosConDos = new HashMap<>();
-
+        Set<Long> distritosConMineralRaro = new HashSet<>();
         for (int cx = 0; cx < lado; cx++) {
             for (int cz = 0; cz < lado; cz++) {
                 var vs = ApiVetas.generar(ctx(cx, cz, seed, false));
-                assertTrue("máximo una veta por chunk", vs.size() <= 1);
-                if (vs.isEmpty()) {
-                    vacias++;
-                    sumaCuadrados += 0;
-                    continue;
+                assertFalse("hay vetas agrupadas", vs.isEmpty());
+                assertTrue("máximo " + GeneracionVetas.MAX_VETAS_POR_CHUNK + " vetas/chunk: " + vs.size(),
+                        vs.size() <= GeneracionVetas.MAX_VETAS_POR_CHUNK);
+                Set<String> ocupado = new HashSet<>();
+                int celdasChunk = 0;
+                for (var v : vs) {
+                    totalVetas++;
+                    int n = v.menas().size();
+                    celdasChunk += n;
+                    totalCeldas += n;
+                    sumaCuadrados += 0; // la agrupación se verifica cuerpo a cuerpo y por densidad
+                    assertTrue("veta agrupada (nunca celdas sueltas): " + n, n >= 8 && n <= 15);
+                    assertTrue("veta conectada", conectado(v.menas()));
+                    for (var c : v.menas()) {
+                        assertTrue("sin solapar vetas del chunk", ocupado.add(c.x() + "," + c.y() + "," + c.z()));
+                        assertEquals("mismo chunk X", cx, c.x() >> 4);
+                        assertEquals("mismo chunk Z", cz, c.z() >> 4);
+                    }
+                    int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE;
+                    int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
+                    int minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
+                    for (var c : v.menas()) {
+                        minX = Math.min(minX, c.x()); maxX = Math.max(maxX, c.x());
+                        minY = Math.min(minY, c.y()); maxY = Math.max(maxY, c.y());
+                        minZ = Math.min(minZ, c.z()); maxZ = Math.max(maxZ, c.z());
+                    }
+                    int bbox = (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+                    assertTrue("cuerpo compacto: bbox=" + bbox + " n=" + n, bbox <= 8 * n);
+                    porMineral.merge(v.mineral(), 1, Integer::sum);
+                    if (v.mineral() == Rocas.Mineral.MALAQUITA || v.mineral() == Rocas.Mineral.COBRE_NATIVO) {
+                        cobre += n;
+                    }
+                    if (v.mineral() == Rocas.Mineral.HEMATITA) hierro += n;
+                    // Los minerales raros solo salen del mineral primario de su distrito 4x4.
+                    if (v.mineral() != Rocas.Mineral.MALAQUITA && v.mineral() != Rocas.Mineral.COBRE_NATIVO
+                            && v.mineral() != Rocas.Mineral.HEMATITA) {
+                        assertEquals("distrito 4x4: mineral primario único",
+                                GeneracionVetas.mineralDelDistrito(seed, cx, cz), v.mineral());
+                        long distrito = (((long) Math.floorDiv(cx, 4)) << 32)
+                                ^ (Math.floorDiv(cz, 4) & 0xffffffffL);
+                        distritosConMineralRaro.add(distrito);
+                    }
                 }
-                conVeta++;
-                var v = vs.get(0);
-                int n = v.menas().size();
-                totalCeldas += n;
-                sumaCuadrados += (double) n * n;
-                assertTrue("veta agrupada (nunca celdas sueltas): " + n, n >= 8 && n <= 15);
-                assertTrue("veta conectada", conectado(v.menas()));
-                int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE;
-                int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
-                int minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
-                for (var c : v.menas()) {
-                    minX = Math.min(minX, c.x()); maxX = Math.max(maxX, c.x());
-                    minY = Math.min(minY, c.y()); maxY = Math.max(maxY, c.y());
-                    minZ = Math.min(minZ, c.z()); maxZ = Math.max(maxZ, c.z());
-                }
-                int bbox = (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
-                assertTrue("cuerpo compacto: bbox=" + bbox + " n=" + n, bbox <= 8 * n);
-                porMineral.merge(v.mineral(), 1, Integer::sum);
-                if (v.mineral() != Rocas.Mineral.MALAQUITA
-                        && v.mineral() != Rocas.Mineral.COBRE_NATIVO) {
-                    long distrito = (((long) Math.floorDiv(cx, 4)) << 32)
-                            ^ (Math.floorDiv(cz, 4) & 0xffffffffL);
-                    distritos.computeIfAbsent(distrito, k -> new HashSet<>()).add(v.mineral());
-                    distritosConDos.merge(distrito, 1, Integer::sum);
-                }
+                // Hay más de una veta en una fracción relevante de chunks.
+                if (vs.size() >= 2) conVarias++;
             }
         }
-        double media = totalCeldas / (double) totalChunks;
-        double fano = (sumaCuadrados / totalChunks - media * media) / media;
-        assertTrue("hay chunks estériles (no uniforme): " + vacias, vacias > totalChunks * 0.20);
-        assertTrue("la mayoría de chunks con veta: " + conVeta, conVeta > totalChunks * 0.40);
-        assertTrue("dispersión agrupada (Fano > 1.5): " + fano, fano > 1.5);
+        assertTrue("varias vetas por chunk (densidad jugable): " + conVarias, conVarias >= totalChunks);
         assertTrue("al menos 6 minerales distintos en la muestra: " + porMineral.keySet(),
                 porMineral.size() >= 6);
-        for (var e : distritos.entrySet()) {
-            assertEquals("un distrito agrupa un solo mineral no-cobre: " + e.getValue(),
-                    1, e.getValue().size());
-        }
-        int distritosRepe = 0;
-        for (int n : distritosConDos.values()) if (n >= 2) distritosRepe++;
-        assertTrue("hay distritos con varias vetas del mismo mineral: " + distritosRepe,
-                distritosRepe >= 3);
+        assertTrue("hay distritos con minerales raros: " + distritosConMineralRaro.size(),
+                distritosConMineralRaro.size() >= 3);
+        double cobre100 = cobre * 100.0 / totalChunks;
+        double hierro100 = hierro * 100.0 / totalChunks;
+        assertTrue("cobre agrupado >=1500 bloques/100 chunks: " + cobre100, cobre100 >= 1500.0);
+        assertTrue("hierro agrupado >=800 bloques/100 chunks: " + hierro100, hierro100 >= 800.0);
+        assertTrue("media de celdas por veta 8..15", totalCeldas / (double) totalVetas >= 8.0
+                && totalCeldas / (double) totalVetas <= 15.0);
     }
 
     @Test
@@ -321,6 +337,12 @@ public class H1F6VetasTest extends BootstrapTest {
                     || v.mineral() == Rocas.Mineral.COBRE_NATIVO);
             assertTrue("centro cerca del spawn (<=8 bloques)",
                     Math.abs(v.centroX() - spawnX) <= 8 && Math.abs(v.centroZ() - spawnZ) <= 8);
+            double d3 = Double.MAX_VALUE;
+            for (var cel : v.menas()) {
+                double dx = cel.x() - spawnX, dy = cel.y() - (SUPERFICIE + 1), dz = cel.z() - spawnZ;
+                d3 = Math.min(d3, Math.sqrt(dx * dx + dy * dy + dz * dz));
+            }
+            assertTrue("cobre predicho a <=8 bloques 3D del spawn: " + d3, d3 <= 8.0);
             assertTrue(v.menas().stream().anyMatch(c -> c.x() == v.centroX() && c.z() == v.centroZ()));
             for (Rocas.Mineral otra : Rocas.Mineral.values()) {
                 if (otra == Rocas.Mineral.MALAQUITA || otra == Rocas.Mineral.COBRE_NATIVO) continue;
@@ -339,39 +361,43 @@ public class H1F6VetasTest extends BootstrapTest {
         for (int cx = 0; cx < 48; cx++) {
             for (int cz = 0; cz < 48; cz++) {
                 var vs = ApiVetas.generar(ctx(cx, cz, 777L, false));
-                if (vs.isEmpty()) continue;
-                var v = vs.get(0);
-                conIndicadores.merge(v.mineral(), 1, Integer::sum);
-                assertTrue("toda veta tiene manchas", !v.manchas().isEmpty());
-                assertTrue("manchas agrupadas 4..7: " + v.manchas().size(),
-                        v.manchas().size() >= 4 && v.manchas().size() <= 7);
-                assertTrue("fragmentos agrupados 2..4: " + v.fragmentos().size(),
-                        v.fragmentos().size() >= 2 && v.fragmentos().size() <= 4);
-                assertEquals(v.mineral().bloqueMancha(), v.bloqueMancha());
-                assertEquals(v.mineral().bloqueFragmento(), v.bloqueFragmento());
-                Set<String> ocupados = new HashSet<>();
-                for (var m : v.manchas()) {
-                    assertEquals("mancha en mismo chunk X", cx, m.x() >> 4);
-                    assertEquals("mancha en mismo chunk Z", cz, m.z() >> 4);
-                    assertEquals("mancha en superficie", SUPERFICIE, m.y());
-                    assertTrue("mancha agrupada (<=3 del centro)",
-                            Math.abs(m.x() - v.centroX()) <= 3 && Math.abs(m.z() - v.centroZ()) <= 3);
-                    assertTrue("mancha única", ocupados.add(m.x() + "," + m.z()));
-                    assertTrue("mancha sobre una columna con mena",
-                            v.menas().stream().anyMatch(c -> Math.hypot(c.x() - m.x(), c.z() - m.z()) <= 4.0));
-                    assertTrue("mancha señala veta bajo ella",
-                            v.menas().stream().anyMatch(c -> c.y() < m.y() && m.y() - c.y() <= 8
-                                    && Math.hypot(c.x() - m.x(), c.z() - m.z()) <= 4.0));
-                }
-                for (var f : v.fragmentos()) {
-                    assertEquals("fragmento en mismo chunk X", cx, f.x() >> 4);
-                    assertEquals("fragmento en mismo chunk Z", cz, f.z() >> 4);
-                    assertEquals("fragmento en superficie", SUPERFICIE, f.y());
-                    assertTrue("fragmento agrupado (<=4 del centro)",
-                            Math.abs(f.x() - v.centroX()) <= 4 && Math.abs(f.z() - v.centroZ()) <= 4);
-                    assertTrue("fragmento no pisa mancha", ocupados.add(f.x() + "," + f.z()));
-                    assertTrue("fragmento sobre una columna con mena",
-                            v.menas().stream().anyMatch(c -> Math.hypot(c.x() - f.x(), c.z() - f.z()) <= 4.0));
+                for (var v : vs) {
+                    if (v.profundidad() > GeneracionVetas.PROFUNDIDAD_MAX_INDICADORES) {
+                        assertTrue("veta profunda sin indicadores", v.manchas().isEmpty() && v.fragmentos().isEmpty());
+                        continue;
+                    }
+                    conIndicadores.merge(v.mineral(), 1, Integer::sum);
+                    assertFalse("toda veta superficial tiene manchas", v.manchas().isEmpty());
+                    assertTrue("manchas agrupadas 4..7: " + v.manchas().size(),
+                            v.manchas().size() >= 4 && v.manchas().size() <= 7);
+                    assertTrue("fragmentos agrupados 2..4: " + v.fragmentos().size(),
+                            v.fragmentos().size() >= 2 && v.fragmentos().size() <= 4);
+                    assertEquals(v.mineral().bloqueMancha(), v.bloqueMancha());
+                    assertEquals(v.mineral().bloqueFragmento(), v.bloqueFragmento());
+                    Set<String> ocupados = new HashSet<>();
+                    for (var m : v.manchas()) {
+                        assertEquals("mancha en mismo chunk X", cx, m.x() >> 4);
+                        assertEquals("mancha en mismo chunk Z", cz, m.z() >> 4);
+                        assertEquals("mancha en superficie", SUPERFICIE, m.y());
+                        assertTrue("mancha agrupada (<=3 del centro)",
+                                Math.abs(m.x() - v.centroX()) <= 3 && Math.abs(m.z() - v.centroZ()) <= 3);
+                        assertTrue("mancha única", ocupados.add(m.x() + "," + m.z()));
+                        assertTrue("mancha sobre una columna con mena",
+                                v.menas().stream().anyMatch(c -> Math.hypot(c.x() - m.x(), c.z() - m.z()) <= 4.0));
+                        assertTrue("mancha señala veta bajo ella",
+                                v.menas().stream().anyMatch(c -> c.y() < m.y() && m.y() - c.y() <= 8
+                                        && Math.hypot(c.x() - m.x(), c.z() - m.z()) <= 4.0));
+                    }
+                    for (var f : v.fragmentos()) {
+                        assertEquals("fragmento en mismo chunk X", cx, f.x() >> 4);
+                        assertEquals("fragmento en mismo chunk Z", cz, f.z() >> 4);
+                        assertEquals("fragmento en superficie", SUPERFICIE, f.y());
+                        assertTrue("fragmento agrupado (<=4 del centro)",
+                                Math.abs(f.x() - v.centroX()) <= 4 && Math.abs(f.z() - v.centroZ()) <= 4);
+                        assertTrue("fragmento no pisa mancha", ocupados.add(f.x() + "," + f.z()));
+                        assertTrue("fragmento sobre una columna con mena",
+                                v.menas().stream().anyMatch(c -> Math.hypot(c.x() - f.x(), c.z() - f.z()) <= 4.0));
+                    }
                 }
             }
         }

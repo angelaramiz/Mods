@@ -158,17 +158,43 @@ public final class Rocas {
         return Optional.empty();
     }
 
-    /** Bloques que la generación puede sustituir por roca anfitriona o mena. */
+    /**
+     * Bloques naturales que una veta completa (mena o su roca anfitriona) puede
+     * sustituir sin dejar huecos (H1-F6 fix r1): incluye areniscas, agua, hielo,
+     * arcilla, grava, tierra y todas las variantes naturales de roca. Nunca
+     * incluye bedrock, bloques técnicos ni menas/indicadores ya existentes.
+     */
+    public static boolean reemplazableParaVeta(String bloqueId) {
+        if (bloqueId == null) return false;
+        if (bloqueId.equals("erosionflow:limestone")) return true;
+        if (!bloqueId.startsWith("minecraft:")) return false;
+        String p = bloqueId.substring("minecraft:".length());
+        if (p.equals("bedrock") || p.equals("barrier") || p.equals("structure_block")
+                || p.equals("jigsaw") || p.equals("command_block") || p.equals("light")
+                || p.endsWith("_ore") || p.startsWith("raw_") || p.startsWith("chest")
+                || p.equals("spawner") || p.startsWith("end_portal") || p.startsWith("nether_portal")) {
+            return false;
+        }
+        return switch (p) {
+            case "stone", "deepslate", "cobbled_deepslate", "andesite", "diorite", "granite",
+                    "tuff", "dripstone_block", "dirt", "coarse_dirt", "rooted_dirt",
+                    "grass_block", "podzol", "mycelium", "moss_block", "mud", "clay",
+                    "gravel", "sand", "red_sand", "suspicious_sand", "suspicious_gravel",
+                    "sandstone", "smooth_sandstone", "cut_sandstone", "chiseled_sandstone",
+                    "red_sandstone", "smooth_red_sandstone", "cut_red_sandstone",
+                    "chiseled_red_sandstone", "terracotta", "calcite", "basalt",
+                    "smooth_basalt", "water", "ice", "packed_ice", "blue_ice",
+                    "snow_block", "powder_snow", "air", "cave_air", "void_air" -> true;
+            default -> p.endsWith("_terracotta");
+        };
+    }
+
+    /** Compatibilidad H1-F6: bloques naturales del subsuelo que se pueden sustituir. */
     public static boolean reemplazableEnSubsuelo(String bloqueId) {
         if (bloqueId == null) return false;
-        return switch (bloqueId) {
-            case "minecraft:stone", "minecraft:deepslate", "minecraft:andesite",
-                    "minecraft:diorite", "minecraft:granite", "minecraft:tuff",
-                    "minecraft:dirt", "minecraft:coarse_dirt", "minecraft:gravel",
-                    "minecraft:sand", "minecraft:red_sand", "minecraft:terracotta",
-                    "minecraft:calcite", "minecraft:basalt", "erosionflow:limestone" -> true;
-            default -> false;
-        };
+        if (bloqueId.endsWith("_air")) return false;
+        if (bloqueId.equals("minecraft:water") || bloqueId.equals("minecraft:ice")) return true;
+        return reemplazableParaVeta(bloqueId);
     }
 
     /** Suelo superficial que la mancha o el fragmento pueden sustituir sin dejar huecos. */
@@ -177,9 +203,12 @@ public final class Rocas {
         return switch (bloqueId) {
             case "minecraft:grass_block", "minecraft:dirt", "minecraft:coarse_dirt",
                     "minecraft:rooted_dirt", "minecraft:podzol", "minecraft:moss_block",
-                    "minecraft:stone", "minecraft:sand", "minecraft:red_sand",
-                    "minecraft:gravel", "minecraft:terracotta", "minecraft:calcite",
-                    "minecraft:tuff", "erosionflow:limestone" -> true;
+                    "minecraft:stone", "minecraft:deepslate", "minecraft:andesite",
+                    "minecraft:diorite", "minecraft:granite", "minecraft:sand",
+                    "minecraft:red_sand", "minecraft:sandstone", "minecraft:red_sandstone",
+                    "minecraft:gravel", "minecraft:clay", "minecraft:mud",
+                    "minecraft:terracotta", "minecraft:calcite", "minecraft:tuff",
+                    "minecraft:basalt", "erosionflow:limestone" -> true;
             default -> false;
         };
     }
