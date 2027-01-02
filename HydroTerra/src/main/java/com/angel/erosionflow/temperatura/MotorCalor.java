@@ -220,6 +220,10 @@ public final class MotorCalor {
             if (stateA.getBlock() instanceof BloqueTermicoVigilado vigilado) {
                 vigilado.alCambiarTemperatura(sl, pos, stateA, ent.getValue(), nueva, ahora);
             }
+            // H3-F13: solo se evalúa si la temperatura cambió en un bloque activo.
+            if (Math.abs(nueva - ent.getValue()) > 1e-6 && sl.getBlockState(pos).getBlock() == stateA.getBlock()) {
+                FundicionMetal.evaluarBloque(sl, pos, stateA, nueva, ahora);
+            }
         }
         for (Map.Entry<Long, Double> ent : deltas.entrySet()) {
             long key = ent.getKey();
@@ -237,6 +241,9 @@ public final class MotorCalor {
                     TemperaturaMundo.materialIdDe(ns), TemperaturaMundo.masaDe(ns));
             if (ns.getBlock() instanceof BloqueTermicoVigilado vigilado) {
                 vigilado.alCambiarTemperatura(sl, np, ns, ModeloTemperatura.AMBIENTE_C, nueva, ahora);
+            }
+            if (sl.getBlockState(np).getBlock() == ns.getBlock()) {
+                FundicionMetal.evaluarBloque(sl, np, ns, nueva, ahora);
             }
             cambio = true;
         }

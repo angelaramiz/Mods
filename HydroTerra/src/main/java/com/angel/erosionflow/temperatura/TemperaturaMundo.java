@@ -48,7 +48,8 @@ public final class TemperaturaMundo {
             t = Termica.leerTemperaturaBE(be, ahora, vel);
         }
         double enMapa = MapaCalor.get(sl).getTemperatura(pos, ahora, vel);
-        return Math.max(t, enMapa);
+        double fundido = FundidosActivos.temperatura(sl, pos);
+        return Math.max(t, Math.max(enMapa, fundido));
     }
 
     public static double getTemperatura(Level level, BlockPos pos) {
@@ -60,6 +61,10 @@ public final class TemperaturaMundo {
     public static double setTemperatura(net.minecraft.server.level.ServerLevel sl,
                                         BlockPos pos, double tempC, long ahora) {
         BlockState state = sl.getBlockState(pos);
+        // H3-F13/F14: el metal fundido en el mundo vive en FundidosActivos.
+        if (state.getBlock() instanceof com.angel.erosionflow.blocks.MoltenMetalBlock) {
+            return FundidosActivos.fijarTemperatura(sl, pos, tempC);
+        }
         double antes = getTemperatura(sl, pos, ahora);
         String mat = materialIdDe(state);
         double masa = masaDe(state);
@@ -70,6 +75,17 @@ public final class TemperaturaMundo {
         }
         if (state.getBlock() instanceof BloqueTermicoVigilado vigilado) {
             vigilado.alCambiarTemperatura(sl, pos, state, antes, efectiva, ahora);
+        }
+        // H3-F13: única regla de fusión para cualquier fuente de calor.
+        if (state.getBlock() != sl.getBlockState(pos).getBlock()) {
+            // El bloque cambió (p. ej. el marco de cobre ya se fundió en su vigilado).
+            return efectiva;
+        }
+        if (FundicionMetal.evaluarBloque(sl, pos, state, efectiva, ahora)) {
+            BlockState nueva = sl.getBlockState(pos);
+            if (nueva.getBlock() instanceof com.angel.erosionflow.blocks.MoltenMetalBlock) {
+                return FundidosActivos.temperatura(sl, pos);
+            }
         }
         return efectiva;
     }

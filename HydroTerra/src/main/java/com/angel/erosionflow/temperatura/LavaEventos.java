@@ -84,11 +84,9 @@ public class LavaEventos {
                     pos.getZ() + 0.5, 8, 0.25, 0.2, 0.25, 0.02);
             sl.playSound(null, pos, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.7F, 0.8F);
         } else if (r == ReglasLava.Resultado.FUNDIDO) {
-            LiquidBlock fundido = EFFluids.bloqueFundido(asoc.materialId());
-            if (fundido != null) {
-                sl.setBlockAndUpdate(pos, fundido.defaultBlockState());
-                MapaCalor.get(sl).eliminar(pos);
-                sl.playSound(null, pos, SoundEvents.BUCKET_EMPTY_LAVA, SoundSource.BLOCKS, 0.7F, 0.8F);
+            // H3-F13: misma ruta compartida que cualquier otra fuente de calor.
+            if (EFFluids.bloqueFundido(asoc.materialId()) != null) {
+                FundicionMetal.colocarBloqueFundido(sl, pos, asoc.materialId());
             }
         } else if (r == ReglasLava.Resultado.CALIENTA) {
             // bloque metálico que aún no funde: asegurar que entra al motor térmico
@@ -120,9 +118,10 @@ public class LavaEventos {
                 || sl.getFluidState(pos).getType() == Fluids.LAVA
                 || sl.getFluidState(pos.below()).getType() == Fluids.LAVA;
         if (!lava) return;
-        int yLava = sl.getFluidState(pos).getType() == Fluids.LAVA ? pos.getY() : pos.getY() - 1;
-        double lavaT = TemperaturaLava.temperatura(yLava);
+        BlockPos lavaPos = sl.getFluidState(pos).getType() == Fluids.LAVA ? pos : pos.below();
+        double lavaT = TemperaturaLava.temperatura(lavaPos.getY());
         String id = Termica.idItem(stack);
+        if (ReglasLava.esEscoria(id)) return; // la escoria ya flota; no se reprocesa
         AsociacionMaterial asoc = Materiales.asociacionDe(id).orElse(null);
         if (asoc == null) return;
         Material mat = Materiales.tablaActiva().porId(asoc.materialId()).orElse(null);
@@ -130,7 +129,9 @@ public class LavaEventos {
         switch (r) {
             case ESCORIA -> {
                 ie.setItem(new ItemStack(EFItems.SLAG.get(), stack.getCount()));
-                sl.sendParticles(ParticleTypes.LARGE_SMOKE, ie.getX(), ie.getY() + 0.2, ie.getZ(),
+                // H3-F13b: la escoria flota visible, determinista e inmune a quemarse.
+                ItemFlotanteLava.anclar(sl, ie, ie.getX(), ie.getZ(), lavaPos);
+                sl.sendParticles(ParticleTypes.LARGE_SMOKE, ie.getX(), ie.getY() + 0.15, ie.getZ(),
                         5, 0.15, 0.1, 0.15, 0.02);
                 sl.playSound(null, pos, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 0.9F);
             }
@@ -140,14 +141,13 @@ public class LavaEventos {
             case FUNDIDO -> {
                 double totalMb = stack.getCount() * ModeloTemperatura.masaMb(asoc.forma());
                 boolean colocado = false;
-                if (asoc.forma() == com.angel.erosionflow.materiales.FormaMaterial.BLOQUE) {
+                if (asoc.forma() == com.angel.erosionflow.materiales.FormaMaterial.BLOQUE
+                        && EFFluids.bloqueFundido(asoc.materialId()) != null) {
+                    colocado = true;
                     for (int i = 0; i < stack.getCount(); i++) {
-                        LiquidBlock fundido = EFFluids.bloqueFundido(asoc.materialId());
-                        if (fundido == null) break;
                         BlockPos destino = i == 0 ? pos : pos.above(i);
                         if (destino.equals(pos) || sl.getBlockState(destino).canBeReplaced()) {
-                            sl.setBlockAndUpdate(destino, fundido.defaultBlockState());
-                            colocado = true;
+                            FundicionMetal.colocarBloqueFundido(sl, destino, asoc.materialId());
                         } else {
                             colocado = false;
                             break;
@@ -158,12 +158,16 @@ public class LavaEventos {
                         break;
                     }
                 }
+                // H3-F13b: gota determinista flotando en el sitio donde cayó el ítem.
                 ItemStack gota = com.angel.erosionflow.items.ItemGotaFundida.crear(
                         asoc.materialId(), totalMb);
-                ItemEntity nueva = new ItemEntity(sl, ie.getX(), ie.getY() + 0.2, ie.getZ(), gota);
-                nueva.setDefaultPickUpDelay();
-                sl.addFreshEntity(nueva);
+                double gx = ie.getX(), gz = ie.getZ();
                 ie.discard();
+                ItemEntity nueva = new ItemEntity(sl, gx, lavaPos.getY() + 1.0, gz, gota);
+                nueva.setDefaultPickUpDelay();
+                nueva.setDeltaMovement(0.0, 0.0, 0.0);
+                sl.addFreshEntity(nueva);
+                ItemFlotanteLava.anclar(sl, nueva, gx, gz, lavaPos);
             }
             case CALIENTA -> {
                 // metal que aún no funde: se calienta y se empuja fuera de la lava sin perderse

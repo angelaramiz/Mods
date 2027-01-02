@@ -44,9 +44,42 @@ public final class FundidosActivos {
         Material mat = Materiales.tablaActiva().porId(materialId).orElse(null);
         if (mat == null || !mat.esMetalElaborado()) return;
         Map<BlockPos, Dato> mapa = ACTIVOS.computeIfAbsent(sl, k -> new HashMap<>());
+        BlockPos clave = pos.immutable();
+        Dato existente = mapa.get(clave);
+        if (existente != null && materialId.equals(existente.materialId)) {
+            // Ya registrado: una actualización de estado/vecino no reinicia su temperatura.
+            return;
+        }
         double t0 = MetalFundido.temperaturaInicial(mat);
-        mapa.put(pos.immutable(), new Dato(materialId, t0, sl.getGameTime()));
+        // Nace ya a temperatura inicial en el mismo tick (nunca 20 °C).
+        mapa.put(clave, new Dato(materialId, t0, sl.getGameTime()));
         FuegoMetal.ignitar(sl, pos);
+        // Sincroniza de inmediato para que el cliente/Jade no vean un instante frío.
+        if (!sl.players().isEmpty()) {
+            SincronizacionCalor.enviar(sl, sl.getGameTime());
+        }
+    }
+
+    /** Fija la temperatura de un bloque fundido activo (comando/mezcla); lo registra si falta. */
+    public static double fijarTemperatura(ServerLevel sl, BlockPos pos, double tempC) {
+        double t = Double.isFinite(tempC) ? Math.max(ModeloTemperatura.AMBIENTE_C, tempC)
+                : ModeloTemperatura.AMBIENTE_C;
+        Map<BlockPos, Dato> mapa = ACTIVOS.computeIfAbsent(sl, k -> new HashMap<>());
+        Dato d = mapa.get(pos);
+        if (d == null) {
+            if (sl.getBlockState(pos).getBlock() instanceof MoltenMetalBlock m) {
+                Material mat = Materiales.tablaActiva().porId(m.materialId()).orElse(null);
+                if (mat != null) {
+                    mapa.put(pos.immutable(), new Dato(m.materialId(), t, sl.getGameTime()));
+                    if (!sl.players().isEmpty()) SincronizacionCalor.enviar(sl, sl.getGameTime());
+                }
+            }
+        } else {
+            d.tempC = t;
+            d.tick = sl.getGameTime();
+            if (!sl.players().isEmpty()) SincronizacionCalor.enviar(sl, sl.getGameTime());
+        }
+        return t;
     }
 
     public static void quitar(ServerLevel sl, BlockPos pos) {

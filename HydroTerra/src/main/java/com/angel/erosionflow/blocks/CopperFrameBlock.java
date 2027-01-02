@@ -46,15 +46,9 @@ public class CopperFrameBlock extends Block implements BloqueTermicoVigilado {
     private void fundir(ServerLevel sl, BlockPos pos) {
         BlockState estado = sl.getBlockState(pos);
         if (!(estado.getBlock() instanceof CopperFrameBlock)) return;
-        sl.removeBlock(pos, false);
-        MapaCalor.get(sl).eliminar(pos);
-        ItemEntity gota = new ItemEntity(sl, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                ItemGotaFundida.crear(MarcoCobreLogica.MATERIAL, MarcoCobreLogica.masaMb()));
-        gota.setDefaultPickUpDelay();
-        sl.addFreshEntity(gota);
-        sl.sendParticles(ParticleTypes.LAVA, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5,
-                8, 0.25, 0.2, 0.25, 0.02);
-        sl.playSound(null, pos, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.7F, 1.1F);
+        // H3-F13: misma lógica compartida que el resto de metales (gota de 576 mB).
+        com.angel.erosionflow.temperatura.FundicionMetal.soltarGota(
+                sl, pos, MarcoCobreLogica.MATERIAL, MarcoCobreLogica.masaMb());
         ControladoresMarco.notificarCambio(sl, pos);
     }
 
