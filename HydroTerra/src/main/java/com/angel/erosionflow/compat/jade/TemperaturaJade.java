@@ -95,6 +95,31 @@ public class TemperaturaJade implements IBlockComponentProvider, IServerDataProv
                 .orElse(null);
     }
 
+    private static boolean esMetalLiquido(BlockState state, BlockEntity be) {
+        ResourceLocation key = ForgeRegistries.BLOCKS.getKey(state.getBlock());
+        if (key != null && key.getPath().startsWith("molten_")) return true;
+        if (be instanceof com.angel.erosionflow.multiblock.MoldBlockEntity m && m.tieneMetal()) return true;
+        if (be instanceof com.angel.erosionflow.multiblock.CrucibleBlockEntity c && c.tieneFundido()) return true;
+        return false;
+    }
+
+    private static Material materialDinamico(BlockState state, BlockEntity be) {
+        if (be instanceof com.angel.erosionflow.multiblock.MoldBlockEntity m && m.tieneMetal()) {
+            return com.angel.erosionflow.client.ClientMaterialCache.tabla().porId(m.material()).orElse(null);
+        }
+        if (be instanceof com.angel.erosionflow.multiblock.CrucibleBlockEntity c && c.tieneFundido()) {
+            return com.angel.erosionflow.client.ClientMaterialCache.tabla().porId(c.materialFundido()).orElse(null);
+        }
+        return materialDeBloque(state);
+    }
+
+    private static net.minecraft.network.chat.Component lineaSegunEstado(double t, BlockState state, BlockEntity be) {
+        Material mat = materialDinamico(state, be);
+        return esMetalLiquido(state, be)
+                ? FormatoTemperatura.lineaFundida(t, mat)
+                : FormatoTemperatura.linea(t, mat);
+    }
+
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
         CompoundTag tag = accessor.getServerData();
@@ -104,8 +129,8 @@ public class TemperaturaJade implements IBlockComponentProvider, IServerDataProv
 
         if (tag.contains("TempC")) {
             double t = tag.getDouble("TempC");
-            Material mat = esLava(state) ? null : materialDeBloque(state);
-            tooltip.add(FormatoTemperatura.linea(t, mat));
+            if (esLava(state)) tooltip.add(FormatoTemperatura.linea(t, null));
+            else tooltip.add(lineaSegunEstado(t, state, accessor.getBlockEntity()));
             mostrado = true;
         } else if (esLava(state)) {
             tooltip.add(FormatoTemperatura.linea(TemperaturaLava.temperatura(pos.getY()), null));
@@ -116,7 +141,7 @@ public class TemperaturaJade implements IBlockComponentProvider, IServerDataProv
             boolean asociado = key != null && Materiales.asociacionDe(key.toString()).isPresent();
             if (erosionflow || asociado) {
                 double t = ClientCalorCache.temperatura(pos);
-                tooltip.add(FormatoTemperatura.linea(t, materialDeBloque(state)));
+                tooltip.add(lineaSegunEstado(t, state, accessor.getBlockEntity()));
                 mostrado = true;
             }
         }

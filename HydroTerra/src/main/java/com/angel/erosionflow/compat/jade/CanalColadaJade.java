@@ -57,6 +57,12 @@ public class CanalColadaJade implements IBlockComponentProvider, IServerDataProv
         } else {
             tooltip.add(Component.translatable("jade.erosionflow.canal_vacio").withStyle(ChatFormatting.GRAY));
         }
+        if (!mat.isEmpty() && mb > 1e-6) {
+            var material = com.angel.erosionflow.materiales.Materiales.tablaActiva().porId(mat).orElse(null);
+            tooltip.add(tag.getBoolean("Tapon")
+                    ? com.angel.erosionflow.temperatura.FormatoTemperatura.linea(temp, material)
+                    : com.angel.erosionflow.temperatura.FormatoTemperatura.lineaFundida(temp, material));
+        }
         tooltip.add(Component.translatable("jade.erosionflow.canal_limite",
                 ModeloTemperatura.formatearCelsius(tag.getDouble("LimiteC"))).withStyle(ChatFormatting.DARK_GRAY));
     }

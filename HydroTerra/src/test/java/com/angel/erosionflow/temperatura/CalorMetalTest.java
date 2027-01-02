@@ -18,23 +18,25 @@ public class CalorMetalTest {
 
     @Test
     public void capasEmisivasExistenYSon32x32() throws Exception {
-        for (int i = 1; i < CalorMetal.CAPAS.length; i++) {
-            String ref = CalorMetal.CAPAS[i];
-            String ruta = ref.substring(ref.indexOf(':') + 1);
-            Path png = Paths.get("src", "main", "resources", "assets", "erosionflow").resolve(ruta);
-            assertTrue("falta capa emisiva " + png, Files.exists(png));
-            var img = ImageIO.read(png.toFile());
-            assertNotNull(img);
-            assertEquals(32, img.getWidth());
-            assertEquals(32, img.getHeight());
-        }
+        String ref = CalorMetal.CAPA_UNIFORME;
+        String ruta = ref.substring(ref.indexOf(':') + 1);
+        Path png = Paths.get("src", "main", "resources", "assets", "erosionflow").resolve(ruta);
+        assertTrue("falta capa emisiva " + png, Files.exists(png));
+        var img = ImageIO.read(png.toFile());
+        assertNotNull(img);
+        assertEquals(32, img.getWidth());
+        assertEquals(32, img.getHeight());
         assertEquals("frío no lleva capa (no crea datos en bloques fríos)",
                 "", CalorMetal.capaParaEstado(EstadoTermico.FRIO));
         Material hierro = Materiales.porId("iron").orElseThrow();
-        assertEquals(CalorMetal.CAPAS[1], CalorMetal.capaPara(100, hierro));
-        assertEquals(CalorMetal.CAPAS[2], CalorMetal.capaPara(300, hierro));
-        assertEquals(CalorMetal.CAPAS[3], CalorMetal.capaPara(1120, hierro));
-        assertEquals(CalorMetal.CAPAS[4], CalorMetal.capaPara(1600, hierro));
+        // H3-F12: una sola capa continua; antes de 500 °C no hay brillo
+        assertEquals("", CalorMetal.capaPara(100, hierro));
+        assertEquals("", CalorMetal.capaPara(300, hierro));
+        assertEquals("", CalorMetal.capaPara(500, hierro));
+        assertEquals(CalorMetal.CAPA_UNIFORME, CalorMetal.capaPara(550, hierro));
+        assertEquals(CalorMetal.CAPA_UNIFORME, CalorMetal.capaPara(1120, hierro));
+        assertEquals(CalorMetal.CAPA_UNIFORME, CalorMetal.capaPara(1500, hierro));
+        assertTrue(CalorMetal.esBloqueMetal("erosionflow:copper_frame"));
     }
 
     @Test

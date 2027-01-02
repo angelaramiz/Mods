@@ -52,8 +52,8 @@ public class H6F0Test extends BootstrapTest {
         Component c = ComandosTermicos.componenteLava(63);
         List<TranslatableContents> ts = traducciones(c);
         assertTrue(ts.stream().anyMatch(t -> t.getKey().equals("comando.erosionflow.lava")));
-        assertTrue("debe incluir estado.erosionflow.al_rojo como componente traducible",
-                ts.stream().anyMatch(t -> t.getKey().equals("estado.erosionflow.al_rojo")));
+        assertTrue("debe incluir estado.erosionflow.amarillo como componente traducible",
+                ts.stream().anyMatch(t -> t.getKey().equals("estado.erosionflow.amarillo")));
         assertTrue(ts.stream().noneMatch(t -> t.getKey().contains("red-hot")));
     }
 
@@ -62,7 +62,7 @@ public class H6F0Test extends BootstrapTest {
         Component c = ComandosTermicos.componenteItem(Component.literal("Acero"), 1100.0, "");
         List<TranslatableContents> ts = traducciones(c);
         assertTrue(ts.stream().anyMatch(t -> t.getKey().equals("comando.erosionflow.mano")));
-        assertTrue(ts.stream().anyMatch(t -> t.getKey().equals("estado.erosionflow.al_rojo")));
+        assertTrue(ts.stream().anyMatch(t -> t.getKey().equals("estado.erosionflow.amarillo")));
     }
 
     @Test

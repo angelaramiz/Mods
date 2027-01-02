@@ -13,29 +13,51 @@ public final class CalorMetal {
 
     private CalorMetal() {}
 
-    /** Textura de capa emisiva (32x32) por estado; índice 0 = frío (sin capa). */
-    public static final String[] CAPAS = {
-            "",
-            "erosionflow:textures/block/metal_overlay_tibio.png",
-            "erosionflow:textures/block/metal_overlay_caliente.png",
-            "erosionflow:textures/block/metal_overlay_al_rojo.png",
-            "erosionflow:textures/block/metal_overlay_fundido.png"
-    };
+    /** H3-F12: una sola textura uniforme blanca 32x32, tintada por vértice. */
+    public static final String CAPA_UNIFORME =
+            "erosionflow:textures/block/metal_overlay_brillo.png";
 
+    /** @deprecated H3-F12 usa una única capa tintada; se conserva por compatibilidad. */
+    @Deprecated
+    public static final String[] CAPAS = {"", CAPA_UNIFORME};
+
+    /** Textura única de la capa térmica (vacía si el estado es frío). */
     public static String capaParaEstado(EstadoTermico estado) {
-        if (estado == null) return CAPAS[0];
-        return CAPAS[Math.max(0, Math.min(CAPAS.length - 1, estado.indice()))];
+        if (estado == null || estado == EstadoTermico.FRIO) return "";
+        return CAPA_UNIFORME;
     }
 
+    /** Textura única si la temperatura produce algo de brillo; vacía si no. */
     public static String capaPara(double tempC, Material material) {
-        return capaParaEstado(ModeloTemperatura.estado(tempC, material));
+        return EscalaBrilloTermico.argb(tempC, material) == 0 ? "" : CAPA_UNIFORME;
+    }
+
+    /** ¿Hay brillo visible (alfa > 0) a esta temperatura? */
+    public static boolean brilla(double tempC, Material material) {
+        return EscalaBrilloTermico.argb(tempC, material) != 0;
     }
 
     /** ¿El id es un bloque de metal ya elaborado asociado en la tabla? */
     public static boolean esBloqueMetal(String bloqueId) {
         if (bloqueId == null) return false;
         AsociacionMaterial a = Materiales.asociacionDe(bloqueId).orElse(null);
-        if (a == null || a.forma() != FormaMaterial.BLOQUE) return false;
+        if (a == null || (a.forma() != FormaMaterial.BLOQUE && a.forma() != FormaMaterial.MARCO)) {
+            return false;
+        }
+        Material m = Materiales.tablaActiva().porId(a.materialId()).orElse(null);
+        return m != null && m.esMetalElaborado();
+    }
+
+    /** ¿El id corresponde a un ítem de metal elaborado que debe teñirse? */
+    public static boolean esItemMetal(String itemId) {
+        if (itemId == null) return false;
+        AsociacionMaterial a = Materiales.asociacionDe(itemId).orElse(null);
+        if (a == null) return false;
+        FormaMaterial forma = a.forma();
+        if (forma != FormaMaterial.LINGOTE && forma != FormaMaterial.LAMINA
+                && forma != FormaMaterial.BLOQUE && forma != FormaMaterial.MARCO) {
+            return false;
+        }
         Material m = Materiales.tablaActiva().porId(a.materialId()).orElse(null);
         return m != null && m.esMetalElaborado();
     }

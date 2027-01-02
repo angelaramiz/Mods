@@ -110,6 +110,12 @@ public class EFConfig {
     public static final ForgeConfigSpec.DoubleValue BESSEMER_VAPOR_POR_TICK;
     public static final ForgeConfigSpec.IntValue BESSEMER_INTERVALO_TICKS;
 
+    // ---- H3-F12: brillo térmico continuo ----
+    /** Luz real opcional en el mundo para metales calientes (desactivada por defecto). */
+    public static final ForgeConfigSpec.BooleanValue BRILLO_LUZ_MUNDO;
+    /** Nivel máximo de luz real (0–12) cuando BRILLO_LUZ_MUNDO está activo. */
+    public static final ForgeConfigSpec.IntValue BRILLO_LUZ_MUNDO_MAX;
+
     static {
         BUILDER.push("erosionflow");
         LITH_TICK_INTERVAL = BUILDER.comment("Intervalo en ticks entre procesos de litificación por chunk")
@@ -222,6 +228,12 @@ public class EFConfig {
         BESSEMER_INTERVALO_TICKS = BUILDER.comment("H12-F2: ticks entre pasos de proceso del convertidor activo")
                 .defineInRange("bessemerIntervaloTicks", 5, 1, 20);
         BUILDER.pop();
+        BUILDER.push("brillo_termico");
+        BRILLO_LUZ_MUNDO = BUILDER.comment("H3-F12: luz real opcional en el mundo para bloques de metal calientes (desactivada por defecto)")
+                .define("luzMetalCaliente", false);
+        BRILLO_LUZ_MUNDO_MAX = BUILDER.comment("H3-F12: nivel máximo de luz real (0-12) cuando luzMetalCaliente está activa")
+                .defineInRange("luzMetalCalienteMax", 8, 0, 12);
+        BUILDER.pop();
         BUILDER.push("edad_cobre");
         CARBONIZACION_TICKS = BUILDER.comment("H18-F1: ticks base de la pila de carbonización con multiplicadorTiempo=1 (24,000 = 1 día)")
                 .defineInRange("carbonizacionTicks", 24000, 20, 240000);
@@ -289,6 +301,24 @@ public class EFConfig {
                 .defineInRange("multiplicadorRecuperacion", 1.0, 0.0, 5.0);
         BUILDER.pop();
         SPEC = BUILDER.build();
+    }
+
+    /** ¿Está activa la luz real opcional? Segura si la config aún no cargó. */
+    public static boolean luzMetalActiva() {
+        try {
+            return BRILLO_LUZ_MUNDO.get();
+        } catch (RuntimeException | LinkageError sinConfig) {
+            return false;
+        }
+    }
+
+    /** Nivel máximo de luz real (0..12), con valor seguro por defecto. */
+    public static int luzMetalMax() {
+        try {
+            return Math.max(0, Math.min(12, BRILLO_LUZ_MUNDO_MAX.get()));
+        } catch (RuntimeException | LinkageError sinConfig) {
+            return 8;
+        }
     }
 
     /** Multiplicador global de tiempo activo, saneado (nunca <= 0, nunca NaN). */

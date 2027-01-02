@@ -63,6 +63,8 @@ public class Texturas32Test {
         todas.addAll(pngs("item"));
         todas.addAll(pngs("block"));
         for (Path png : todas) {
+            // H3-F12: capa térmica uniforme blanca 32x32 a propósito (se tiñe por vértice).
+            if (png.getFileName().toString().equals("metal_overlay_brillo.png")) continue;
             BufferedImage img = ImageIO.read(png.toFile());
             int uniformes = 0;
             int total = 0;

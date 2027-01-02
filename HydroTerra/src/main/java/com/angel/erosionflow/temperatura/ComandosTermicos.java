@@ -73,25 +73,25 @@ public final class ComandosTermicos {
         double t = TemperaturaLava.temperatura(y);
         String celsius = ModeloTemperatura.formatearCelsius(t);
         return Component.translatable("comando.erosionflow.lava", y, celsius, celsius,
-                FormatoTemperatura.estadoConColor(ModeloTemperatura.estado(t)));
+                FormatoTemperatura.estadoAbsoluto(t));
     }
 
     /** Línea traducible de ítem en mano (H6-F0): estado como componente traducible. */
     public static Component componenteItem(Component nombre, double tempC, String objetoId) {
         var material = ModeloTemperatura.materialDeObjeto(objetoId, com.angel.erosionflow.materiales.Materiales.tablaActiva());
-        EstadoTermico e = ModeloTemperatura.estado(tempC, material);
+        boolean liquido = objetoId != null && objetoId.startsWith("erosionflow:molten_");
         return Component.translatable("comando.erosionflow.mano", nombre,
                 ModeloTemperatura.formatearCelsius(tempC),
-                FormatoTemperatura.estadoConColor(e));
+                FormatoTemperatura.estado(tempC, material, liquido));
     }
 
     /** Línea traducible de bloque (mismo formato que las anteriores). */
     public static Component componenteBloque(BlockPos pos, Component nombreBloque, double tempC, String objetoId) {
         var material = ModeloTemperatura.materialDeObjeto(objetoId, com.angel.erosionflow.materiales.Materiales.tablaActiva());
-        EstadoTermico e = ModeloTemperatura.estado(tempC, material);
+        boolean liquido = objetoId != null && objetoId.startsWith("erosionflow:molten_");
         return Component.translatable("comando.erosionflow.bloque", pos.getX(), pos.getY(), pos.getZ(),
                 nombreBloque, ModeloTemperatura.formatearCelsius(tempC),
-                FormatoTemperatura.estadoConColor(e));
+                FormatoTemperatura.estado(tempC, material, liquido));
     }
 
     private static int mostrarFuentes(CommandSourceStack src) {
@@ -174,12 +174,6 @@ public final class ComandosTermicos {
 
     private static double velocidad() {
         return EFConfig.velocidadTermica();
-    }
-
-    private static String estadoTexto(double t, String objetoId) {
-        var material = ModeloTemperatura.materialDeObjeto(objetoId, com.angel.erosionflow.materiales.Materiales.tablaActiva());
-        EstadoTermico e = ModeloTemperatura.estado(t, material);
-        return Component.translatable(e.translationKey()).getString();
     }
 
     private static Component lineaItem(ItemStack stack, long ahora) {

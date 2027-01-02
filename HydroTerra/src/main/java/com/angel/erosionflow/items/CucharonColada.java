@@ -90,6 +90,9 @@ public class CucharonColada extends Item {
                         Math.round(masaMb(stack)),
                         com.angel.erosionflow.temperatura.ModeloTemperatura.formatearCelsius(temperaturaC(stack)))
                 .withStyle(ChatFormatting.GOLD));
+        var matMetal = com.angel.erosionflow.materiales.Materiales.tablaActiva().porId(mat).orElse(null);
+        tooltip.add(com.angel.erosionflow.temperatura.FormatoTemperatura.lineaFundida(
+                temperaturaC(stack), matMetal));
         String estado = estadoAcero(stack);
         if (!estado.isEmpty()) {
             tooltip.add(Component.translatable(com.angel.erosionflow.cobre.EstadoAcero.claveTraduccion(estado))

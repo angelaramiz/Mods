@@ -80,6 +80,7 @@ public class TemperaturaEventos {
         if (event.getLevel() instanceof ServerLevel sl
                 && event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk lc) {
             MapaCalor.get(sl).descargarChunk(lc.getPos());
+            LuzCalorMetal.quitarChunk(sl, lc.getPos());
         }
     }
 
@@ -114,6 +115,9 @@ public class TemperaturaEventos {
         long ahora = sl.getGameTime();
         if (ahora % TransferenciaTermica.activos().intervaloTicks() == 0L) {
             MotorCalor.tick(sl);
+        }
+        if (ahora % 10L == 0L) {
+            LuzCalorMetal.actualizar(sl);
         }
         if (ahora % 5L == 0L) FundidosActivos.tick(sl, ahora);
         if (ahora % 20L == 0L) SincronizacionCalor.enviar(sl, ahora);
