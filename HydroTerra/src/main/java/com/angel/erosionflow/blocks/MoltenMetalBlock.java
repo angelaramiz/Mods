@@ -2,7 +2,6 @@ package com.angel.erosionflow.blocks;
 
 import com.angel.erosionflow.temperatura.FundicionMetal;
 import com.angel.erosionflow.temperatura.FundidosActivos;
-import com.angel.erosionflow.temperatura.PepitasFlujo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -43,16 +42,12 @@ public class MoltenMetalBlock extends LiquidBlock {
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         if (!state.is(newState.getBlock()) && level instanceof ServerLevel sl) {
-            FundidosActivos.quitar(sl, pos);
-            // H3-F13 adenda H3-F15: una celda de flujo no-fuente nunca se pierde.
-            // Al solidificar (o si el flujo se corta/retira) suelta pepitas
-            // equivalentes a su nivel de llenado (1–8 pepitas de 16 mB).
-            if (state.hasProperty(LiquidBlock.LEVEL)) {
-                int nivel = state.getValue(LiquidBlock.LEVEL);
-                int pepitas = PepitasFlujo.pepitasParaNivel(nivel);
-                if (pepitas > 0) {
-                    FundicionMetal.soltarPepitas(sl, pos, materialId, pepitas);
-                }
+            // H3-F13 adenda H3-F15 (fix ronda 1): devuelve exactamente la masa
+            // contabilizada de esta celda (pepitas restantes de la fuente o
+            // pepitas asignadas a la celda de flujo). Nunca crea ni pierde metal.
+            int pepitas = FundidosActivos.retirar(sl, pos);
+            if (pepitas > 0) {
+                FundicionMetal.soltarPepitas(sl, pos, materialId, pepitas);
             }
         }
         super.onRemove(state, level, pos, newState, moving);

@@ -99,16 +99,19 @@ public class PepitasFlujoTest extends BootstrapTest {
                 "temperatura", "FundicionMetal.java"), StandardCharsets.UTF_8);
         String bloque = Files.readString(Paths.get("src", "main", "java", "com", "angel", "erosionflow",
                 "blocks", "MoltenMetalBlock.java"), StandardCharsets.UTF_8);
-        assertTrue("la rama no-fuente calcula pepitas por nivel",
-                bloque.contains("PepitasFlujo.pepitasParaNivel"));
-        assertTrue("el flujo no-fuente suelta pepitas al desaparecer/solidificar",
-                bloque.contains("FundicionMetal.soltarPepitas"));
-        assertTrue("la descarga de pepitas vive en onRemove (sin doble descarga en tick)",
-                !fundidos.contains("FundicionMetal.soltarPepitas"));
+        assertTrue("el flujo no-fuente devuelve sus pepitas al desaparecer/solidificar",
+                bloque.contains("FundidosActivos.retirar") && bloque.contains("FundicionMetal.soltarPepitas"));
+        assertTrue("la fuente cobra el flujo a su masa (MasaFundido.cobrar)",
+                fundidos.contains("MasaFundido.cobrar"));
+        assertTrue("la fuente entrega bloque solo si conserva 81 pepitas",
+                fundidos.contains("MasaFundido.PEPITAS_POR_BLOQUE")
+                        && fundidos.contains("MasaFundido.pepitasFuenteAlSolidificar"));
         assertTrue("al solidificar la fuente se endurece el flujo conectado",
                 fundidos.contains("solidificarFlujoConectado"));
         assertTrue("soltarPepitas crea el ítem de pepita",
                 fundicion.contains("ItemPepitaMetal.crear"));
+        assertTrue("soltarPepitas reparte pilas de hasta 64 sin perder pepitas",
+                fundicion.contains("Math.min(64, resto)"));
         // El ítem está registrado y es el que usa la fusión.
         assertTrue(Files.exists(Paths.get("src", "main", "resources", "assets", "erosionflow",
                 "models", "item", "metal_nugget.json")));

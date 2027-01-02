@@ -95,11 +95,20 @@ public final class FundicionMetal {
      */
     public static ItemEntity soltarPepitas(ServerLevel sl, BlockPos pos, String materialId, int pepitas) {
         if (sl == null || pos == null || pepitas <= 0) return null;
-        ItemEntity item = new ItemEntity(sl, pos.getX() + 0.5, pos.getY() + 0.35, pos.getZ() + 0.5,
-                com.angel.erosionflow.items.ItemPepitaMetal.crear(materialId, pepitas));
-        item.setDefaultPickUpDelay();
-        sl.addFreshEntity(item);
-        return item;
+        ItemEntity primero = null;
+        int resto = pepitas;
+        while (resto > 0) {
+            // Las pilas de Minecraft admiten hasta 64; una fuente con 65–81
+            // pepitas restantes se reparte en varias pilas sin perder ninguna.
+            int n = Math.min(64, resto);
+            resto -= n;
+            ItemEntity item = new ItemEntity(sl, pos.getX() + 0.5, pos.getY() + 0.35, pos.getZ() + 0.5,
+                    com.angel.erosionflow.items.ItemPepitaMetal.crear(materialId, n));
+            item.setDefaultPickUpDelay();
+            sl.addFreshEntity(item);
+            if (primero == null) primero = item;
+        }
+        return primero;
     }
 
     /** Mismo sonido y partículas para todas las rutas de fusión. */
