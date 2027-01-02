@@ -366,10 +366,137 @@ public final class FundidosActivos {
         msUltimoTick = (System.nanoTime() - t0) / 1_000_000L;
     }
 
-    /** H3-F16 conectará aquí el flujo finito; en F15 no hay movimiento. */
+    /**
+     * H3-F16: un paso de flujo finito de la celda (gravedad + igualación
+     * lateral en pepitas enteras). Se ejecuta solo para celdas despiertas.
+     */
     private static void pasoFlujo(ServerLevel sl, BlockPos pos, MoltenMetalBlockEntity m,
                                   Material mat, long ahora, Registro r) {
-        // F16: gravedad + igualación lateral en pepitas enteras.
+        if (!r.despiertas.contains(pos)) return;
+        int caudal = caudalGravitatorio(mat, m.tempC());
+        FlujoMetal.Red red = new RedMundo(sl, r, ahora);
+        FlujoMetal.Paso paso = FlujoMetal.paso(red, pos, caudal);
+        if (paso.movido()) {
+            despertarVecinos(sl, pos);
+            despertarVecinos(sl, paso.destino());
+        } else {
+            // Sin movimiento posible: duerme hasta que un vecino cambie.
+            synchronized (r) {
+                r.despiertas.remove(pos);
+            }
+        }
+    }
+
+    /** H3-F16: gravedad sin límite de viscosidad (hasta llenar 81). H3-F17 la modula por temperatura. */
+    static int caudalGravitatorio(Material mat, double tempC) {
+        return MetalPepitas.PEPITAS_BLOQUE;
+    }
+
+    /** Adaptador del motor puro de flujo sobre el mundo real. */
+    private static final class RedMundo implements FlujoMetal.Red {
+        private final ServerLevel sl;
+        private final Registro reg;
+        private final long ahora;
+
+        RedMundo(ServerLevel sl, Registro reg, long ahora) {
+            this.sl = sl;
+            this.reg = reg;
+            this.ahora = ahora;
+        }
+
+        @Override
+        public int pepitas(BlockPos pos) {
+            pos = pos.immutable();
+            if (!sl.isLoaded(pos)) return 0;
+            MoltenMetalBlockEntity m = be(sl, pos);
+            return m != null && m.tieneDatosActivos() ? m.pepitas() : 0;
+        }
+
+        @Override
+        public String material(BlockPos pos) {
+            pos = pos.immutable();
+            if (!sl.isLoaded(pos)) return "";
+            BlockState st = sl.getBlockState(pos);
+            if (!(st.getBlock() instanceof MoltenMetalBlock mo)) return "";
+            MoltenMetalBlockEntity m = be(sl, pos);
+            return m != null && m.tieneDatosActivos() ? mo.materialId() : "";
+        }
+
+        @Override
+        public double temperatura(BlockPos pos) {
+            pos = pos.immutable();
+            if (!sl.isLoaded(pos)) return ModeloTemperatura.AMBIENTE_C;
+            MoltenMetalBlockEntity m = be(sl, pos);
+            return m == null ? ModeloTemperatura.AMBIENTE_C : m.tempC();
+        }
+
+        @Override
+        public boolean esReemplazable(BlockPos pos) {
+            pos = pos.immutable();
+            if (!sl.isLoaded(pos)) return false;
+            BlockState st = sl.getBlockState(pos);
+            if (st.getBlock() instanceof MoltenMetalBlock) return false;
+            if (st.getFluidState() != null && !st.getFluidState().isEmpty()) return false;
+            return st.isAir() || st.canBeReplaced();
+        }
+
+        @Override
+        public boolean permiteCrear(BlockPos pos) {
+            return true; // H3-F19 aplica el tope de celdas activas por chunk.
+        }
+
+        @Override
+        public void fijar(BlockPos pos, String material, int pepitas, double tempC) {
+            pos = pos.immutable();
+            if (!sl.isLoaded(pos)) return;
+            MoltenMetalBlockEntity m = be(sl, pos);
+            if (pepitas <= 0) {
+                if (m != null) m.limpiar();
+                synchronized (reg) {
+                    reg.activas.remove(pos);
+                    reg.despiertas.remove(pos);
+                    reg.enCola.remove(pos);
+                }
+                if (sl.getBlockState(pos).getBlock() instanceof MoltenMetalBlock) {
+                    sl.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                }
+                return;
+            }
+            int p = Math.min(MetalPepitas.PEPITAS_BLOQUE, pepitas);
+            if (m != null && material.equals(m.materialId())) {
+                m.fijar(p, tempC, ahora);
+            } else {
+                if (sl.getBlockState(pos).getBlock() instanceof MoltenMetalBlock
+                        && m != null && m.tieneDatosActivos() && !material.equals(m.materialId())) {
+                    // No se pisa otro metal existente.
+                    return;
+                }
+                m = colocarCelda(sl, pos, material, p, tempC);
+            }
+            synchronized (reg) {
+                reg.activas.add(pos);
+                reg.despiertas.add(pos);
+                if (reg.enCola.add(pos)) reg.cola.add(pos);
+            }
+            if (m != null) m.setChanged();
+        }
+
+        @Override
+        public int depositarEnMaquina(BlockPos pos, String material, int pepitas, double tempC) {
+            pos = pos.immutable();
+            if (!sl.isLoaded(pos)) return 0;
+            BlockEntity b = sl.getBlockEntity(pos);
+            double mb = MetalPepitas.mb(pepitas);
+            if (b instanceof com.angel.erosionflow.multiblock.CanalColadaBlockEntity canal) {
+                double aceptado = canal.recibirFundido(material, mb, tempC, "", ahora);
+                return Math.min(pepitas, MetalPepitas.pepitasDesdeMb(aceptado, "flujo->canal"));
+            }
+            if (b instanceof com.angel.erosionflow.multiblock.MoldBlockEntity molde) {
+                double aceptado = molde.recibirFundido(material, mb, tempC, "", ahora);
+                return Math.min(pepitas, MetalPepitas.pepitasDesdeMb(aceptado, "flujo->molde"));
+            }
+            return 0;
+        }
     }
 
     /**

@@ -123,7 +123,7 @@ public class TemperaturaEventos {
         if (ahora % 10L == 0L) {
             LuzCalorMetal.actualizar(sl);
         }
-        if (ahora % 5L == 0L) FundidosActivos.tick(sl, ahora);
+        FundidosActivos.tick(sl, ahora);
         if (ahora % 20L == 0L) SincronizacionCalor.enviar(sl, ahora);
         Set<ItemEntity> set = SUELTOS.get(sl);
         if (set == null || set.isEmpty()) return;

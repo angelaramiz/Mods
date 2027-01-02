@@ -499,3 +499,18 @@ Comprobaciones concretas por profundidad:
   (y `temperatura bloque`) envían el estado térmico como componente traducible
   (`estado.erosionflow.al_rojo` → «al rojo» / «red-hot»), conservando argumentos,
   colores y permisos. Claves `comando.erosionflow.*` en `en_us`, `es_es` y `es_mx`.
+
+## Flujo finito en pepitas (H3-F16)
+
+- No hay fuentes infinitas de metal fundido: cada celda activa guarda un
+  entero de 0 a 81 pepitas (1 pepita = 16 mB).
+- Primero gravedad: el metal baja en pepitas enteras hasta llenar 81 en la
+  celda de abajo (`FlujoMetal` / `FundidosActivos`). Nunca sube.
+- Después iguala con los vecinos laterales en pasos de 1 pepita, solo si la
+  diferencia es de al menos 2 pepitas; así la igualación no oscila.
+- Dos metales distintos no comparten celda ni se atraviesan: se separan.
+- La suma de pepitas se conserva en cada paso salvo lo que entra o sale por
+  una máquina (canal/molde). Al retirar una celda o romper el bloque se
+  recuperan piezas canónicas (bloque/lingotes/pepitas) sin perder masa.
+- El agua y la lava siguen siendo fluidos vanilla; los voxels 3×3×9 y el
+  flujo finito aplican solo al metal líquido.
