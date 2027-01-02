@@ -27,7 +27,10 @@ public class MoltenMetalBlockEntity extends BlockEntity {
     public static final String TAG_OXIDACION = "Oxidacion";
     public static final String TAG_PERDIDA_MB = "PerdidaMb";
     public static final String TAG_PERDIDA_BASE_MB = "PerdidaBaseMb";
+    /** H3-F15/F20 fix ronda 1: material guardado en NBT (compatibilidad hacia atrás). */
+    public static final String TAG_MATERIAL = "Material";
 
+    private final String materialInicial;
     private String materialId = "";
     private int pepitas = 0;
     private double tempC = ModeloTemperatura.AMBIENTE_C;
@@ -38,14 +41,31 @@ public class MoltenMetalBlockEntity extends BlockEntity {
 
     public MoltenMetalBlockEntity(BlockPos pos, BlockState state) {
         super(com.angel.erosionflow.registry.EFBlockEntities.MOLTEN_METAL.get(), pos, state);
-        if (state.getBlock() instanceof MoltenMetalBlock m) materialId = m.materialId();
+        // El constructor recibe el BlockState de la sección/NBT; se guarda
+        // como respaldo para saves viejos sin tag Material. Nunca se consulta
+        // el nivel desde aquí (setLevel/load corren durante la carga del chunk).
+        String mat = state != null && state.getBlock() instanceof MoltenMetalBlock m
+                ? m.materialId() : "";
+        this.materialInicial = mat;
+        this.materialId = mat;
     }
 
     public String materialId() {
-        if ((materialId == null || materialId.isEmpty()) && getBlockState().getBlock() instanceof MoltenMetalBlock m) {
-            materialId = m.materialId();
+        if ((materialId == null || materialId.isEmpty()) && !materialInicial.isEmpty()) {
+            materialId = materialInicial;
         }
         return materialId == null ? "" : materialId;
+    }
+
+    /**
+     * H3-F15/F20 fix ronda 1: lee el material del NBT nuevo («Material») con
+     * compatibilidad hacia atrás; en saves viejos usa el BlockState recibido
+     * por el constructor. Helper puro para probar ambos caminos.
+     */
+    public static String materialDesdeNbt(CompoundTag tag, String materialInicial) {
+        String guardado = tag == null ? "" : tag.getString(TAG_MATERIAL);
+        if (guardado != null && !guardado.isEmpty()) return guardado;
+        return materialInicial == null ? "" : materialInicial;
     }
 
     public int pepitas() { return pepitas; }
@@ -105,6 +125,8 @@ public class MoltenMetalBlockEntity extends BlockEntity {
     @Override
     public void setLevel(net.minecraft.world.level.Level level) {
         super.setLevel(level);
+        // H3-F15/F20 fix ronda 1: registrarCargada ya no consulta el nivel;
+        // es seguro llamarlo aquí aunque el chunk aún se esté deserializando.
         if (level instanceof net.minecraft.server.level.ServerLevel sl && tieneDatosActivos()) {
             com.angel.erosionflow.temperatura.FundidosActivos.registrarCargada(
                     sl, getBlockPos(), this);
@@ -121,8 +143,10 @@ public class MoltenMetalBlockEntity extends BlockEntity {
             tag.remove(TAG_OXIDACION);
             tag.remove(TAG_PERDIDA_MB);
             tag.remove(TAG_PERDIDA_BASE_MB);
+            tag.remove(TAG_MATERIAL);
             return;
         }
+        tag.putString(TAG_MATERIAL, materialId());
         tag.putInt(TAG_PEPITAS, pepitas);
         tag.putDouble(TAG_TEMP, tempC);
         tag.putLong(TAG_TICK, ultimoTick);
@@ -137,7 +161,8 @@ public class MoltenMetalBlockEntity extends BlockEntity {
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        if (getBlockState().getBlock() instanceof MoltenMetalBlock m) materialId = m.materialId();
+        // Sin consultar el nivel/BlockEntity: NBT nuevo o BlockState del constructor.
+        materialId = materialDesdeNbt(tag, materialInicial);
         pepitas = Math.max(0, Math.min(MetalPepitas.PEPITAS_BLOQUE, tag.getInt(TAG_PEPITAS)));
         tempC = tag.contains(TAG_TEMP) ? tag.getDouble(TAG_TEMP) : ModeloTemperatura.AMBIENTE_C;
         if (!Double.isFinite(tempC)) tempC = ModeloTemperatura.AMBIENTE_C;

@@ -79,6 +79,12 @@ public class TemperaturaJade implements IBlockComponentProvider, IServerDataProv
             tag.putDouble("MaxC", m.temperaturaMaximaC());
             tag.putDouble("ObjetivoC", m.temperaturaObjetivoC());
         }
+        // H3-F20 fix ronda 1: la oxidación vive en OxidacionMundo, no en el
+        // NBT del bloque. Se envía siempre (aunque la temperatura no sea
+        // "interesante") para que un bloque oxidado frío también la muestre;
+        // el helper solo escribe la clave si el valor es > 0.
+        com.angel.erosionflow.oxidacion.OxidacionJade.escribirDesdeMundo(
+                tag, com.angel.erosionflow.oxidacion.OxidacionMundo.get(sl), pos);
     }
 
     private static Material materialDeBloque(BlockState state) {
@@ -159,8 +165,12 @@ public class TemperaturaJade implements IBlockComponentProvider, IServerDataProv
             tooltip.add(FormatoTemperatura.lineaMaquina(tag.getDouble("MaxC"),
                     tag.getDouble("ObjetivoC")));
         }
-        if (tag.contains("Oxidacion")) {
-            double ox = tag.getDouble("Oxidacion");
+        {
+            // H3-F20 fix ronda 1: usa el tag del servidor (BlockEntities) o,
+            // en bloques sin BlockEntity donde Jade no llama al proveedor
+            // servidor, el caché cliente sincronizado. Nunca muestra 0/oro.
+            double ox = com.angel.erosionflow.oxidacion.OxidacionJade.oxidacionParaTooltip(
+                    tag, com.angel.erosionflow.client.ClientOxidacionCache.oxidacion(pos));
             if (ox > 0.0) tooltip.add(com.angel.erosionflow.temperatura.FormatoOxidacion.linea(ox));
         }
         if (state.getBlock() instanceof com.angel.erosionflow.blocks.CopperFrameBlock) {

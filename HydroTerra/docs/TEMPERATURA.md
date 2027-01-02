@@ -671,3 +671,28 @@ Comprobaciones concretas por profundidad:
   209 activos): **TPS 20.00 (mín 19.92), MSPT promedio 12.99 ms, motor
   térmico 110 ms acumulados en 10 s**. Persistencia verificada tras
   `save-all` + reinicio: mismo 16.61 % y déficit 6 mB en el bloque de prueba.
+
+### Fix ronda 1 H3-F20: Jade y carga de chunks con metal fundido
+
+- **Jade.** `TemperaturaJade.appendServerData` escribe `Oxidacion` desde
+  `OxidacionMundo` siempre que el valor sea > 0, sin depender de que la
+  temperatura sea "interesante" (un bloque oxidado frío también la muestra).
+  Jade solo invoca proveedores de datos de servidor en bloques con
+  `BlockEntity`, así que el tooltip (`appendTooltip`) usa además
+  `ClientOxidacionCache` (sincronizado cada 20 ticks) como respaldo para
+  bloques simples como hierro/cobre/oro. `OxidacionJade` concentra la regla
+  pura: 0, negativos o no finitos nunca escriben/muestran la línea; el oro,
+  que nunca oxida, nunca la muestra. Localización existente
+  `Oxidación: X % · cascarilla` (es_mx = es_es).
+- **Carga de chunks sin consultar el nivel.** `FundidosActivos.registrarCargada`
+  ya no llama a `sl.getBlockState(pos)` (durante la deserialización del chunk
+  el chunk aún no está en el mapa y esa consulta recursaba la carga hasta
+  colgar el servidor por watchdog). Se registra usando solo los datos ya
+  disponibles de la celda (`Material`/`materialId` y `Pepitas` > 0) con
+  `celdaCargable`, de forma idempotente entre `MoltenMetalBlockEntity.setLevel`
+  y `FundidosActivos.onChunkLoad`; `onChunkLoad` usa el `BlockState` de la
+  sección y el BlockEntity del propio chunk, y la validación del bloque en el
+  mundo queda para `FundidosActivos.tick` (ya con el chunk cargado).
+  `MoltenMetalBlockEntity` guarda `Material` en NBT (compatible hacia atrás:
+  en saves viejos usa el `BlockState` recibido por el constructor), y
+  `load`/`materialId` ya no consultan `getBlockState()`.

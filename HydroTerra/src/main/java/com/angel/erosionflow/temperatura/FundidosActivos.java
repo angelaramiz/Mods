@@ -182,11 +182,29 @@ public final class FundidosActivos {
         if (!sl.players().isEmpty()) SincronizacionCalor.enviar(sl, sl.getGameTime());
     }
 
-    /** Registra una celda ya cargada de NBT (sin reiniciar temperatura ni cuenta). */
+    /**
+     * H3-F15/F20 fix ronda 1: datos mínimos para considerar cargable una
+     * celda, sin tocar el nivel ni consultar BlockState. Se usa al cargar
+     * desde NBT (durante la deserialización del chunk, cuando el chunk aún no
+     * está en el mapa y cualquier {@code level.getBlockState} recursaría en
+     * la carga del chunk y colgaría el servidor por watchdog).
+     */
+    public static boolean celdaCargable(String materialId, int pepitas) {
+        return pepitas > 0 && materialId != null && !materialId.isEmpty();
+    }
+
+    /**
+     * Registra una celda ya cargada de NBT (sin reiniciar temperatura ni
+     * cuenta). No consulta el nivel: la celda ya trae sus datos del
+     * constructor/NBT ({@link MoltenMetalBlockEntity#materialId()} y pepitas).
+     * Es idempotente: llamarla desde {@code setLevel} y otra vez desde
+     * {@link #onChunkLoad} no duplica el registro ni la cola. La validación
+     * del bloque en el mundo se hace luego en {@link #tick}, ya con el chunk
+     * cargado.
+     */
     public static void registrarCargada(ServerLevel sl, BlockPos pos, MoltenMetalBlockEntity m) {
-        if (sl == null || pos == null || m == null || !m.tieneDatosActivos()) return;
-        BlockState st = sl.getBlockState(pos);
-        if (!(st.getBlock() instanceof MoltenMetalBlock)) return;
+        if (sl == null || pos == null || m == null) return;
+        if (!celdaCargable(m.materialId(), m.pepitas())) return;
         Registro r = reg(sl);
         BlockPos clave = pos.immutable();
         synchronized (r) {
@@ -767,7 +785,11 @@ public final class FundidosActivos {
                         BlockPos p = mp.set(baseX + x, baseY + y, baseZ + z);
                         BlockState st = sec.getBlockState(x, y, z);
                         if (!(st.getBlock() instanceof MoltenMetalBlock molido)) continue;
-                        MoltenMetalBlockEntity m = be(sl, p);
+                        // H3-F20 fix ronda 1: usar el BlockEntity del propio
+                        // chunk (ya cargado) sin volver a consultar el nivel
+                        // por blockstate; el estado viene de la sección.
+                        MoltenMetalBlockEntity m = chunk.getBlockEntity(p) instanceof MoltenMetalBlockEntity mm
+                                ? mm : null;
                         if (m == null) {
                             m = new MoltenMetalBlockEntity(p, st);
                             sl.setBlockEntity(m);
