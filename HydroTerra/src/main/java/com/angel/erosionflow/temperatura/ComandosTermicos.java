@@ -80,6 +80,67 @@ public final class ComandosTermicos {
                         .then(Commands.argument("desde", BlockPosArgument.blockPos())
                                 .then(Commands.argument("hasta", BlockPosArgument.blockPos())
                                         .executes(ctx -> contarMetal(ctx))))));
+        // H3-F20: inspección y ajuste de oxidación (diagnóstico/pruebas en vivo)
+        root.then(Commands.literal("oxidacion")
+                .requires(src -> src.hasPermission(0))
+                .then(Commands.literal("estado")
+                        .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                .executes(ctx -> estadoOxidacion(ctx))))
+                .then(Commands.literal("set")
+                        .requires(src -> src.hasPermission(2))
+                        .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                .then(Commands.argument("pct", DoubleArgumentType.doubleArg(0, 100))
+                                        .executes(ctx -> fijarOxidacion(ctx))))));
+    }
+
+    private static int estadoOxidacion(CommandContext<CommandSourceStack> ctx) {
+        try {
+            ServerLevel sl = ctx.getSource().getLevel();
+            BlockPos pos = BlockPosArgument.getLoadedBlockPos(ctx, "pos");
+            var mundo = com.angel.erosionflow.oxidacion.OxidacionMundo.get(sl);
+            var d = mundo.datoCopia(pos);
+            double ox = d == null ? 0.0 : d.oxidacion;
+            int perdida = d == null ? 0 : d.perdidaMb;
+            int base = d == null ? 0 : d.perdidaBaseMb;
+            double temp = TemperaturaMundo.getTemperatura(sl, pos, sl.getGameTime());
+            BlockState st = sl.getBlockState(pos);
+            String mat = com.angel.erosionflow.materiales.Materiales.asociacionDe(
+                    TemperaturaMundo.idBloque(st)).map(a -> a.materialId()).orElse("");
+            envia(ctx.getSource(), String.format(java.util.Locale.ROOT,
+                    "Oxidación en %d %d %d: %.2f %% · pérdida %d mB (base %d, cascarilla %d) · temp %.1f °C · material %s",
+                    pos.getX(), pos.getY(), pos.getZ(), ox, perdida, base,
+                    Math.max(0, perdida - base), temp, mat));
+            return 1;
+        } catch (Exception e) {
+            ctx.getSource().sendFailure(Component.literal("Posición inválida"));
+            return 0;
+        }
+    }
+
+    private static int fijarOxidacion(CommandContext<CommandSourceStack> ctx) {
+        try {
+            ServerLevel sl = ctx.getSource().getLevel();
+            BlockPos pos = BlockPosArgument.getLoadedBlockPos(ctx, "pos");
+            double pct = DoubleArgumentType.getDouble(ctx, "pct");
+            BlockState st = sl.getBlockState(pos);
+            double masa = TemperaturaMundo.masaDe(st);
+            if (st.getBlock() instanceof com.angel.erosionflow.blocks.MetalParcialBlock pm) {
+                masa = MetalPepitas.mb(st.getValue(com.angel.erosionflow.blocks.MetalParcialBlock.PEPITAS));
+            }
+            double frac = com.angel.erosionflow.oxidacion.OxidacionTermica.perdidaMaxima();
+            var mundo = com.angel.erosionflow.oxidacion.OxidacionMundo.get(sl);
+            var antes = mundo.datoCopia(pos);
+            int base = antes == null ? 0 : antes.perdidaBaseMb;
+            var d = mundo.actualizar(pos, pct, masa, frac);
+            envia(ctx.getSource(), String.format(java.util.Locale.ROOT,
+                    "Oxidación fijada en %d %d %d: %.2f %% · pérdida %d mB",
+                    pos.getX(), pos.getY(), pos.getZ(), d == null ? 0.0 : d.oxidacion,
+                    d == null ? 0 : d.perdidaMb));
+            return 1;
+        } catch (Exception e) {
+            ctx.getSource().sendFailure(Component.literal("Posición inválida"));
+            return 0;
+        }
     }
 
     private static int contarMetal(CommandContext<CommandSourceStack> ctx) {

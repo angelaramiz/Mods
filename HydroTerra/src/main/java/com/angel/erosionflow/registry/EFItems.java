@@ -156,6 +156,19 @@ public class EFItems {
     public static final RegistryObject<Item> SILVER_PLATE = dust("silver_plate");
     public static final RegistryObject<Item> ALUMINUM_INGOT = dust("aluminum_ingot");
 
+    // H3-F20: cascarilla de óxido recuperable y lima simple para limpiarla.
+    public static final RegistryObject<Item> CASCARILLA_HIERRO = ITEMS.register("cascarilla_hierro",
+            () -> new com.angel.erosionflow.items.ItemCascarilla(new Item.Properties(),
+                    "cascarilla de hierro"));
+    public static final RegistryObject<Item> OXIDO_COBRE = ITEMS.register("oxido_cobre",
+            () -> new com.angel.erosionflow.items.ItemCascarilla(new Item.Properties(),
+                    "óxido de cobre"));
+    public static final RegistryObject<Item> CASCARILLA_METAL = ITEMS.register("cascarilla_metal",
+            () -> new com.angel.erosionflow.items.ItemCascarilla(new Item.Properties(),
+                    "cascarilla metálica"));
+    public static final RegistryObject<Item> LIMA = ITEMS.register("lima",
+            () -> new Item(new Item.Properties().durability(128)));
+
     // H3-F8: martillo, tenazas, guantes y espada de acero.
     public static final RegistryObject<Item> HAMMER = ITEMS.register("hammer",
             () -> new com.angel.erosionflow.items.ItemTermico(

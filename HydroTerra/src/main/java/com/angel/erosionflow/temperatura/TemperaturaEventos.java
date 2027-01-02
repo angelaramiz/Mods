@@ -4,6 +4,9 @@ import com.angel.erosionflow.ErosionFlow;
 import com.angel.erosionflow.config.EFConfig;
 import com.angel.erosionflow.materiales.Material;
 import com.angel.erosionflow.materiales.Materiales;
+import com.angel.erosionflow.oxidacion.OxidacionNbt;
+import com.angel.erosionflow.oxidacion.OxidacionMundo;
+import com.angel.erosionflow.oxidacion.OxidacionTermica;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -55,7 +58,9 @@ public class TemperaturaEventos {
     private static boolean esRelevante(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
         if (Termica.tieneTemperatura(stack)) return true;
-        return Materiales.asociacionDe(Termica.idItem(stack)).isPresent();
+        if (OxidacionNbt.tieneDatos(stack)) return true;
+        return Materiales.asociacionDe(Termica.idItem(stack)).isPresent()
+                || OxidacionNbt.esOxidable(stack, Materiales.tablaActiva());
     }
 
     @SubscribeEvent
@@ -159,6 +164,13 @@ public class TemperaturaEventos {
                     Materiales.tablaActiva(), vel);
             if (agua) tau *= ModeloTemperatura.FACTOR_TAU_AGUA;
             double t = ModeloTemperatura.enfriar(t0, ModeloTemperatura.AMBIENTE_C, dt, tau);
+            // H3-F20: el metal caliente expuesto al aire acumula oxidación; bajo agua no.
+            if (OxidacionNbt.esOxidable(stack, Materiales.tablaActiva())) {
+                Material matOx = ModeloTemperatura.materialDeObjeto(Termica.idItem(stack),
+                        Materiales.tablaActiva());
+                OxidacionNbt.avanzarItem(stack, matOx, (t0 + t) * 0.5, dt / 20.0,
+                        !agua, agua, OxidacionTermica.perdidaMaxima());
+            }
             Termica.escribirTemperaturaItem(stack, t, ahora);
             if (agua && t0 > ModeloTemperatura.AMBIENTE_C + 1.0) {
                 sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD,
@@ -203,7 +215,8 @@ public class TemperaturaEventos {
         if (ahora % 20L != 0L) return;
         for (ItemStack stack : player.getInventory().items) {
             if (!stack.isEmpty() && Termica.tieneTemperatura(stack)) {
-                Termica.actualizarTemperaturaItem(stack, ahora, vel);
+                double tInv = Termica.actualizarTemperaturaItem(stack, ahora, vel);
+                oxidarItemEnMano(stack, tInv, 1.0, player);
             }
         }
         for (ItemStack stack : player.getInventory().armor) {
@@ -212,7 +225,8 @@ public class TemperaturaEventos {
             }
         }
         if (Termica.tieneTemperatura(player.getOffhandItem())) {
-            Termica.actualizarTemperaturaItem(player.getOffhandItem(), ahora, vel);
+            double tOff = Termica.actualizarTemperaturaItem(player.getOffhandItem(), ahora, vel);
+            oxidarItemEnMano(player.getOffhandItem(), tOff, 1.0, player);
         }
         // Quemadura de ítems calientes en las manos y protección (H3-F8)
         ItemStack guantes = null;
@@ -247,6 +261,18 @@ public class TemperaturaEventos {
         }
     }
 
+    /** H3-F20: oxidación de un ítem caliente en el inventario (1 s por paso). */
+    private static void oxidarItemEnMano(ItemStack stack, double temp, double dtSeg,
+                                         ServerPlayer player) {
+        if (stack.isEmpty() || temp <= ModeloTemperatura.AMBIENTE_C + 0.5) return;
+        if (!OxidacionNbt.esOxidable(stack, Materiales.tablaActiva())) return;
+        boolean agua = player.isInWater() || player.isInWaterRainOrBubble();
+        Material mat = ModeloTemperatura.materialDeObjeto(Termica.idItem(stack),
+                Materiales.tablaActiva());
+        OxidacionNbt.avanzarItem(stack, mat, temp, dtSeg, !agua, agua,
+                OxidacionTermica.perdidaMaxima());
+    }
+
     @SubscribeEvent
     public static void onColocarBloque(BlockEvent.EntityPlaceEvent event) {
         if (!(event.getLevel() instanceof ServerLevel sl)) return;
@@ -257,7 +283,8 @@ public class TemperaturaEventos {
         ItemStack usado = null;
         for (ItemStack stack : new ItemStack[]{player.getMainHandItem(), player.getOffhandItem()}) {
             if (!stack.isEmpty() && stack.getItem() instanceof BlockItem bi
-                    && bi.getBlock() == bloque && Termica.tieneTemperatura(stack)) {
+                    && bi.getBlock() == bloque
+                    && (Termica.tieneTemperatura(stack) || OxidacionNbt.tieneDatos(stack))) {
                 usado = stack;
                 break;
             }
@@ -268,6 +295,10 @@ public class TemperaturaEventos {
         if (!ModeloTemperatura.esAmbiente(temp)) {
             TemperaturaMundo.setTemperatura(sl, event.getPos(), temp, ahora);
         }
+        if (OxidacionNbt.tieneDatos(usado)) {
+            OxidacionMundo.Dato d = OxidacionNbt.aDato(usado);
+            OxidacionMundo.get(sl).fijar(event.getPos(), d.oxidacion, d.perdidaMb, d.perdidaBaseMb);
+        }
     }
 
     @SubscribeEvent
@@ -276,7 +307,9 @@ public class TemperaturaEventos {
         long ahora = sl.getGameTime();
         BlockPos pos = event.getPos();
         double temp = TemperaturaMundo.getTemperatura(sl, pos, ahora);
-        if (ModeloTemperatura.esAmbiente(temp)) return; // bloques fríos: vainilla intacto
+        OxidacionMundo.Dato oxDato = OxidacionMundo.get(sl).datoCopia(pos);
+        boolean oxidado = oxDato != null && (oxDato.oxidacion > 0.0 || oxDato.perdidaMb > 0);
+        if (ModeloTemperatura.esAmbiente(temp) && !oxidado) return; // bloques fríos limpios: vainilla intacto
         BlockState state = event.getState();
         BlockEntity be = sl.getBlockEntity(pos);
         net.minecraft.world.entity.player.Player player = event.getPlayer();
@@ -285,12 +318,16 @@ public class TemperaturaEventos {
         event.setCanceled(true);
         sl.removeBlock(pos, false);
         MapaCalor.get(sl).eliminar(pos);
+        OxidacionMundo.get(sl).eliminar(pos);
         sl.levelEvent(2001, pos, Block.getId(state));
         double vel = EFConfig.velocidadTermica();
         for (ItemStack drop : drops) {
             if (drop.isEmpty()) continue;
             ItemStack copia = drop.copy();
-            Termica.escribirTemperaturaItem(copia, temp, ahora);
+            if (!ModeloTemperatura.esAmbiente(temp)) {
+                Termica.escribirTemperaturaItem(copia, temp, ahora);
+            }
+            if (oxidado) OxidacionNbt.fijarDesdeDato(copia, oxDato);
             ItemEntity ie = new ItemEntity(sl, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, copia);
             ie.setDefaultPickUpDelay();
             sl.addFreshEntity(ie);

@@ -7,7 +7,8 @@
   "conduccionTermica": 45.0,
   "dureza": 5.0,
   "tipo": "METAL_ELABORADO",
+  "oxidacion": { "umbralC": 570.0, "velocidad": 0.0045, "color": "#2C343D" },
   "refractario": false,
   "aislante": false,
-  "notas": "Aleación hierro-carbono; rango típico 1370–1510 °C según el carbono."
+  "notas": "Aleación hierro-carbono; rango típico 1370–1510 °C según el carbono. Forma cascarilla como el hierro."
 }

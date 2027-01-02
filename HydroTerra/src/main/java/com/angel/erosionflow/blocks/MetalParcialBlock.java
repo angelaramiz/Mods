@@ -3,6 +3,7 @@ package com.angel.erosionflow.blocks;
 import com.angel.erosionflow.temperatura.FundicionMetal;
 import com.angel.erosionflow.temperatura.MapaCalor;
 import com.angel.erosionflow.temperatura.MetalPepitas;
+import com.angel.erosionflow.temperatura.ModeloTemperatura;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -75,9 +76,21 @@ public class MetalParcialBlock extends Block {
                 // sin efTempC flotante para que se apilen por metal; la masa y
                 // la marca Costra se conservan exactas. La temperatura del
                 // bloque en MapaCalor se elimina al romper.
-                for (ItemStack stack : FundicionMetal.crearPiezasDerrameSolidificado(
-                        materialId, p, ahora)) {
-                    if (!stack.isEmpty()) popResource(sl, pos, stack);
+                // H3-F20: cada pieza hereda la oxidación/déficit del bloque parcial.
+                var oxMundo = com.angel.erosionflow.oxidacion.OxidacionMundo.get(sl);
+                var datoOx = oxMundo.datoCopia(pos);
+                if (datoOx != null) oxMundo.eliminar(pos);
+                boolean sinOxidacion = datoOx == null
+                        || (datoOx.oxidacion <= 0.0 && datoOx.perdidaMb <= 0);
+                for (ItemStack stack : sinOxidacion
+                        ? FundicionMetal.crearPiezasDerrameSolidificado(materialId, p, ahora)
+                        : FundicionMetal.crearPiezasConOxidacion(
+                                materialId, p, ModeloTemperatura.AMBIENTE_C, ahora,
+                                datoOx.oxidacion, datoOx.perdidaMb, datoOx.perdidaBaseMb)) {
+                    if (!stack.isEmpty()) {
+                        stack.getOrCreateTag().putBoolean("Costra", true);
+                        popResource(sl, pos, stack);
+                    }
                 }
                 try {
                     MapaCalor.get(sl).eliminar(pos);

@@ -60,6 +60,8 @@ public class Net {
                 Net::handleEra, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         channel.registerMessage(6, MetalSync.class, MetalSync::encode, MetalSync::new,
                 Net::handleMetal, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        channel.registerMessage(7, OxidacionSync.class, OxidacionSync::encode, OxidacionSync::new,
+                Net::handleOxidacion, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     private static void handleMaterial(MaterialSync msg, Supplier<NetworkEvent.Context> ctx) {
@@ -101,6 +103,18 @@ public class Net {
 
     /** Envía la cuenta y temperatura de las celdas fundidas activas. */
     public static void sendMetal(ServerPlayer player, MetalSync msg) {
+        if (channel == null || player == null) return;
+        channel.send(PacketDistributor.PLAYER.with(() -> player), msg);
+    }
+
+    private static void handleOxidacion(OxidacionSync msg, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> com.angel.erosionflow.client.ClientOxidacionCache.reemplazar(msg.mapa())));
+        ctx.get().setPacketHandled(true);
+    }
+
+    /** H3-F20: envía la oxidación de los bloques cercanos al jugador. */
+    public static void sendOxidacion(ServerPlayer player, OxidacionSync msg) {
         if (channel == null || player == null) return;
         channel.send(PacketDistributor.PLAYER.with(() -> player), msg);
     }

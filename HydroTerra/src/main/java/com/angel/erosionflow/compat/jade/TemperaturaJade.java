@@ -159,6 +159,10 @@ public class TemperaturaJade implements IBlockComponentProvider, IServerDataProv
             tooltip.add(FormatoTemperatura.lineaMaquina(tag.getDouble("MaxC"),
                     tag.getDouble("ObjetivoC")));
         }
+        if (tag.contains("Oxidacion")) {
+            double ox = tag.getDouble("Oxidacion");
+            if (ox > 0.0) tooltip.add(com.angel.erosionflow.temperatura.FormatoOxidacion.linea(ox));
+        }
         if (state.getBlock() instanceof com.angel.erosionflow.blocks.CopperFrameBlock) {
             tooltip.add(net.minecraft.network.chat.Component.translatable("jade.erosionflow.marco_limites",
                     com.angel.erosionflow.cobre.MarcoCobreLogica.alturaMaxima(),

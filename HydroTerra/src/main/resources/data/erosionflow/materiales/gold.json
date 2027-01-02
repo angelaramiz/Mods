@@ -7,6 +7,7 @@
   "conduccionTermica": 318.0,
   "dureza": 2.5,
   "tipo": "METAL_ELABORADO",
+  "oxidacion": { "umbralC": 1064.0, "velocidad": 0.0, "color": "#3A3520" },
   "refractario": false,
   "aislante": false,
   "notas": "Oro puro (Au); funde a 1,064 °C."

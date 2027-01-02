@@ -45,6 +45,8 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
     private double tempC = ModeloTemperatura.AMBIENTE_C;
     private ItemStack pieza = ItemStack.EMPTY;
     private String estadoAcero = "";
+    /** H3-F20: oxidación del metal fundido mientras está caliente en el molde. */
+    private double oxidacion = 0.0;
 
     public MoldBlockEntity(BlockPos pos, BlockState state) {
         super(EFBlockEntities.MOLD.get(), pos, state);
@@ -63,6 +65,7 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
     public boolean tienePieza() { return !pieza.isEmpty(); }
     public boolean tieneMetal() { return !material.isEmpty() && pepitas > 0; }
     public String estadoAcero() { return estadoAcero; }
+    public double oxidacion() { return oxidacion; }
 
     public int capacidadPepitas() {
         return getBlockState().getBlock() instanceof MoldBlock m ? m.capacidadPepitas()
@@ -226,8 +229,21 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
         Material mat = Materiales.tablaActiva().porId(material).orElse(null);
         if (mat == null) return;
         double vel = EFConfig.velocidadTermica();
+        double tempAntes = tempC;
         tempC = ModeloTemperatura.enfriar(tempC, ModeloTemperatura.AMBIENTE_C, 1, tauMolde() / vel);
         termica.fijar(tempC, ahora);
+        // H3-F20: el metal caliente en el molde abierto se oxida al aire.
+        if (mat.oxidacion() != null && mat.oxidacion().configurada()
+                && tempAntes > ModeloTemperatura.AMBIENTE_C + 0.5) {
+            boolean aire = com.angel.erosionflow.oxidacion.OxidacionMundo.expuestoAireArriba(sl, pos);
+            boolean agua = com.angel.erosionflow.oxidacion.OxidacionMundo.bajoAgua(sl, pos);
+            double nueva = com.angel.erosionflow.oxidacion.Oxidacion.avanzar(oxidacion, mat,
+                    (tempAntes + tempC) * 0.5, 1.0 / 20.0, aire, agua);
+            if (nueva > oxidacion + 1e-9) {
+                oxidacion = nueva;
+                setChanged();
+            }
+        }
         int capP = capacidadPepitas();
         if (pepitas >= capP
                 && com.angel.erosionflow.cobre.ColadaLogica.solidifica(tempC, mat.fusionC())) {
@@ -237,6 +253,11 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
             if (item != null) {
                 pieza = new ItemStack(item, 1);
                 Termica.escribirTemperaturaItem(pieza, tempC, ahora);
+                if (oxidacion > 0.0) {
+                    com.angel.erosionflow.oxidacion.OxidacionNbt.escribirConPerdida(
+                            pieza, oxidacion, 0,
+                            com.angel.erosionflow.oxidacion.OxidacionTermica.perdidaMaxima());
+                }
                 if (estadoAcero != null && !estadoAcero.isEmpty()
                         && com.angel.erosionflow.cobre.EstadoAcero.esAcero(material)) {
                     com.angel.erosionflow.cobre.EstadoAcero.aplicar(pieza, estadoAcero);
@@ -245,6 +266,7 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
             pepitas = 0;
             material = "";
             estadoAcero = "";
+            oxidacion = 0.0;
             setChanged();
             sync(sl, pos);
         }
@@ -257,7 +279,8 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
         }
         if (!material.isEmpty() && pepitas > 0) {
             for (ItemStack stack : com.angel.erosionflow.temperatura.FundicionMetal
-                    .crearPiezas(material, pepitas, tempC, sl.getGameTime())) {
+                    .crearPiezasConOxidacion(material, pepitas, tempC, sl.getGameTime(),
+                            oxidacion, 0, 0)) {
                 if (stack.isEmpty()) continue;
                 if (estadoAcero != null && !estadoAcero.isEmpty()
                         && com.angel.erosionflow.cobre.EstadoAcero.esAcero(material)) {
@@ -268,6 +291,7 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
             pepitas = 0;
             material = "";
             estadoAcero = "";
+            oxidacion = 0.0;
         }
         setChanged();
     }
@@ -290,6 +314,8 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
             tag.remove(TAG_TEMP);
             tag.remove("EstadoAcero");
         }
+        if (oxidacion > 0.0) tag.putDouble("Oxidacion", oxidacion);
+        else tag.remove("Oxidacion");
         if (!pieza.isEmpty()) tag.put("Pieza", pieza.save(new CompoundTag()));
         else tag.remove("Pieza");
     }
@@ -310,10 +336,14 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
         tempC = tag.contains(TAG_TEMP) ? tag.getDouble(TAG_TEMP) : ModeloTemperatura.AMBIENTE_C;
         estadoAcero = tag.getString("EstadoAcero");
         pieza = tag.contains("Pieza") ? ItemStack.of(tag.getCompound("Pieza")) : ItemStack.EMPTY;
+        oxidacion = tag.contains("Oxidacion") ? tag.getDouble("Oxidacion") : 0.0;
+        if (!Double.isFinite(oxidacion)) oxidacion = 0.0;
+        oxidacion = Math.max(0.0, Math.min(100.0, oxidacion));
         if (pepitas <= 0 || material.isEmpty()) {
             pepitas = 0;
             material = "";
             estadoAcero = "";
+            if (pieza.isEmpty()) oxidacion = 0.0;
         }
     }
 

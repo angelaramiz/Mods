@@ -463,5 +463,14 @@
   "fluid_type.erosionflow.molten_brass": "Latón fundido",
   "fluid_type.erosionflow.molten_steel": "Acero fundido",
   "fluid_type.erosionflow.molten_pig_iron": "Arrabio fundido",
-  "fluid_type.erosionflow.steam": "Vapor"
+  "fluid_type.erosionflow.steam": "Vapor",
+  "item.erosionflow.cascarilla_hierro": "Cascarilla de hierro",
+  "item.erosionflow.oxido_cobre": "Óxido de cobre",
+  "item.erosionflow.cascarilla_metal": "Cascarilla metálica",
+  "item.erosionflow.lima": "Lima simple",
+  "tooltip.erosionflow.oxidacion": "Oxidación: %s %% · cascarilla",
+  "jade.erosionflow.oxidacion": "Oxidación: %s %% · cascarilla",
+  "tooltip.erosionflow.cascarilla": "Cascarilla recuperable: %s (1 mB de metal por unidad)",
+  "message.erosionflow.limpiar_caliente": "El metal aún está demasiado caliente para descascarillar (%s °C)",
+  "tooltip.erosionflow.lima": "Lima simple: limpia metal oxidado en la mesa de trabajo"
 }

@@ -153,8 +153,42 @@ public final class CargadorMateriales {
         boolean refractario = booleanoOpcional(obj, "refractario", false);
         boolean aislante = booleanoOpcional(obj, "aislante", false);
         String notas = obj.has("notas") ? textoRequerido(obj, "notas") : "";
+        OxidacionMaterial oxidacion = oxidacionOpcional(obj);
         return new Material(idFichero, nombre, fusion, fusionMax, capacidad, conduccion,
-                dureza, tipo, refractario, aislante, notas);
+                dureza, tipo, refractario, aislante, notas, oxidacion);
+    }
+
+    /** Bloque opcional {@code oxidacion}: umbralC, velocidad y color #RRGGBB. */
+    private static OxidacionMaterial oxidacionOpcional(JsonObject obj) {
+        if (!obj.has("oxidacion")) return OxidacionMaterial.NINGUNA;
+        JsonElement e = obj.get("oxidacion");
+        if (e == null || !e.isJsonObject()) {
+            throw new CampoInvalido("el campo 'oxidacion' debe ser un objeto JSON");
+        }
+        JsonObject o = e.getAsJsonObject();
+        double umbral = numeroRequerido(o, "umbralC");
+        double velocidad = numeroRequerido(o, "velocidad");
+        if (!o.has("color")) throw new CampoInvalido("falta el campo obligatorio 'color' en oxidacion");
+        JsonElement ce = o.get("color");
+        int color;
+        if (ce != null && ce.isJsonPrimitive() && ce.getAsJsonPrimitive().isString()) {
+            color = colorDesdeTexto(ce.getAsString());
+        } else if (ce != null && ce.isJsonPrimitive() && ce.getAsJsonPrimitive().isNumber()) {
+            color = ce.getAsInt() & 0xFFFFFF;
+        } else {
+            throw new CampoInvalido("el campo 'oxidacion.color' debe ser texto #RRGGBB o número RGB");
+        }
+        return new OxidacionMaterial(umbral, velocidad, color);
+    }
+
+    private static int colorDesdeTexto(String texto) {
+        String s = texto == null ? "" : texto.trim();
+        if (s.startsWith("#")) s = s.substring(1);
+        if (s.startsWith("0x") || s.startsWith("0X")) s = s.substring(2);
+        if (s.length() != 6 || !s.matches("[0-9a-fA-F]{6}")) {
+            throw new CampoInvalido("color de oxidación inválido (se espera #RRGGBB): \"" + texto + "\"");
+        }
+        return Integer.parseInt(s, 16) & 0xFFFFFF;
     }
 
     private static String textoRequerido(JsonObject obj, String campo) {
@@ -202,6 +236,13 @@ public final class CargadorMateriales {
         o.addProperty("refractario", m.refractario());
         o.addProperty("aislante", m.aislante());
         o.addProperty("notas", m.notas());
+        if (m.oxidacion() != null && m.oxidacion().configurada()) {
+            JsonObject ox = new JsonObject();
+            ox.addProperty("umbralC", m.oxidacion().umbralC());
+            ox.addProperty("velocidad", m.oxidacion().velocidad());
+            ox.addProperty("color", m.oxidacion().colorHex());
+            o.add("oxidacion", ox);
+        }
         return o;
     }
 

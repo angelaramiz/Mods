@@ -170,3 +170,42 @@ por defecto se generan con las mismas claves y unidades de esta tabla.
 Las definiciones (bronce 9:1, latón 3:1, acero 99:1), la evaluación de
 mezclas y las recetas de sus formas están en
 [chains/aleaciones.md](chains/aleaciones.md).
+
+## Oxidación en caliente (H3-F20)
+
+Cada material metálico declara un bloque opcional `oxidacion` en su JSON
+(`data/erosionflow/materiales/<id>.json`):
+
+```json
+"oxidacion": { "umbralC": 570.0, "velocidad": 0.005, "color": "#2F3740" }
+```
+
+- `umbralC`: temperatura mínima (°C) a partir de la cual el metal empieza a
+  oxidarse al aire. Por debajo no hay óxido.
+- `velocidad`: coeficiente de la ley parabólica en fracción²/s (se multiplica
+  por `(T - umbralC) / 300`, que crece con la temperatura).
+- `color`: color `#RRGGBB` de la costra de óxido que se pinta sobre la
+  textura del metal.
+
+Un material sin bloque `oxidacion` (piedra, arcilla, refractarios, carbono) no
+se oxida. La validación rechaza valores fuera de rango con error claro y
+conserva el material previo. Valores por defecto:
+
+| Metal | Umbral °C | Velocidad | Color de costra | Cascarilla recuperable |
+|---|---:|---:|---|---|
+| `iron` | 570 | 0.0050 | `#2F3740` (negro-gris azulado) | `cascarilla_hierro` |
+| `steel` | 570 | 0.0045 | `#2C343D` (negro-gris azulado) | `cascarilla_hierro` |
+| `copper` | 300 | 0.0070 | `#141416` (negro) | `oxido_cobre` |
+| `bronze` | 320 | 0.0035 | `#2B2420` (más lento) | `oxido_cobre` |
+| `brass` | 320 | 0.0030 | `#33291F` (más lento) | `oxido_cobre` |
+| `tin` | 250 | 0.0050 | `#C9CCD0` (gris blanquecino) | `cascarilla_metal` |
+| `lead` | 300 | 0.0040 | `#A9ADB2` (gris) | `cascarilla_metal` |
+| `zinc` | 250 | 0.0045 | `#D7DCE1` (gris blanquecino) | `cascarilla_metal` |
+| `aluminum` | 500 | 0.0001 (casi nula, capa pasiva) | `#B8BEC4` | `cascarilla_metal` |
+| `silver` | 800 | 0.00005 (prácticamente no) | `#8A8D91` | `cascarilla_metal` |
+| `gold` | 1064 | 0.0 (nunca) | `#3A3520` | — |
+
+`Material#oxidacion()` expone esta tabla al modelo puro
+(`com.angel.erosionflow.oxidacion.Oxidacion`) y al comando
+`/erosionflow materiales <id>`, que muestra la línea `Oxidación: umbral … °C ·
+velocidad … · color …` cuando está configurada.

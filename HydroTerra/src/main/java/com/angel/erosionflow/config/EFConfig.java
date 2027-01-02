@@ -97,6 +97,10 @@ public class EFConfig {
     public static final ForgeConfigSpec.DoubleValue FUNDIDO_RECARGA_C;
     public static final ForgeConfigSpec.IntValue FUNDIDO_TAU_TICKS;
 
+    // ---- H3-F20: oxidación en caliente (cascarilla) ----
+    /** Pérdida máxima de metal a 100 % de oxidación, en % del bloque (3 % por defecto). */
+    public static final ForgeConfigSpec.DoubleValue OXIDACION_PERDIDA_MAXIMA_PCT;
+
     // ---- H3-F19: rendimiento del metal líquido en pepitas ----
     public static final ForgeConfigSpec.IntValue METAL_CELDAS_POR_TICK;
     public static final ForgeConfigSpec.IntValue METAL_MAX_CELDAS_POR_CHUNK;
@@ -209,6 +213,10 @@ public class EFConfig {
                 .defineInRange("fundidoRecargaC", 150.0, 1.0, 2000.0);
         FUNDIDO_TAU_TICKS = BUILDER.comment("Constante de tiempo de enfriamiento del metal fundido en el mundo (ticks)")
                 .defineInRange("fundidoTauTicks", 600, 10, 10000);
+        OXIDACION_PERDIDA_MAXIMA_PCT = BUILDER.comment(
+                        "H3-F20: porcentaje máximo de masa metálica que se pierde como cascarilla a 100 % de oxidación",
+                        "Se conserva la masa: lo perdido se recupera como ítems de cascarilla (1 mB cada uno).")
+                .defineInRange("oxidacionPerdidaMaximaPct", 3.0, 0.0, 10.0);
         METAL_CELDAS_POR_TICK = BUILDER.comment("H3-F19: máximo de celdas de metal líquido procesadas por tick (el resto pasa al siguiente)")
                 .defineInRange("metalCeldasPorTick", 128, 1, 4096);
         METAL_MAX_CELDAS_POR_CHUNK = BUILDER.comment("H3-F19: tope de celdas activas de metal líquido por chunk (al llegar, el metal espera en el origen)")
@@ -326,6 +334,15 @@ public class EFConfig {
             return Math.max(0, Math.min(12, BRILLO_LUZ_MUNDO_MAX.get()));
         } catch (RuntimeException | LinkageError sinConfig) {
             return 8;
+        }
+    }
+
+    /** H3-F20: fracción de pérdida máxima (0.03 = 3 %) segura sin config. */
+    public static double perdidaMaximaOxidacion() {
+        try {
+            return Math.max(0.0, Math.min(0.5, OXIDACION_PERDIDA_MAXIMA_PCT.get() / 100.0));
+        } catch (RuntimeException | LinkageError sinConfig) {
+            return 0.03;
         }
     }
 

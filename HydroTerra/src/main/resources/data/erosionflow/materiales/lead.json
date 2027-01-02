@@ -7,6 +7,7 @@
   "conduccionTermica": 35.3,
   "dureza": 1.5,
   "tipo": "METAL_ELABORADO",
+  "oxidacion": { "umbralC": 300.0, "velocidad": 0.004, "color": "#A9ADB2" },
   "refractario": false,
   "aislante": false,
   "notas": "Plomo puro (Pb); funde a 327 °C."

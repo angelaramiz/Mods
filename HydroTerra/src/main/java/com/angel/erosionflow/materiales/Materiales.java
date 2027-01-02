@@ -70,38 +70,49 @@ public final class Materiales {
         // Metales ya elaborados (puntos de fusión reales).
         add(m, new Material("copper", "Cobre", 1085, 1085, 0.385, 401.0, 3.0,
                 TipoMaterial.METAL_ELABORADO, false, false,
-                "Cobre puro (Cu); funde a 1,085 °C."));
+                "Cobre puro (Cu); funde a 1,085 °C.",
+                new OxidacionMaterial(300.0, 0.0070, 0x141416)));
         add(m, new Material("tin", "Estaño", 232, 232, 0.228, 66.8, 1.5,
                 TipoMaterial.METAL_ELABORADO, false, false,
-                "Estaño puro (Sn); funde a 232 °C."));
+                "Estaño puro (Sn); funde a 232 °C.",
+                new OxidacionMaterial(250.0, 0.0050, 0xC9CCD0)));
         add(m, new Material("lead", "Plomo", 327, 327, 0.129, 35.3, 1.5,
                 TipoMaterial.METAL_ELABORADO, false, false,
-                "Plomo puro (Pb); funde a 327 °C."));
+                "Plomo puro (Pb); funde a 327 °C.",
+                new OxidacionMaterial(300.0, 0.0040, 0xA9ADB2)));
         add(m, new Material("zinc", "Zinc", 420, 420, 0.388, 116.0, 2.5,
                 TipoMaterial.METAL_ELABORADO, false, false,
-                "Zinc puro (Zn); funde a 420 °C."));
+                "Zinc puro (Zn); funde a 420 °C.",
+                new OxidacionMaterial(250.0, 0.0045, 0xD7DCE1)));
         add(m, new Material("silver", "Plata", 962, 962, 0.235, 429.0, 2.5,
                 TipoMaterial.METAL_ELABORADO, false, false,
-                "Plata pura (Ag); funde a 962 °C."));
+                "Plata pura (Ag); funde a 962 °C.",
+                new OxidacionMaterial(800.0, 0.00005, 0x8A8D91)));
         add(m, new Material("gold", "Oro", 1064, 1064, 0.129, 318.0, 2.5,
                 TipoMaterial.METAL_ELABORADO, false, false,
-                "Oro puro (Au); funde a 1,064 °C."));
+                "Oro puro (Au); funde a 1,064 °C.",
+                new OxidacionMaterial(1064.0, 0.0, 0x3A3520)));
         add(m, new Material("iron", "Hierro", 1538, 1538, 0.449, 80.4, 4.0,
                 TipoMaterial.METAL_ELABORADO, false, false,
-                "Hierro puro (Fe); funde a 1,538 °C."));
+                "Hierro puro (Fe); funde a 1,538 °C. Forma cascarilla apreciable sobre ~570 °C.",
+                new OxidacionMaterial(570.0, 0.0050, 0x2F3740)));
         add(m, new Material("aluminum", "Aluminio", 660, 660, 0.897, 237.0, 2.5,
                 TipoMaterial.METAL_ELABORADO, false, false,
-                "Aluminio (Al); funde a 660 °C. Se obtiene por electrólisis (Hall–Héroult)."));
+                "Aluminio (Al); funde a 660 °C. Se obtiene por electrólisis (Hall–Héroult). Capa pasiva casi nula.",
+                new OxidacionMaterial(500.0, 0.0001, 0xB8BEC4)));
         // Aleaciones (su composición vive en Aleaciones, H1-F3).
         add(m, new Material("bronze", "Bronce", 913, 1040, 0.38, 60.0, 3.0,
                 TipoMaterial.METAL_ELABORADO, false, false,
-                "Aleación cobre-estaño; rango típico de fusión 913–1040 °C."));
+                "Aleación cobre-estaño; rango típico de fusión 913–1040 °C. Se oxida más lento que el cobre.",
+                new OxidacionMaterial(320.0, 0.0035, 0x2B2420)));
         add(m, new Material("brass", "Latón", 900, 940, 0.38, 109.0, 3.0,
                 TipoMaterial.METAL_ELABORADO, false, false,
-                "Aleación cobre-zinc; rango típico de fusión 900–940 °C."));
+                "Aleación cobre-zinc; rango típico de fusión 900–940 °C. Se oxida más lento que el cobre.",
+                new OxidacionMaterial(320.0, 0.0030, 0x33291F)));
         add(m, new Material("steel", "Acero", 1370, 1510, 0.466, 45.0, 5.0,
                 TipoMaterial.METAL_ELABORADO, false, false,
-                "Aleación hierro-carbono; rango típico 1370–1510 °C según el carbono."));
+                "Aleación hierro-carbono; rango típico 1370–1510 °C según el carbono. Forma cascarilla como el hierro.",
+                new OxidacionMaterial(570.0, 0.0045, 0x2C343D)));
         add(m, new Material("carbon", "Carbono", 3550, 3550, 0.709, 129.0, 1.5,
                 TipoMaterial.NO_METAL, true, false,
                 "No metal; sublima hacia 3,550 °C (no funde a presión atmosférica)."));
@@ -148,6 +159,18 @@ public final class Materiales {
         }
         if (m.notas() == null || m.notas().length() > 200) {
             return m.id() + ": notas nulas o demasiado largas (máx. 200)";
+        }
+        OxidacionMaterial ox = m.oxidacion();
+        if (ox != null && ox.configurada()) {
+            if (!Double.isFinite(ox.umbralC()) || ox.umbralC() < 0 || ox.umbralC() > 5000) {
+                return m.id() + ": oxidacion.umbralC fuera de rango [0, 5000] °C: " + ox.umbralC();
+            }
+            if (!Double.isFinite(ox.velocidad()) || ox.velocidad() < 0 || ox.velocidad() > 10) {
+                return m.id() + ": oxidacion.velocidad fuera de rango [0, 10]: " + ox.velocidad();
+            }
+            if ((ox.color() & ~0xFFFFFF) != 0) {
+                return m.id() + ": oxidacion.color fuera de rango RGB";
+            }
         }
         return null;
     }

@@ -70,6 +70,24 @@ public final class SincronizacionCalor {
                         pos.asLong(), c.pepitas(), (float) c.tempC()));
             }
             Net.sendMetal(player, new com.angel.erosionflow.net.MetalSync(celdas));
+            // H3-F20: oxidación de bloques cercanos (dispersa: solo oxidados > 0).
+            List<com.angel.erosionflow.net.OxidacionSync.Entrada> oxLista = new ArrayList<>();
+            var oxMapa = com.angel.erosionflow.oxidacion.OxidacionMundo.get(sl).entradas();
+            if (!oxMapa.isEmpty()) {
+                for (Map.Entry<Long, com.angel.erosionflow.oxidacion.OxidacionMundo.Dato> oe : oxMapa.entrySet()) {
+                    var od = oe.getValue();
+                    if (od == null || od.oxidacion <= 0.01) continue;
+                    BlockPos pos = BlockPos.of(oe.getKey());
+                    double dx = pos.getX() + 0.5 - centro.x;
+                    double dy = pos.getY() + 0.5 - centro.y;
+                    double dz = pos.getZ() + 0.5 - centro.z;
+                    if (dx * dx + dz * dz > (double) RADIO_BLOQUES * RADIO_BLOQUES
+                            || Math.abs(dy) > 48.0) continue;
+                    oxLista.add(new com.angel.erosionflow.net.OxidacionSync.Entrada(
+                            oe.getKey(), (float) od.oxidacion));
+                }
+            }
+            Net.sendOxidacion(player, new com.angel.erosionflow.net.OxidacionSync(oxLista));
         }
     }
 }

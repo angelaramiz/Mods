@@ -7,6 +7,7 @@
   "conduccionTermica": 429.0,
   "dureza": 2.5,
   "tipo": "METAL_ELABORADO",
+  "oxidacion": { "umbralC": 800.0, "velocidad": 5e-05, "color": "#8A8D91" },
   "refractario": false,
   "aislante": false,
   "notas": "Plata pura (Ag); funde a 962 °C."

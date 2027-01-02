@@ -26,4 +26,8 @@ public final class EFRecipes {
 
     public static final RegistryObject<RecipeSerializer<ErosionFlowRecipe>> SCAFFOLD_SERIALIZER =
             SERIALIZERS.register("scaffold", ErosionFlowRecipeSerializer::new);
+
+    /** H3-F20: limpieza de metal oxidado en mesa de trabajo (receta dinámica). */
+    public static final RegistryObject<RecipeSerializer<LimpiezaMetalRecipe>> LIMPIEZA_SERIALIZER =
+            SERIALIZERS.register("limpieza", LimpiezaMetalRecipe.Serializer::new);
 }

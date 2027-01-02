@@ -7,7 +7,8 @@
   "conduccionTermica": 60.0,
   "dureza": 3.0,
   "tipo": "METAL_ELABORADO",
+  "oxidacion": { "umbralC": 320.0, "velocidad": 0.0035, "color": "#2B2420" },
   "refractario": false,
   "aislante": false,
-  "notas": "Aleación cobre-estaño; rango típico de fusión 913–1040 °C."
+  "notas": "Aleación cobre-estaño; rango típico de fusión 913–1040 °C. Se oxida más lento que el cobre."
 }

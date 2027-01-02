@@ -593,3 +593,81 @@ Comprobaciones concretas por profundidad:
   geometría fusionada y con culling.
 - Medición de referencia: 200 celdas activas a 20 TPS / MSPT bajo presupuesto
   en la entrega de la fase (servidor dedicado, `multiplicadorTiempo=1`).
+
+## Oxidación en caliente y cascarilla (H3-F20)
+
+- **Unidades y datos.** La oxidación es un valor 0–100 % por bloque/celda
+  caliente. En bloques sólidos vive en el almacén disperso
+  `OxidacionMundo` (`erosionflow_oxidacion`): solo existen entradas de
+  bloques con oxidación > 0 o con déficit de masa; no hay rejilla de chunk ni
+  datos para bloques limpios. Las celdas de metal líquido la guardan en su
+  `MoltenMetalBlockEntity` (`Oxidacion`) mientras están activas; los moldes
+  en `MoldBlockEntity`; los ítems en NBT (`efOxidacion`).
+- **Cinética.** Ley parabólica aproximada: con `x = oxidacion/100` se acumula
+  `x² += velocidad · max(0, (T - umbralC)/300) · dt` y
+  `oxidacion = 100·√x²` saturada a 100 %. Solo avanza si hay aire en al
+  menos una cara (`OxidacionMundo.expuestoAire`) y no está bajo agua
+  (`OxidacionMundo.bajoAgua`); tapado por todas las caras o sumergido no
+  oxida. La velocidad crece con la temperatura (hierro 1,200 °C más rápido
+  que 700 °C; a 500 °C no oxida; oro con velocidad 0 nunca).
+- **Enfriamiento en agua.** Los bloques activos bajo agua usan
+  `tau · 0.03` (`ModeloTemperatura.FACTOR_TAU_AGUA`) en `MapaCalor`/
+  `MotorCalor`; las celdas fundidas y los ítems en agua hacen lo mismo y no
+  acumulan oxidación mientras estén mojados.
+- **Dónde corre.** En el mismo paso térmico y solo sobre datos activos:
+  `MotorCalor.tick` para bloques activos (cada `intervaloCalorTicks`),
+  `FundidosActivos.tick` para celdas de metal líquido (cada tick),
+  `MoldBlockEntity.tick` para metal en molde y `TemperaturaEventos` para
+  ítems calientes sueltos/en inventario. No se recorre el mundo ni bloques
+  fríos.
+- **Herencia al solidificar.** Al solidificar una celda (bloque, plancha o
+  salpicadura) el sólido recibe el mismo % y el déficit de masa; al fundirse
+  un bloque oxidado su dato pasa a la celda fundida. Los lingotes/láminas/
+  barras/bloques de molde heredan el % en el ítem (`efOxidacion`) y siguen
+  oxidándose si salen calientes al aire.
+- **Conservación de masa (contabilidad exacta).** La pérdida máxima es
+  configurable (`oxidacionPerdidaMaximaPct`, 3 % por defecto a 100 %). Se
+  redondea a milibuckets enteros y cada ítem de cascarilla vale exactamente
+  **1 mB** de metal consumido. Para una masa nominal `M` (bloque 1,296 mB,
+  lingote/lámina 144 mB, pepita 16 mB), un déficit base `B` de ciclos ya
+  limpiados y oxidación `o`:
+  `perdidaTotal = B + round((M - B) · fraccionMax · o/100)`.
+  Al limpiar se sueltan `perdidaTotal - B` ítems de cascarilla (el ciclo
+  actual), el bloque/ítem queda limpio con `B' = perdidaTotal` y su masa
+  restante es `M - B'`: `masaRestante + totalCascarilla = M` siempre. El
+  déficit se conserva en la entrada del bloque o en NBT del ítem
+  (`efPerdidaMb`, `efPerdidaBaseMb`). A 100 % un bloque pierde 39 mB
+  (3.009 % de 1,296 mB) y un lingote 4 mB (2.78 % de 144 mB).
+  - `iron`/`steel` → `cascarilla_hierro` (al horno o alto horno da
+    `minecraft:iron_nugget`: carga de mineral de alta ley).
+  - `copper`/`bronze`/`brass` → `oxido_cobre`.
+  - `tin`/`lead`/`zinc`/`aluminum`/`silver` → `cascarilla_metal`.
+  - `gold` no genera cascarilla.
+- **Limpieza.** Con martillo (`erosionflow:hammer`, martillos de cobre/bronce)
+  o cualquier herramienta (`TieredItem`) en clic izquierdo/derecho sobre un
+  bloque oxidado frío o tibio (≤150 °C; si está más caliente avisa y no
+  limpia) se desprende la cascarilla: el bloque vuelve a su textura limpia y
+  suelta los ítems de la masa perdida. En H3-F20 no existe prensa/martinete
+  en el mod, así que el martillo/herramienta cubre ese requisito; si se
+  añade una máquina de prensado puede llamar a `OxidacionMundo.limpiar`.
+  Los ítems oxidados se limpian en mesa de trabajo con la receta dinámica
+  `erosionflow:limpieza` (ítem oxidado + lima/martillo; la herramienta no se
+  consume y en el hueco del metal quedan las cascarillas) o en la mano con
+  clic derecho llevando una herramienta en la otra mano. La lima simple
+  (`erosionflow:lima`) se craftea con lingote de hierro + palo.
+- **Visual, sync y tooltips.** Textura 32×32 `metal_oxido.png` (escamas y
+  grietas grises teñidas con el color del material) dibujada por
+  `RenderOxidoMetal` como capa superpuesta; la opacidad crece con el %
+  (`cobertura = 0.18 + 0.82·(ox/100)^0.55`) y se dibuja después del brillo
+  térmico H3-F12 para que ambos convivan mientras el metal siga caliente.
+  `OxidacionSync` (canal 7) envía solo las entradas oxidadas cercanas cada
+  20 ticks; `ClientOxidacionCache` las usa el render. Tooltip de ítem y Jade
+  muestran `Oxidación: X % · cascarilla` (`tooltip.erosionflow.oxidacion` y
+  `jade.erosionflow.oxidacion`; es_mx = es_es).
+- **Pruebas y medición.** Suite `H3F20OxidacionTest` (cinética, umbrales,
+  oro, agua/tapado, conservación de masa, NBT, receta de mesa, recursos).
+  Medición en vivo (servidor dedicado, `multiplicadorTiempo=1`, 200 bloques
+  de hierro nuevos a 1,200 °C oxidándose + 9 bloques activos de escenas =
+  209 activos): **TPS 20.00 (mín 19.92), MSPT promedio 12.99 ms, motor
+  térmico 110 ms acumulados en 10 s**. Persistencia verificada tras
+  `save-all` + reinicio: mismo 16.61 % y déficit 6 mB en el bloque de prueba.

@@ -118,7 +118,10 @@ public final class RenderCalorMetal {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         Map<Long, ClientCalorCache.Entrada> activos = ClientCalorCache.entradas();
-        if (activos.isEmpty()) return;
+        if (activos.isEmpty()) {
+            RenderOxidoMetal.render(event);
+            return;
+        }
 
         long ahoraNanos = System.nanoTime();
         double dt = ultimoNanos == 0L ? 0.0 : (ahoraNanos - ultimoNanos) * 1e-9;
@@ -186,12 +189,15 @@ public final class RenderCalorMetal {
             dibujado = true;
         }
         if (dibujado) buffers.endBatch(TIPO);
+        // H3-F20: la costra de óxido se superpone al brillo térmico H3-F12.
+        RenderOxidoMetal.render(event);
     }
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientCalorCache.clear();
         ClientMetalCache.clear();
+        ClientOxidacionCache.clear();
         nivelAnterior = null;
         ultimoNanos = 0L;
     }
@@ -205,6 +211,7 @@ public final class RenderCalorMetal {
             nivelAnterior = actual;
             ClientCalorCache.clear();
             ClientMetalCache.clear();
+            ClientOxidacionCache.clear();
             ultimoNanos = 0L;
         }
     }
@@ -214,6 +221,7 @@ public final class RenderCalorMetal {
         if (event.getLevel() instanceof ClientLevel && event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk lc) {
             ClientCalorCache.quitarChunk(lc.getPos().x, lc.getPos().z);
             ClientMetalCache.quitarChunk(lc.getPos().x, lc.getPos().z);
+            ClientOxidacionCache.quitarChunk(lc.getPos().x, lc.getPos().z);
         }
     }
 

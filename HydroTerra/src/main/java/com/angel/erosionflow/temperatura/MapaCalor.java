@@ -39,6 +39,8 @@ public class MapaCalor extends SavedData {
         public long tick;
         public String materialId;
         public double masaMb;
+        /** H3-F20: bloque bajo el agua (enfriamiento rápido, sin oxidar). */
+        public boolean enAgua;
 
         public Entrada(double tempC, long tick, String materialId, double masaMb) {
             this.tempC = tempC;
@@ -80,9 +82,11 @@ public class MapaCalor extends SavedData {
             long tick = c.getLong("Tick");
             String mat = c.getString("MaterialId");
             double masa = c.getDouble("MasaMb");
+            boolean enAgua = c.getBoolean("EnAgua");
             if (!Double.isFinite(temp) || ModeloTemperatura.esAmbiente(temp)) continue;
-            destino.put(BlockPos.asLong(x, y, z),
-                    new Entrada(temp, tick, mat, masa > 0 ? masa : 1296.0));
+            Entrada e = new Entrada(temp, tick, mat, masa > 0 ? masa : 1296.0);
+            e.enAgua = enAgua;
+            destino.put(BlockPos.asLong(x, y, z), e);
         }
     }
 
@@ -97,6 +101,7 @@ public class MapaCalor extends SavedData {
             c.putDouble("TempC", v.tempC); c.putLong("Tick", v.tick);
             c.putString("MaterialId", v.materialId == null ? "" : v.materialId);
             c.putDouble("MasaMb", v.masaMb);
+            if (v.enAgua) c.putBoolean("EnAgua", true);
             lista.add(c);
         }
         root.put(clave, lista);
@@ -201,6 +206,7 @@ public class MapaCalor extends SavedData {
         Material material = e.materialId == null || e.materialId.isEmpty()
                 ? null : Materiales.tablaActiva().porId(e.materialId).orElse(null);
         double tau = ModeloTemperatura.tauTicks(material, e.masaMb, velocidad);
+        if (e.enAgua) tau *= ModeloTemperatura.FACTOR_TAU_AGUA;
         long dt = Math.max(0L, ahora - e.tick);
         return ModeloTemperatura.enfriar(e.tempC, ModeloTemperatura.AMBIENTE_C, dt, tau);
     }

@@ -7,7 +7,8 @@
   "conduccionTermica": 237.0,
   "dureza": 2.5,
   "tipo": "METAL_ELABORADO",
+  "oxidacion": { "umbralC": 500.0, "velocidad": 0.0001, "color": "#B8BEC4" },
   "refractario": false,
   "aislante": false,
-  "notas": "Aluminio (Al); funde a 660 °C. Se obtiene por electrólisis (Hall–Héroult)."
+  "notas": "Aluminio (Al); funde a 660 °C. Se obtiene por electrólisis (Hall–Héroult). Capa pasiva casi nula."
 }

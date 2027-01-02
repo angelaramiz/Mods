@@ -7,7 +7,8 @@
   "conduccionTermica": 80.4,
   "dureza": 4.0,
   "tipo": "METAL_ELABORADO",
+  "oxidacion": { "umbralC": 570.0, "velocidad": 0.005, "color": "#2F3740" },
   "refractario": false,
   "aislante": false,
-  "notas": "Hierro puro (Fe); funde a 1,538 °C."
+  "notas": "Hierro puro (Fe); funde a 1,538 °C. Forma cascarilla apreciable sobre ~570 °C."
 }

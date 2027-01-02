@@ -24,11 +24,17 @@ public class MoltenMetalBlockEntity extends BlockEntity {
     public static final String TAG_PEPITAS = "Pepitas";
     public static final String TAG_TEMP = "TempC";
     public static final String TAG_TICK = "UltimoTick";
+    public static final String TAG_OXIDACION = "Oxidacion";
+    public static final String TAG_PERDIDA_MB = "PerdidaMb";
+    public static final String TAG_PERDIDA_BASE_MB = "PerdidaBaseMb";
 
     private String materialId = "";
     private int pepitas = 0;
     private double tempC = ModeloTemperatura.AMBIENTE_C;
     private long ultimoTick = 0L;
+    private double oxidacion = 0.0;
+    private int perdidaMb = 0;
+    private int perdidaBaseMb = 0;
 
     public MoltenMetalBlockEntity(BlockPos pos, BlockState state) {
         super(com.angel.erosionflow.registry.EFBlockEntities.MOLTEN_METAL.get(), pos, state);
@@ -45,7 +51,27 @@ public class MoltenMetalBlockEntity extends BlockEntity {
     public int pepitas() { return pepitas; }
     public double tempC() { return tempC; }
     public long ultimoTick() { return ultimoTick; }
+    public double oxidacion() { return oxidacion; }
+    public int perdidaMb() { return perdidaMb; }
+    public int perdidaBaseMb() { return perdidaBaseMb; }
     public boolean tieneDatosActivos() { return pepitas > 0 && !materialId().isEmpty(); }
+
+    /** H3-F20: estado de oxidación heredado/mantenido por la celda activa. */
+    public void fijarOxidacion(double oxidacionNueva, int perdidaNueva, int baseNueva) {
+        this.oxidacion = Math.max(0.0, Math.min(100.0,
+                Double.isFinite(oxidacionNueva) ? oxidacionNueva : 0.0));
+        this.perdidaMb = Math.max(0, perdidaNueva);
+        this.perdidaBaseMb = Math.max(0, Math.min(this.perdidaMb, baseNueva));
+        setChanged();
+    }
+
+    public void actualizarOxidacion(double oxidacionNueva, int perdidaNueva, int baseNueva) {
+        boolean cambio = Math.abs(oxidacionNueva - oxidacion) > 1e-9
+                || perdidaNueva != perdidaMb || baseNueva != perdidaBaseMb;
+        if (cambio) {
+            fijarOxidacion(oxidacionNueva, perdidaNueva, baseNueva);
+        }
+    }
 
     /** Fija la celda activa; si {@code pepitas<=0} limpia todos los datos. */
     public void fijar(int pepitasNuevas, double tempNueva, long ahora) {
@@ -70,6 +96,9 @@ public class MoltenMetalBlockEntity extends BlockEntity {
         pepitas = 0;
         tempC = ModeloTemperatura.AMBIENTE_C;
         ultimoTick = 0L;
+        oxidacion = 0.0;
+        perdidaMb = 0;
+        perdidaBaseMb = 0;
         setChanged();
     }
 
@@ -89,11 +118,20 @@ public class MoltenMetalBlockEntity extends BlockEntity {
             tag.remove(TAG_PEPITAS);
             tag.remove(TAG_TEMP);
             tag.remove(TAG_TICK);
+            tag.remove(TAG_OXIDACION);
+            tag.remove(TAG_PERDIDA_MB);
+            tag.remove(TAG_PERDIDA_BASE_MB);
             return;
         }
         tag.putInt(TAG_PEPITAS, pepitas);
         tag.putDouble(TAG_TEMP, tempC);
         tag.putLong(TAG_TICK, ultimoTick);
+        if (oxidacion > 0.0) tag.putDouble(TAG_OXIDACION, oxidacion);
+        else tag.remove(TAG_OXIDACION);
+        if (perdidaMb > 0) tag.putInt(TAG_PERDIDA_MB, perdidaMb);
+        else tag.remove(TAG_PERDIDA_MB);
+        if (perdidaBaseMb > 0) tag.putInt(TAG_PERDIDA_BASE_MB, perdidaBaseMb);
+        else tag.remove(TAG_PERDIDA_BASE_MB);
     }
 
     @Override
@@ -104,9 +142,17 @@ public class MoltenMetalBlockEntity extends BlockEntity {
         tempC = tag.contains(TAG_TEMP) ? tag.getDouble(TAG_TEMP) : ModeloTemperatura.AMBIENTE_C;
         if (!Double.isFinite(tempC)) tempC = ModeloTemperatura.AMBIENTE_C;
         ultimoTick = tag.getLong(TAG_TICK);
+        oxidacion = tag.contains(TAG_OXIDACION) ? tag.getDouble(TAG_OXIDACION) : 0.0;
+        if (!Double.isFinite(oxidacion)) oxidacion = 0.0;
+        oxidacion = Math.max(0.0, Math.min(100.0, oxidacion));
+        perdidaMb = Math.max(0, tag.getInt(TAG_PERDIDA_MB));
+        perdidaBaseMb = Math.max(0, Math.min(perdidaMb, tag.getInt(TAG_PERDIDA_BASE_MB)));
         if (pepitas <= 0) {
             pepitas = 0;
             tempC = ModeloTemperatura.AMBIENTE_C;
+            oxidacion = 0.0;
+            perdidaMb = 0;
+            perdidaBaseMb = 0;
         }
     }
 

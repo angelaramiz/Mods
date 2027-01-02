@@ -132,10 +132,14 @@ public class RecipeChainTest {
             // H18-F4: cuaderno de rocas.
             "rock_notebook",
             // H18-F5: remaches, marco de cobre y controlador de marcos.
-            "copper_rivet", "copper_frame", "frame_controller");
+            "copper_rivet", "copper_frame", "frame_controller",
+            // H3-F20: lima simple y limpieza de metal oxidado.
+            "lima", "limpiar_metal_oxidado");
 
     /** Fundición vainilla de polvos a lingotes (hierro y cobre; el resto no tiene lingote). */
-    private static final Set<String> FUNDICION = Set.of("smelt_iron", "smelt_copper");
+    private static final Set<String> FUNDICION = Set.of("smelt_iron", "smelt_copper",
+            // H3-F20: cascarilla de hierro como carga de alta ley.
+            "cascarilla_hierro_horno");
 
     @Test
     public void laCarpetaDeRecetas_parteEntreProcesoYCrafteo() throws IOException {

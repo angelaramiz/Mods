@@ -3,6 +3,8 @@ package com.angel.erosionflow.temperatura;
 import com.angel.erosionflow.config.EFConfig;
 import com.angel.erosionflow.materiales.Material;
 import com.angel.erosionflow.materiales.Materiales;
+import com.angel.erosionflow.oxidacion.OxidacionMundo;
+import com.angel.erosionflow.oxidacion.OxidacionTermica;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -100,6 +102,8 @@ public final class MotorCalor {
             if (!sl.isLoaded(pos)) continue;
             MapaCalor.Entrada e = mapa.entradas().get(pos.asLong());
             if (e == null) continue;
+            // H3-F20: el agua enfría rápido (tau*0.03) y bloquea la oxidación.
+            e.enAgua = OxidacionMundo.bajoAgua(sl, pos);
             double t = MapaCalor.temperaturaActual(e, ahora, vel);
             base.put(pos.asLong(), t);
             posPorClave.put(pos.asLong(), pos);
@@ -209,6 +213,18 @@ public final class MotorCalor {
             }
             MapaCalor.Entrada e = mapa.entradas().get(key);
             if (e == null) continue;
+            long dtOx = Math.max(0L, ahora - e.tick);
+            double tempOx = (ent.getValue() + nueva) * 0.5;
+            // H3-F20: oxidación en el mismo paso térmico, solo bloques activos.
+            if (tempOx > ModeloTemperatura.AMBIENTE_C + 0.5 && dtOx > 0) {
+                BlockState stateOx = sl.getBlockState(pos);
+                String matOx = e.materialId == null || e.materialId.isEmpty()
+                        ? TemperaturaMundo.materialIdDe(stateOx) : e.materialId;
+                if (!matOx.isEmpty()) {
+                    OxidacionTermica.paso(sl, pos, matOx, e.masaMb, tempOx, dtOx,
+                            OxidacionMundo.expuestoAire(sl, pos), e.enAgua);
+                }
+            }
             e.tempC = nueva;
             e.tick = ahora;
             cambio = true;

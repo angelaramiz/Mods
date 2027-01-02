@@ -42,6 +42,11 @@ public final class FormatoMaterial {
         sb.append("  Dureza: ").append(numero(m.dureza())).append(" Mohs\n");
         sb.append("  Refractario: ").append(m.refractario() ? "sí" : "no")
                 .append(" · Aislante: ").append(m.aislante() ? "sí" : "no");
+        if (m.oxidacion() != null && m.oxidacion().configurada()) {
+            sb.append('\n').append("  Oxidación: umbral ").append(numero(m.oxidacion().umbralC()))
+                    .append(" °C · velocidad ").append(numero(m.oxidacion().velocidad()))
+                    .append(" · color ").append(m.oxidacion().colorHex());
+        }
         if (!m.notas().isEmpty()) {
             sb.append('\n').append("  Notas: ").append(m.notas());
         }

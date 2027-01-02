@@ -6,6 +6,9 @@ import com.angel.erosionflow.config.EFConfig;
 import com.angel.erosionflow.materiales.Material;
 import com.angel.erosionflow.materiales.Materiales;
 import com.angel.erosionflow.multiblock.MoltenMetalBlockEntity;
+import com.angel.erosionflow.oxidacion.Oxidacion;
+import com.angel.erosionflow.oxidacion.OxidacionMundo;
+import com.angel.erosionflow.oxidacion.OxidacionTermica;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -423,8 +426,32 @@ public final class FundidosActivos {
             hechas++;
             long dt = Math.max(0L, ahora - m.ultimoTick());
             if (dt > 0) {
-                double t = MetalFundido.enfriar(m.tempC(), mat,
-                        (int) Math.min(Integer.MAX_VALUE, dt), vel, params);
+                double tAntes = m.tempC();
+                boolean agua = OxidacionMundo.bajoAgua(sl, pos);
+                double t;
+                if (agua) {
+                    double tauAgua = params.tauTicks() / ModeloTemperatura.velocidadSegura(vel)
+                            * ModeloTemperatura.FACTOR_TAU_AGUA;
+                    t = ModeloTemperatura.enfriar(tAntes, ModeloTemperatura.AMBIENTE_C,
+                            (int) Math.min(Integer.MAX_VALUE, dt), tauAgua);
+                } else {
+                    t = MetalFundido.enfriar(tAntes, mat,
+                            (int) Math.min(Integer.MAX_VALUE, dt), vel, params);
+                }
+                // H3-F20: oxidación de la celda activa en el mismo paso térmico.
+                if (tAntes > ModeloTemperatura.AMBIENTE_C + 0.5 && mat.oxidacion() != null
+                        && mat.oxidacion().configurada()) {
+                    double oxAntes = m.oxidacion();
+                    double oxNueva = Oxidacion.avanzar(oxAntes, mat, (tAntes + t) * 0.5,
+                            dt / 20.0, OxidacionMundo.expuestoAire(sl, pos), agua);
+                    if (oxNueva > oxAntes + 1e-9) {
+                        double masa = MetalPepitas.mb(m.pepitas());
+                        int objetivo = Oxidacion.perdidaTotalMb(masa, m.perdidaBaseMb(),
+                                oxNueva, OxidacionTermica.perdidaMaxima());
+                        m.fijarOxidacion(oxNueva, Math.max(m.perdidaMb(), objetivo),
+                                m.perdidaBaseMb());
+                    }
+                }
                 m.fijarTemperatura(t, ahora);
             }
             if (MetalFundido.solidificado(m.tempC(), mat)) {
@@ -641,6 +668,9 @@ public final class FundidosActivos {
         int pepitas = m.pepitas();
         double tempSolido = m.tempC();
         String materialId = m.materialId();
+        double oxidacion = m.oxidacion();
+        int perdida = m.perdidaMb();
+        int perdidaBase = m.perdidaBaseMb();
         // Limpia antes de retirar el bloque: onRemove verá 0 y no soltará nada.
         m.limpiar();
         Registro r = REGISTROS.get(sl);
@@ -659,6 +689,8 @@ public final class FundidosActivos {
                     MapaCalor.get(sl).setTemperatura(pos, tempSolido, ahora,
                             materialId, TemperaturaMundo.masaDe(sl.getBlockState(pos)));
                 }
+                guardarOxidacionSolido(sl, pos, materialId, 1296.0, oxidacion,
+                        perdida, perdidaBase);
             } else {
                 sl.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                 FundicionMetal.soltarPiezas(sl, pos, materialId, pepitas);
@@ -675,11 +707,32 @@ public final class FundidosActivos {
                     MapaCalor.get(sl).setTemperatura(pos, tempSolido, ahora, materialId,
                             MetalPepitas.mb(p));
                 }
+                guardarOxidacionSolido(sl, pos, materialId, MetalPepitas.mb(p),
+                        oxidacion, perdida, perdidaBase);
             } else {
                 sl.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                 FundicionMetal.soltarPiezas(sl, pos, materialId, pepitas);
             }
         }
+    }
+
+    /** H3-F20: el sólido recién formado hereda exactamente el % de la celda. */
+    private static void guardarOxidacionSolido(ServerLevel sl, BlockPos pos, String materialId,
+                                               double masaTotalMb, double oxidacion,
+                                               int perdidaCelda, int perdidaBase) {
+        OxidacionMundo mundo = OxidacionMundo.get(sl);
+        if (oxidacion <= 0.0 && perdidaCelda <= 0) {
+            mundo.eliminar(pos);
+            return;
+        }
+        int objetivo = elementoPerdida(masaTotalMb, perdidaBase, oxidacion);
+        int perdida = Math.max(perdidaCelda, objetivo);
+        mundo.fijar(pos, oxidacion, perdida, perdidaBase);
+    }
+
+    private static int elementoPerdida(double masaTotalMb, int perdidaBase, double oxidacion) {
+        return Oxidacion.perdidaTotalMb(masaTotalMb, perdidaBase, oxidacion,
+                OxidacionTermica.perdidaMaxima());
     }
 
     // ---------------------------------------------------------------

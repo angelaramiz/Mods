@@ -463,5 +463,14 @@
   "fluid_type.erosionflow.molten_brass": "Molten brass",
   "fluid_type.erosionflow.molten_steel": "Molten steel",
   "fluid_type.erosionflow.molten_pig_iron": "Molten Pig Iron",
-  "fluid_type.erosionflow.steam": "Steam"
+  "fluid_type.erosionflow.steam": "Steam",
+  "item.erosionflow.cascarilla_hierro": "Iron scale",
+  "item.erosionflow.oxido_cobre": "Copper oxide",
+  "item.erosionflow.cascarilla_metal": "Metal scale",
+  "item.erosionflow.lima": "Simple file",
+  "tooltip.erosionflow.oxidacion": "Oxidation: %s %% · scale",
+  "jade.erosionflow.oxidacion": "Oxidation: %s %% · scale",
+  "tooltip.erosionflow.cascarilla": "Recoverable scale: %s (1 mB of metal per unit)",
+  "message.erosionflow.limpiar_caliente": "Metal is still too hot to descale (%s °C)",
+  "tooltip.erosionflow.lima": "Simple file: cleans oxidized metal at the crafting table"
 }

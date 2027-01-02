@@ -5,6 +5,7 @@ import com.angel.erosionflow.items.ItemGotaFundida;
 import com.angel.erosionflow.materiales.AsociacionMaterial;
 import com.angel.erosionflow.materiales.Material;
 import com.angel.erosionflow.materiales.Materiales;
+import com.angel.erosionflow.oxidacion.OxidacionMundo;
 import com.angel.erosionflow.registry.EFFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -72,9 +73,17 @@ public final class FundicionMetal {
     }
 
     private static void colocarBloqueFundido(ServerLevel sl, BlockPos pos, LiquidBlock liquido) {
+        OxidacionMundo.Dato oxidacion = OxidacionMundo.get(sl).datoCopia(pos);
+        if (oxidacion != null) OxidacionMundo.get(sl).eliminar(pos);
         MapaCalor.get(sl).eliminar(pos);
         // onPlace de MoltenMetalBlock registra en FundidosActivos con su temperatura inicial.
         sl.setBlockAndUpdate(pos, liquido.defaultBlockState());
+        // H3-F20: la celda fundida conserva la oxidación/déficit del sólido que fundió.
+        if (oxidacion != null
+                && sl.getBlockEntity(pos) instanceof com.angel.erosionflow.multiblock.MoltenMetalBlockEntity m
+                && m.tieneDatosActivos()) {
+            m.fijarOxidacion(oxidacion.oxidacion, oxidacion.perdidaMb, oxidacion.perdidaBaseMb);
+        }
         efectos(sl, pos);
     }
 
@@ -190,6 +199,25 @@ public final class FundicionMetal {
             ItemStack st = com.angel.erosionflow.items.ItemPepitaMetal.crear(materialId, d.pepitas());
             aplicarTemperatura(st, tempC, ahora);
             out.add(st);
+        }
+        return out;
+    }
+
+    /** H3-F20: como crearPiezas pero heredando la oxidación de un molde/contenedor. */
+    public static java.util.List<ItemStack> crearPiezasConOxidacion(
+            String materialId, int pepitas, double tempC, long ahora,
+            double oxidacion, int perdidaMb, int perdidaBaseMb) {
+        java.util.List<ItemStack> out = crearPiezas(materialId, pepitas, tempC, ahora);
+        double ox = com.angel.erosionflow.oxidacion.Oxidacion.limitarPorcentaje(oxidacion);
+        if (ox <= 0.0) return out;
+        double frac = com.angel.erosionflow.oxidacion.OxidacionTermica.perdidaMaxima();
+        double masaTotal = Math.max(1.0, MetalPepitas.mb(pepitas));
+        double baseTotal = Math.max(0, Math.min(perdidaMb, perdidaBaseMb));
+        for (ItemStack st : out) {
+            if (st.isEmpty()) continue;
+            double masaItem = com.angel.erosionflow.oxidacion.OxidacionNbt.masaUnitariaMb(st);
+            int baseItem = (int) Math.round(baseTotal * (masaItem / masaTotal));
+            com.angel.erosionflow.oxidacion.OxidacionNbt.escribirConPerdida(st, ox, baseItem, frac);
         }
         return out;
     }

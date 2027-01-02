@@ -7,7 +7,8 @@
   "conduccionTermica": 109.0,
   "dureza": 3.0,
   "tipo": "METAL_ELABORADO",
+  "oxidacion": { "umbralC": 320.0, "velocidad": 0.003, "color": "#33291F" },
   "refractario": false,
   "aislante": false,
-  "notas": "Aleación cobre-zinc; rango típico de fusión 900–940 °C."
+  "notas": "Aleación cobre-zinc; rango típico de fusión 900–940 °C. Se oxida más lento que el cobre."
 }

@@ -77,7 +77,9 @@ public class ItemResourceTest extends BootstrapTest {
             // H18-F5: remache de cobre.
             "copper_rivet",
             // H3-F11: cucharón de colada.
-            "casting_ladle");
+            "casting_ladle",
+            // H3-F20: cascarillas, óxido de cobre y lima simple.
+            "cascarilla_hierro", "oxido_cobre", "cascarilla_metal", "lima");
 
     /** Ids de los ítems registrados en EFItems (nombre de campo en minúsculas). */
     private static List<String> itemIdsDeEFItems() {

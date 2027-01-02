@@ -43,6 +43,10 @@ public final class TemperaturaTooltip {
                 event.getToolTip().add(FormatoTemperatura.linea(temp, material));
             }
         }
+        double oxItem = com.angel.erosionflow.oxidacion.OxidacionNbt.oxidacion(stack);
+        if (oxItem > 0.0) {
+            event.getToolTip().add(com.angel.erosionflow.temperatura.FormatoOxidacion.linea(oxItem));
+        }
         var tratamiento = com.angel.erosionflow.temperatura.TratamientoAcero.leer(stack);
         if (tratamiento != com.angel.erosionflow.temperatura.TratamientoAcero.Tratamiento.NINGUNO) {
             event.getToolTip().add(net.minecraft.network.chat.Component.translatable(
