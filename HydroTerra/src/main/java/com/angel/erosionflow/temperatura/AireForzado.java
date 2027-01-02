@@ -1,5 +1,6 @@
 package com.angel.erosionflow.temperatura;
 
+import com.angel.erosionflow.blocks.BellowsBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -41,6 +42,10 @@ public final class AireForzado {
         long hasta = ahora + Math.max(1, duracionTicks);
         Map<BlockPos, Long> mapa = ACTIVOS.computeIfAbsent(level, k -> new HashMap<>());
         mapa.put(pos.immutable(), hasta);
+        // H3-F12b: solo animación visual del fuelle; el aire forzado no cambia.
+        if (level.getBlockState(pos).getBlock() instanceof BellowsBlock fuelle) {
+            fuelle.iniciarSoplido(level, pos);
+        }
     }
 
     public static void activar(ServerLevel level, BlockPos pos) {

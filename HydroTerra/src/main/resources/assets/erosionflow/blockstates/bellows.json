@@ -1,7 +1,68 @@
 {
   "variants": {
-    "": {
-      "model": "erosionflow:block/bellows"
+    "facing=north,activo=false,compresion=false": {
+      "model": "erosionflow:block/bellows",
+      "y": 0
+    },
+    "facing=north,activo=false,compresion=true": {
+      "model": "erosionflow:block/bellows",
+      "y": 0
+    },
+    "facing=north,activo=true,compresion=false": {
+      "model": "erosionflow:block/bellows",
+      "y": 0
+    },
+    "facing=north,activo=true,compresion=true": {
+      "model": "erosionflow:block/bellows_activo",
+      "y": 0
+    },
+    "facing=east,activo=false,compresion=false": {
+      "model": "erosionflow:block/bellows",
+      "y": 90
+    },
+    "facing=east,activo=false,compresion=true": {
+      "model": "erosionflow:block/bellows",
+      "y": 90
+    },
+    "facing=east,activo=true,compresion=false": {
+      "model": "erosionflow:block/bellows",
+      "y": 90
+    },
+    "facing=east,activo=true,compresion=true": {
+      "model": "erosionflow:block/bellows_activo",
+      "y": 90
+    },
+    "facing=south,activo=false,compresion=false": {
+      "model": "erosionflow:block/bellows",
+      "y": 180
+    },
+    "facing=south,activo=false,compresion=true": {
+      "model": "erosionflow:block/bellows",
+      "y": 180
+    },
+    "facing=south,activo=true,compresion=false": {
+      "model": "erosionflow:block/bellows",
+      "y": 180
+    },
+    "facing=south,activo=true,compresion=true": {
+      "model": "erosionflow:block/bellows_activo",
+      "y": 180
+    },
+    "facing=west,activo=false,compresion=false": {
+      "model": "erosionflow:block/bellows",
+      "y": 270
+    },
+    "facing=west,activo=false,compresion=true": {
+      "model": "erosionflow:block/bellows",
+      "y": 270
+    },
+    "facing=west,activo=true,compresion=false": {
+      "model": "erosionflow:block/bellows",
+      "y": 270
+    },
+    "facing=west,activo=true,compresion=true": {
+      "model": "erosionflow:block/bellows_activo",
+      "y": 270
     }
   }
 }
