@@ -45,9 +45,9 @@ public class EFFluids {
         RegistryObject<FluidType> tipo = TYPES.register("molten_" + id,
                 () -> new com.angel.erosionflow.fluid.MetalFundidoType(id, color));
         RegistryObject<net.minecraft.world.level.material.FlowingFluid> src = FLUIDS.register("molten_" + id,
-                () -> new ForgeFlowingFluid.Source(props[0]));
+                () -> new com.angel.erosionflow.fluid.MetalFundidoFluido.Fuente(props[0]));
         RegistryObject<net.minecraft.world.level.material.FlowingFluid> flow = FLUIDS.register("molten_" + id + "_flowing",
-                () -> new ForgeFlowingFluid.Flowing(props[0]));
+                () -> new com.angel.erosionflow.fluid.MetalFundidoFluido.Flujo(props[0]));
         fuente[0] = src; flujo[0] = flow;
         props[0] = new ForgeFlowingFluid.Properties(tipo,
                 () -> (net.minecraft.world.level.material.FlowingFluid) fuente[0].get(),
@@ -85,6 +85,11 @@ public class EFFluids {
 
     public static RegistryObject<? extends net.minecraft.world.level.material.FlowingFluid> fuenteFundida(String materialId) {
         return MOLTEN_SOURCE.get(materialId);
+    }
+
+    /** Todos los bloques de metal fundido registrados (para el BlockEntity común). */
+    public static Block[] todosBloquesFundidos() {
+        return MOLTEN_BLOCK.values().stream().map(RegistryObject::get).toArray(Block[]::new);
     }
 
     public static final RegistryObject<FluidType> DIRTY_WATER_TYPE =

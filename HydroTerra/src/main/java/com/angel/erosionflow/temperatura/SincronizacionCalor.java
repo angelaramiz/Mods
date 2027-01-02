@@ -57,6 +57,19 @@ public final class SincronizacionCalor {
                 }
             }
             Net.sendCalor(player, new HeatSync(lista));
+            // H3-F15: cuenta en pepitas + temperatura para el modelo 3×3×9.
+            List<com.angel.erosionflow.net.MetalSync.Entrada> celdas = new ArrayList<>();
+            for (FundidosActivos.CeldaVista c : FundidosActivos.vista(sl)) {
+                BlockPos pos = c.pos();
+                double dx = pos.getX() + 0.5 - centro.x;
+                double dy = pos.getY() + 0.5 - centro.y;
+                double dz = pos.getZ() + 0.5 - centro.z;
+                if (dx * dx + dz * dz > (double) RADIO_BLOQUES * RADIO_BLOQUES
+                        || Math.abs(dy) > 48.0) continue;
+                celdas.add(new com.angel.erosionflow.net.MetalSync.Entrada(
+                        pos.asLong(), c.pepitas(), (float) c.tempC()));
+            }
+            Net.sendMetal(player, new com.angel.erosionflow.net.MetalSync(celdas));
         }
     }
 }

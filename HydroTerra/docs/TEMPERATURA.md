@@ -17,6 +17,14 @@ hay tick por ítem ni por bloque frío.
   la única fuente de `puntoFusionC`, `puntoFusionMaxC`, `capacidadCalorifica` y
   `conduccionTermica`. El motor no duplica esos valores.
 
+## Unidades en pepitas (H3-F15)
+
+Por dentro el metal fundido se cuenta en **pepitas enteras**: 1 pepita = 16 mB,
+1 lingote = 9 pepitas = 144 mB, 1 bloque = 81 pepitas = 1,296 mB, crisol =
+162 pepitas = 2,592 mB. Canal, cucharón y Bessemer tienen capacidad de 81
+pepitas. El jugador sigue viendo mB (pepitas × 16). Los datos antiguos en mB
+se redondean al entero más cercano de pepitas y el redondeo queda en el log.
+
 ## Unidades y masa (Forge)
 
 | Forma | Masa equivalente |

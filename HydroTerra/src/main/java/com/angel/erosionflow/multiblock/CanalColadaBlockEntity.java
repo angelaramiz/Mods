@@ -12,6 +12,7 @@ import com.angel.erosionflow.items.CucharonColada;
 import com.angel.erosionflow.items.ItemGotaFundida;
 import com.angel.erosionflow.registry.EFBlockEntities;
 import com.angel.erosionflow.temperatura.CrisolLogica;
+import com.angel.erosionflow.temperatura.MetalPepitas;
 import com.angel.erosionflow.temperatura.ModeloTemperatura;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -56,6 +57,7 @@ public class CanalColadaBlockEntity extends BlockEntity implements com.angel.ero
 
     public CanalColadaDatos datos() { return datos; }
     public String material() { return datos.material(); }
+    public int pepitas() { return datos.pepitas(); }
     public double mb() { return datos.mb(); }
     public double tempC() { return datos.tempC(); }
     public boolean tapon() { return datos.tapon(); }
@@ -73,7 +75,8 @@ public class CanalColadaBlockEntity extends BlockEntity implements com.angel.ero
     @Override
     public double espacioPara(String materialNuevo) {
         if (datos.tapon()) return 0;
-        return CanalColadaLogica.espacioPara(datos.material(), datos.mb(), materialNuevo);
+        return MetalPepitas.mb(CanalColadaLogica.espacioParaPepitas(
+                datos.material(), datos.pepitas(), materialNuevo));
     }
 
     /** Recibe metal de una salida (válvula, cucharón, otra fuente) conservando mB. */
@@ -81,10 +84,11 @@ public class CanalColadaBlockEntity extends BlockEntity implements com.angel.ero
     public double recibirFundido(String materialNuevo, double mbNuevo, double tempNuevo,
                                  String estadoNuevo, long ahora) {
         if (datos.tapon()) return 0;
-        CanalColadaLogica.Recepcion r = CanalColadaLogica.recibir(
-                datos.material(), datos.mb(), datos.tempC(), materialNuevo, mbNuevo, tempNuevo);
+        int pepitasNuevas = MetalPepitas.pepitasDesdeMb(mbNuevo, "canal");
+        CanalColadaLogica.Recepcion r = CanalColadaLogica.recibirPepitas(
+                datos.material(), datos.pepitas(), datos.tempC(), materialNuevo, pepitasNuevas, tempNuevo);
         if (!r.aceptada()) return 0;
-        datos.fijar(materialNuevo, r.totalMb(), r.tempC(), estadoNuevo == null ? "" : estadoNuevo);
+        datos.fijarPepitas(materialNuevo, r.pepitasTotal(), r.tempC(), estadoNuevo == null ? "" : estadoNuevo);
         ultimoPaso = ahora;
         ServerLevel sl = nivel();
         if (sl != null) {
@@ -125,7 +129,7 @@ public class CanalColadaBlockEntity extends BlockEntity implements com.angel.ero
                 ? estado.getValue(CanalColadaBlock.FACING) : Direction.NORTH;
         FlujoCanales.Celda origen = datos.aCelda();
         FlujoCanales.Paso p = FlujoCanales.paso(new RedMundo(sl), getBlockPos(), facing,
-                CanalColadaLogica.caudal(), ahora, origen);
+                CanalColadaLogica.caudalPepitas(), ahora, origen);
         if (p.movido()) cambio = true;
         if (!datos.tieneMetalLiquido()) CanalColadaRed.quitar(sl, getBlockPos());
         if (cambio) {
@@ -179,9 +183,10 @@ public class CanalColadaBlockEntity extends BlockEntity implements com.angel.ero
     public boolean retirarTapon(ServerLevel sl, BlockPos pos, Player player) {
         if (!datos.tieneDatosActivos() || !datos.tapon()) return false;
         String mat = datos.material();
-        double masa = datos.mb();
+        int pepitas = datos.pepitas();
+        double temp = datos.tempC();
         String estado = datos.estadoAcero();
-        List<ItemStack> piezas = crearPiezas(mat, masa, estado);
+        List<ItemStack> piezas = crearPiezas(mat, pepitas, temp, estado, sl.getGameTime());
         for (ItemStack stack : piezas) {
             if (stack.isEmpty()) continue;
             if (player == null || !player.getInventory().add(stack)) {
@@ -203,7 +208,7 @@ public class CanalColadaBlockEntity extends BlockEntity implements com.angel.ero
         sl.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.7F, 0.8F);
         if (player != null) {
             player.displayClientMessage(Component.translatable("mensaje.erosionflow.canal_tapon_retirado",
-                    Component.translatable("fluid.erosionflow.molten_" + mat), Math.round(masa)), false);
+                    Component.translatable("fluid.erosionflow.molten_" + mat), Math.round(MetalPepitas.mb(pepitas))), false);
         }
         return true;
     }
@@ -211,7 +216,8 @@ public class CanalColadaBlockEntity extends BlockEntity implements com.angel.ero
     /** Al romper el canal, soltar el metal que contiene (líquido o tapón) sin perderlo. */
     public void soltarContenido(ServerLevel sl, BlockPos pos) {
         if (!datos.tieneDatosActivos()) return;
-        for (ItemStack stack : crearPiezas(datos.material(), datos.mb(), datos.estadoAcero())) {
+        for (ItemStack stack : crearPiezas(datos.material(), datos.pepitas(), datos.tempC(),
+                datos.estadoAcero(), sl.getGameTime())) {
             if (!stack.isEmpty()) Block.popResource(sl, pos, stack);
         }
         datos.limpiar();
@@ -221,15 +227,15 @@ public class CanalColadaBlockEntity extends BlockEntity implements com.angel.ero
     }
 
     public static List<ItemStack> crearPiezas(String material, double mb, String estadoAcero) {
+        return crearPiezas(material, MetalPepitas.pepitasDesdeMb(mb, "canal"), 20.0, estadoAcero, 0L);
+    }
+
+    public static List<ItemStack> crearPiezas(String material, int pepitas, double tempC,
+                                              String estadoAcero, long ahora) {
         List<ItemStack> out = new ArrayList<>();
-        for (CrisolLogica.Pieza p : CanalColadaLogica.piezas(material, mb)) {
-            if (p.gota()) {
-                out.add(ItemGotaFundida.crear(material, p.masaGotaMb()));
-                continue;
-            }
-            Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(p.itemId()));
-            if (item == null || item == net.minecraft.world.item.Items.AIR) continue;
-            ItemStack stack = new ItemStack(item, p.cantidad());
+        for (ItemStack stack : com.angel.erosionflow.temperatura.FundicionMetal
+                .crearPiezas(material, pepitas, tempC, ahora)) {
+            if (stack.isEmpty()) continue;
             if (estadoAcero != null && !estadoAcero.isEmpty() && EstadoAcero.esAcero(material)) {
                 EstadoAcero.aplicar(stack, estadoAcero);
             }
@@ -246,12 +252,12 @@ public class CanalColadaBlockEntity extends BlockEntity implements com.angel.ero
             return false;
         }
         if (CucharonColada.lleno(cucharon)) return false;
-        double cantidad = Math.min(datos.mb(), CucharonColada.CAPACIDAD_MB);
+        int cantidad = Math.min(datos.pepitas(), CucharonColada.PEPITAS_CAPACIDAD);
         String mat = datos.material();
         double temp = datos.tempC();
         String estado = datos.estadoAcero();
-        CucharonColada.setContenido(cucharon, mat, cantidad, temp, estado);
-        datos.fijar(mat, datos.mb() - cantidad, temp, estado);
+        CucharonColada.setContenidoPepitas(cucharon, mat, cantidad, temp, estado);
+        datos.fijarPepitas(mat, datos.pepitas() - cantidad, temp, estado);
         if (!datos.tieneMetalLiquido()) {
             datos.limpiar();
             CanalColadaRed.quitar(sl, pos);
@@ -261,7 +267,7 @@ public class CanalColadaBlockEntity extends BlockEntity implements com.angel.ero
         if (player != null) player.displayClientMessage(Component.translatable(
                 "mensaje.erosionflow.canal_cucharon_lleno",
                 Component.translatable("fluid.erosionflow.molten_" + mat),
-                Math.round(cantidad),
+                Math.round(MetalPepitas.mb(cantidad)),
                 ModeloTemperatura.formatearCelsius(temp)), false);
         return true;
     }
@@ -270,6 +276,7 @@ public class CanalColadaBlockEntity extends BlockEntity implements com.angel.ero
     public boolean recibirDelCucharon(ItemStack cucharon, ServerLevel sl, BlockPos pos, Player player) {
         if (!CucharonColada.lleno(cucharon)) return false;
         String mat = CucharonColada.material(cucharon);
+        int pepitasCucharon = CucharonColada.pepitas(cucharon);
         double mb = CucharonColada.masaMb(cucharon);
         double temp = CucharonColada.temperaturaC(cucharon);
         String estado = CucharonColada.estadoAcero(cucharon);
@@ -278,8 +285,8 @@ public class CanalColadaBlockEntity extends BlockEntity implements com.angel.ero
                     Component.translatable("mensaje.erosionflow.canal_tapon_bloquea"), false);
             return false;
         }
-        CanalColadaLogica.Recepcion r = CanalColadaLogica.recibir(
-                datos.material(), datos.mb(), datos.tempC(), mat, mb, temp);
+        CanalColadaLogica.Recepcion r = CanalColadaLogica.recibirPepitas(
+                datos.material(), datos.pepitas(), datos.tempC(), mat, pepitasCucharon, temp);
         if (!r.aceptada()) {
             if (player != null) {
                 if (r.rechazadoPorTemperatura()) {
@@ -297,11 +304,11 @@ public class CanalColadaBlockEntity extends BlockEntity implements com.angel.ero
             }
             return false;
         }
-        datos.fijar(mat, r.totalMb(), r.tempC(), estado);
+        datos.fijarPepitas(mat, r.pepitasTotal(), r.tempC(), estado);
         ultimoPaso = sl.getGameTime();
         CanalColadaRed.registrar(sl, pos);
-        double resto = mb - r.aceptadoMb();
-        if (resto > 1e-9) CucharonColada.setContenido(cucharon, mat, resto, temp, estado);
+        int resto = pepitasCucharon - r.pepitasAceptadas();
+        if (resto > 0) CucharonColada.setContenidoPepitas(cucharon, mat, resto, temp, estado);
         else CucharonColada.vaciar(cucharon);
         setChanged();
         sync(sl);
@@ -385,9 +392,9 @@ public class CanalColadaBlockEntity extends BlockEntity implements com.angel.ero
             }
             if (st.getBlock() instanceof MoldBlock
                     && sl.getBlockEntity(p) instanceof MoldBlockEntity mold) {
-                FlujoCanales.Celda c = new FlujoCanales.Celda(FlujoCanales.MOLDE, mold.capacidad());
+                FlujoCanales.Celda c = new FlujoCanales.Celda(FlujoCanales.MOLDE, mold.capacidadPepitas());
                 c.material = mold.material();
-                c.mb = mold.mB();
+                c.pepitas = mold.pepitas();
                 c.tempC = mold.tempC();
                 c.tapon = mold.tienePieza();
                 c.estadoAcero = mold.estadoAcero();
@@ -405,10 +412,12 @@ public class CanalColadaBlockEntity extends BlockEntity implements com.angel.ero
         }
 
         @Override
-        public double depositar(BlockPos p, String material, double mb, double tempC,
-                                String estadoAcero, long ahora) {
+        public int depositar(BlockPos p, String material, int pepitas, double tempC,
+                             String estadoAcero, long ahora) {
             if (sl.getBlockEntity(p) instanceof MoldBlockEntity mold) {
-                return mold.recibirFundido(material, mb, tempC, estadoAcero, ahora);
+                double aceptadoMb = mold.recibirFundido(material, MetalPepitas.mb(pepitas),
+                        tempC, estadoAcero, ahora);
+                return MetalPepitas.pepitasDesdeMb(aceptadoMb, "canal->molde");
             }
             return 0;
         }

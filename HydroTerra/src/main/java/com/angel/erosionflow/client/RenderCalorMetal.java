@@ -177,6 +177,7 @@ public final class RenderCalorMetal {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientCalorCache.clear();
+        ClientMetalCache.clear();
         nivelAnterior = null;
         ultimoNanos = 0L;
     }
@@ -189,6 +190,7 @@ public final class RenderCalorMetal {
             // Cambio de dimensión, entrada/salida de mundo: no arrastrar caché.
             nivelAnterior = actual;
             ClientCalorCache.clear();
+            ClientMetalCache.clear();
             ultimoNanos = 0L;
         }
     }
@@ -197,6 +199,7 @@ public final class RenderCalorMetal {
     public static void onChunkUnload(ChunkEvent.Unload event) {
         if (event.getLevel() instanceof ClientLevel && event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk lc) {
             ClientCalorCache.quitarChunk(lc.getPos().x, lc.getPos().z);
+            ClientMetalCache.quitarChunk(lc.getPos().x, lc.getPos().z);
         }
     }
 

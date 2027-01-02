@@ -58,6 +58,8 @@ public class Net {
                 Net::handleEfectos, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         channel.registerMessage(5, EraSync.class, EraSync::encode, EraSync::new,
                 Net::handleEra, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        channel.registerMessage(6, MetalSync.class, MetalSync::encode, MetalSync::new,
+                Net::handleMetal, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     private static void handleMaterial(MaterialSync msg, Supplier<NetworkEvent.Context> ctx) {
@@ -80,6 +82,25 @@ public class Net {
 
     /** Envía el estado de los bloques activos cercanos al jugador (H3-F2/F5). */
     public static void sendCalor(ServerPlayer player, HeatSync msg) {
+        if (channel == null || player == null) return;
+        channel.send(PacketDistributor.PLAYER.with(() -> player), msg);
+    }
+
+    private static void handleMetal(MetalSync msg, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+            Map<Long, int[]> pepitas = new HashMap<>();
+            Map<Long, Double> temps = new HashMap<>();
+            for (MetalSync.Entrada e : msg.entradas()) {
+                pepitas.put(e.pos(), new int[]{e.pepitas()});
+                temps.put(e.pos(), (double) e.tempC());
+            }
+            com.angel.erosionflow.client.ClientMetalCache.reemplazar(pepitas, temps);
+        }));
+        ctx.get().setPacketHandled(true);
+    }
+
+    /** Envía la cuenta y temperatura de las celdas fundidas activas. */
+    public static void sendMetal(ServerPlayer player, MetalSync msg) {
         if (channel == null || player == null) return;
         channel.send(PacketDistributor.PLAYER.with(() -> player), msg);
     }

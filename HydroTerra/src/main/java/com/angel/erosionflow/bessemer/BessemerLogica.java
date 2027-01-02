@@ -26,8 +26,10 @@ public final class BessemerLogica {
     public static final int ESCORIA_ITEMS_BASE = 2;
     public static final double ESCORIA_MB_BASE = 50.0;
 
-    public static final double CAPACIDAD_DEFECTO_MB = 1000.0;
-    public static final double CAUDAL_DEFECTO_MB_TICK = 25.0;
+    public static final double CAPACIDAD_DEFECTO_MB = 1296.0;
+    public static final int CAPACIDAD_PEPITAS = 81;
+    public static final double CAUDAL_DEFECTO_MB_TICK = 16.0;
+    public static final int CAUDAL_PEPITAS_TICK = 1;
     public static final double VAPOR_DEFECTO_MB_TICK = 1.0;
     public static final int INTERVALO_DEFECTO_TICKS = 5;
     public static final int VIDA_DEFECTO_COLADAS = 12;
@@ -44,19 +46,34 @@ public final class BessemerLogica {
     public static double capacidadCargaMb() {
         try {
             double v = EFConfig.BESSEMER_CAPACIDAD_MB.get();
+            // Migración H3-F15: configuración vieja con 1,000 mB -> 1,296 mB.
+            if (Math.abs(v - 1000.0) < 1e-9) return CAPACIDAD_DEFECTO_MB;
             return Double.isFinite(v) && v > 0 ? v : CAPACIDAD_DEFECTO_MB;
         } catch (RuntimeException | LinkageError sinConfig) {
             return CAPACIDAD_DEFECTO_MB;
         }
     }
 
+    public static int capacidadPepitas() {
+        return Math.max(1, com.angel.erosionflow.temperatura.MetalPepitas
+                .redondearPepitas(capacidadCargaMb()));
+    }
+
     public static double caudalSangradoPorTick() {
         try {
             double v = EFConfig.BESSEMER_CAUDAL_SANGRADO_MB.get();
-            return Double.isFinite(v) && v > 0 ? v : CAUDAL_DEFECTO_MB_TICK;
+            // Migración: el caudal viejo de 25 mB/tick no era pepita entera -> 16 mB (1 pepita).
+            if (Math.abs(v - 25.0) < 1e-9) return CAUDAL_DEFECTO_MB_TICK;
+            return Double.isFinite(v) && v > 0
+                    ? Math.max(16.0, Math.round(v / 16.0) * 16.0) : CAUDAL_DEFECTO_MB_TICK;
         } catch (RuntimeException | LinkageError sinConfig) {
             return CAUDAL_DEFECTO_MB_TICK;
         }
+    }
+
+    public static int caudalSangradoPepitasTick() {
+        return Math.max(1, com.angel.erosionflow.temperatura.MetalPepitas
+                .redondearPepitas(caudalSangradoPorTick()));
     }
 
     public static double vaporPorTick() {
@@ -120,6 +137,34 @@ public final class BessemerLogica {
         double temp = actual <= 1e-9 ? tempNueva
                 : (actual * tempActual + aceptado * tempNueva) / total;
         return new RecepcionCarga(aceptado, total, temp, Rechazo.NINGUNO);
+    }
+
+    public record RecepcionCargaPepitas(int aceptadas, int carga, double tempC, Rechazo rechazo) {
+        public boolean aceptada() { return aceptadas > 0; }
+    }
+
+    /** H3-F15/F18: recepción en pepitas enteras (capacidad 81). */
+    public static RecepcionCargaPepitas recibirCargaPepitas(int cargaPepitas, double tempActual,
+                                                           boolean soplando, boolean esperaSangrado,
+                                                           boolean revestimientoAgotado,
+                                                           String material, int pepitasNuevas,
+                                                           double tempNueva) {
+        int actual = Math.max(0, cargaPepitas);
+        if (soplando) return new RecepcionCargaPepitas(0, actual, tempActual, Rechazo.SOPLANDO);
+        if (esperaSangrado) return new RecepcionCargaPepitas(0, actual, tempActual, Rechazo.ESPERANDO_SANGRADO);
+        if (revestimientoAgotado) return new RecepcionCargaPepitas(0, actual, tempActual, Rechazo.REVESTIMIENTO_AGOTADO);
+        if (!Arrabio.esArrabio(material)) return new RecepcionCargaPepitas(0, actual, tempActual, Rechazo.MATERIAL_NO_ARRABIO);
+        if (!Arrabio.estaLiquidoYCaliente(tempNueva)) {
+            return new RecepcionCargaPepitas(0, actual, tempActual, Rechazo.TEMPERATURA_BAJA);
+        }
+        if (pepitasNuevas <= 0) return new RecepcionCargaPepitas(0, actual, tempActual, Rechazo.LLENO);
+        int espacio = Math.max(0, capacidadPepitas() - actual);
+        int aceptado = Math.min(pepitasNuevas, espacio);
+        if (aceptado <= 0) return new RecepcionCargaPepitas(0, actual, tempActual, Rechazo.LLENO);
+        int total = actual + aceptado;
+        double temp = actual <= 0 ? tempNueva
+                : (actual * tempActual + aceptado * tempNueva) / (double) total;
+        return new RecepcionCargaPepitas(aceptado, total, temp, Rechazo.NINGUNO);
     }
 
     // ---- soplado ----
@@ -190,6 +235,40 @@ public final class BessemerLogica {
         return new Resultado(acero, EstadoAcero.DEGRADADO, perdido,
                 ESCORIA_MB_BASE + perdido, items,
                 "Soplado excesivo: se quemó el hierro");
+    }
+
+    public record ResultadoPepitas(int aceroPepitas, int metalPerdidoPepitas,
+                                   int escoriaItems, double escoriaMb, String estadoAcero,
+                                   String detalle) {}
+
+    /** Evaluación del soplado en pepitas enteras conservando acero + perdido = carga. */
+    public static ResultadoPepitas evaluarPepitas(int cargaPepitas, int ticksSoplados) {
+        int carga = Math.max(0, cargaPepitas);
+        int t = Math.max(0, ticksSoplados);
+        if (t < VENTANA_LISTO_INICIO) {
+            return new ResultadoPepitas(carga, 0, ESCORIA_ITEMS_BASE, ESCORIA_MB_BASE,
+                    EstadoAcero.FRAGIL, "Soplado detenido antes de tiempo: acero frágil");
+        }
+        if (t <= VENTANA_LISTO_FIN) {
+            return new ResultadoPepitas(carga, 0, ESCORIA_ITEMS_BASE, ESCORIA_MB_BASE,
+                    EstadoAcero.EN_SU_PUNTO, "Acero en su punto");
+        }
+        double fraccion = Math.min(PERDIDA_MAXIMA, (t - VENTANA_LISTO_FIN) * PERDIDA_POR_TICK_EXCESO);
+        int perdido = (int) Math.round(carga * fraccion);
+        if (fraccion > 0 && perdido <= 0 && carga > 0) perdido = 1;
+        if (perdido > carga) perdido = carga;
+        int acero = carga - perdido;
+        int items = ESCORIA_ITEMS_BASE + (perdido > 0 ? 1 : 0);
+        return new ResultadoPepitas(acero, perdido, items,
+                ESCORIA_MB_BASE + com.angel.erosionflow.temperatura.MetalPepitas.mb(perdido),
+                EstadoAcero.DEGRADADO, "Soplado excesivo: se quemó el hierro");
+    }
+
+    /** mB que se pueden derivar del acero pendiente (pepitas enteras). */
+    public static int derivarPepitas(int aceroPepitas, int huecoPepitas, int dt) {
+        if (aceroPepitas <= 0 || huecoPepitas <= 0 || dt <= 0) return 0;
+        int caudal = Math.max(0, dt) * caudalSangradoPepitasTick();
+        return Math.min(aceroPepitas, Math.min(huecoPepitas, caudal));
     }
 
     /** Temperatura de salida del acero: apta para el canal de nivel 1 (≤ 1,500 °C). */

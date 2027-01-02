@@ -35,21 +35,21 @@ public class CanalesColadaTest extends BootstrapTest {
     private static final class RedMapa implements FlujoCanales.Red {
         final Map<BlockPos, FlujoCanales.Celda> celdas = new HashMap<>();
 
-        void canal(int x, int y, int z, String material, double mb, double tempC) {
-            FlujoCanales.Celda c = new FlujoCanales.Celda(FlujoCanales.CANAL, CanalColadaLogica.CAPACIDAD_DEFECTO_MB);
+        void canal(int x, int y, int z, String material, int pepitas, double tempC) {
+            FlujoCanales.Celda c = new FlujoCanales.Celda(FlujoCanales.CANAL, CanalColadaLogica.CAPACIDAD_PEPITAS);
             c.material = material;
-            c.mb = mb;
+            c.pepitas = pepitas;
             c.tempC = tempC;
             celdas.put(new BlockPos(x, y, z), c);
         }
 
         void canalVacio(int x, int y, int z) {
             celdas.put(new BlockPos(x, y, z),
-                    new FlujoCanales.Celda(FlujoCanales.CANAL, CanalColadaLogica.CAPACIDAD_DEFECTO_MB));
+                    new FlujoCanales.Celda(FlujoCanales.CANAL, CanalColadaLogica.CAPACIDAD_PEPITAS));
         }
 
-        void destino(int x, int y, int z, String tipo, double capacidad) {
-            FlujoCanales.Celda c = new FlujoCanales.Celda(tipo, capacidad);
+        void destino(int x, int y, int z, String tipo, int capacidadPepitas) {
+            FlujoCanales.Celda c = new FlujoCanales.Celda(tipo, capacidadPepitas);
             celdas.put(new BlockPos(x, y, z), c);
         }
 
@@ -68,24 +68,25 @@ public class CanalesColadaTest extends BootstrapTest {
         }
 
         @Override
-        public double depositar(BlockPos pos, String material, double mb, double tempC,
-                                String estadoAcero, long ahora) {
+        public int depositar(BlockPos pos, String material, int pepitas, double tempC,
+                             String estadoAcero, long ahora) {
             FlujoCanales.Celda c = celdas.get(pos);
             if (c == null) return 0;
             if (!c.material.isEmpty() && !c.material.equals(material)) return 0;
-            double espacio = Math.max(0, c.capacidad - c.mb);
-            double mov = Math.min(mb, espacio);
-            if (mov <= 1e-9) return 0;
+            int espacio = Math.max(0, c.capacidadPepitas - c.pepitas);
+            int mov = Math.min(pepitas, espacio);
+            if (mov <= 0) return 0;
+            int antes = c.pepitas;
             c.material = material;
-            c.mb += mov;
-            c.tempC = c.mb > 0 ? (c.mb - mov) * c.tempC / c.mb + mov * tempC / c.mb : tempC;
+            c.pepitas += mov;
+            c.tempC = c.pepitas > 0 ? (antes * c.tempC + mov * tempC) / c.pepitas : tempC;
             c.estadoAcero = estadoAcero == null ? "" : estadoAcero;
             return mov;
         }
 
-        double totalMb() {
-            double s = 0;
-            for (FlujoCanales.Celda c : celdas.values()) s += c.mb;
+        int totalPepitas() {
+            int s = 0;
+            for (FlujoCanales.Celda c : celdas.values()) s += c.pepitas;
             return s;
         }
     }
@@ -97,52 +98,63 @@ public class CanalesColadaTest extends BootstrapTest {
         BlockPos b = new BlockPos(1, 63, 0); // un bloque más abajo en la dirección del canal
         BlockPos c = new BlockPos(2, 62, 0);
         BlockPos arriba = new BlockPos(0, 65, 0);
-        red.canal(0, 64, 0, "copper", 1000, 1300);
+        red.canal(0, 64, 0, "copper", 81, 1300);
         red.canalVacio(1, 63, 0);
         red.canalVacio(2, 62, 0);
         red.canalVacio(0, 65, 0);
-        red.destino(2, 61, 0, FlujoCanales.MOLDE, 144); // molde debajo del último canal
+        red.destino(2, 61, 0, FlujoCanales.MOLDE, 9); // molde de lingote debajo del último canal
         Direction facing = Direction.EAST;
         for (int i = 0; i < 40; i++) {
             for (BlockPos p : List.of(a, b, c, arriba)) {
-                FlujoCanales.paso(red, p, facing, 250, i * 8L);
+                FlujoCanales.paso(red, p, facing, 15, i * 8L);
             }
         }
-        assertEquals("el canal de arriba no recibe metal que suba", 0.0, red.celda(arriba).mb, 1e-6);
-        assertEquals("el metal llega al molde", 144.0, red.celda(new BlockPos(2, 61, 0)).mb, 1e-6);
-        assertEquals("el resto espera en el último canal", 856.0, red.celda(c).mb, 1e-6);
-        assertEquals("no se pierde metal en el recorrido", 1000.0, red.totalMb(), 1e-6);
-        assertEquals("el primer canal quedó vacío", 0.0, red.celda(a).mb, 1e-6);
+        assertEquals("el canal de arriba no recibe metal que suba", 0, red.celda(arriba).pepitas);
+        assertEquals("el metal llega al molde (9 pepitas = 1 lingote)", 9, red.celda(new BlockPos(2, 61, 0)).pepitas);
+        assertEquals("el resto espera en el último canal", 72, red.celda(c).pepitas);
+        assertEquals("no se pierde metal en el recorrido", 81, red.totalPepitas());
+        assertEquals("el primer canal quedó vacío", 0, red.celda(a).pepitas);
         assertEquals("el molde no se llenó más allá de su capacidad",
-                144.0, red.celda(new BlockPos(2, 61, 0)).capacidad, 1e-6);
+                9, red.celda(new BlockPos(2, 61, 0)).capacidadPepitas);
     }
 
     @Test
     public void metalLlegaAMoldeYCucharonConservandoMb() {
         // Canal -> molde
         RedMapa red = new RedMapa();
-        red.canal(0, 64, 0, "steel", 600, 1500);
-        red.destino(1, 64, 0, FlujoCanales.MOLDE, 144);
-        for (int i = 0; i < 10; i++) FlujoCanales.paso(red, new BlockPos(0, 64, 0), Direction.EAST, 250, i * 8L);
-        assertEquals("el molde queda lleno", 144.0, red.celda(new BlockPos(1, 64, 0)).mb, 1e-6);
-        assertEquals("el canal conserva el resto", 456.0, red.celda(new BlockPos(0, 64, 0)).mb, 1e-6);
-        assertEquals(600.0, red.totalMb(), 1e-6);
+        red.canal(0, 64, 0, "steel", 45, 1500);
+        red.destino(1, 64, 0, FlujoCanales.MOLDE, 9);
+        for (int i = 0; i < 10; i++) FlujoCanales.paso(red, new BlockPos(0, 64, 0), Direction.EAST, 15, i * 8L);
+        assertEquals("el molde queda lleno", 9, red.celda(new BlockPos(1, 64, 0)).pepitas);
+        assertEquals("el canal conserva el resto", 36, red.celda(new BlockPos(0, 64, 0)).pepitas);
+        assertEquals(45, red.totalPepitas());
         // Canal -> cucharón
         RedMapa red2 = new RedMapa();
-        red2.canal(0, 64, 0, "copper", 1000, 1300);
-        red2.destino(0, 63, 0, FlujoCanales.CUCHARON, 1000);
-        for (int i = 0; i < 20; i++) FlujoCanales.paso(red2, new BlockPos(0, 64, 0), Direction.NORTH, 250, i * 8L);
-        assertEquals("el cucharón recibe todo el metal", 1000.0, red2.celda(new BlockPos(0, 63, 0)).mb, 1e-6);
-        assertEquals("el canal queda vacío", 0.0, red2.celda(new BlockPos(0, 64, 0)).mb, 1e-6);
-        assertEquals("masa conservada", 1000.0, red2.totalMb(), 1e-6);
+        red2.canal(0, 64, 0, "copper", 81, 1300);
+        red2.destino(0, 63, 0, FlujoCanales.CUCHARON, 81);
+        for (int i = 0; i < 20; i++) FlujoCanales.paso(red2, new BlockPos(0, 64, 0), Direction.NORTH, 15, i * 8L);
+        assertEquals("el cucharón recibe todo el metal", 81, red2.celda(new BlockPos(0, 63, 0)).pepitas);
+        assertEquals("el canal queda vacío", 0, red2.celda(new BlockPos(0, 64, 0)).pepitas);
+        assertEquals("masa conservada", 81, red2.totalPepitas());
         // El ítem cucharón conserva cantidad, material, temperatura y estado
         ItemStack ladle = new ItemStack(net.minecraft.world.item.Items.PAPER);
-        CucharonColada.setContenido(ladle, "steel", 1000, 1500, EstadoAcero.EN_SU_PUNTO);
+        CucharonColada.setContenidoPepitas(ladle, "steel", 81, 1500, EstadoAcero.EN_SU_PUNTO);
         assertTrue("el cucharón tiene NBT con metal", ladle.hasTag());
         assertEquals("steel", CucharonColada.material(ladle));
-        assertEquals(1000.0, CucharonColada.masaMb(ladle), 1e-9);
+        assertEquals(81, CucharonColada.pepitas(ladle));
+        assertEquals(1296.0, CucharonColada.masaMb(ladle), 1e-9);
         assertEquals(1500.0, CucharonColada.temperaturaC(ladle), 1e-9);
         assertEquals(EstadoAcero.EN_SU_PUNTO, CucharonColada.estadoAcero(ladle));
+        // Migración de una pila vieja con Mb (1000 mB -> 63 pepitas, redondeo registrado)
+        ItemStack viejo = new ItemStack(net.minecraft.world.item.Items.PAPER);
+        CompoundTag tagViejo = viejo.getOrCreateTag();
+        tagViejo.putString(CucharonColada.TAG_MATERIAL, "copper");
+        tagViejo.putDouble(CucharonColada.TAG_MB, 1000.0);
+        assertEquals(63, CucharonColada.pepitas(viejo));
+        assertEquals(1008.0, CucharonColada.masaMb(viejo), 1e-9);
+        // Nueva capacidad de 1,296 mB
+        assertEquals(81, CucharonColada.PEPITAS_CAPACIDAD);
+        assertEquals(1296.0, CucharonColada.CAPACIDAD_MB, 1e-9);
         CucharonColada.vaciar(ladle);
         assertFalse("vaciado elimina el material", ladle.hasTag());
     }
@@ -150,7 +162,9 @@ public class CanalesColadaTest extends BootstrapTest {
     @Test
     public void metalSeSolidificaTapaElCanalYElTaponSeRecuperaSinPerderlo() {
         CanalColadaDatos datos = new CanalColadaDatos();
-        datos.fijar("copper", 576, 1300, "");
+        datos.fijarPepitas("copper", 36, 1300, "");
+        assertEquals(36, datos.pepitas());
+        assertEquals(576.0, datos.mb(), 1e-9);
         assertTrue(datos.tieneMetalLiquido());
         assertTrue(datos.tieneDatosActivos());
         double t = 1300;
@@ -170,16 +184,16 @@ public class CanalesColadaTest extends BootstrapTest {
 
         // Un canal taponado no deja pasar metal a un molde de al lado.
         RedMapa red = new RedMapa();
-        FlujoCanales.Celda tapada = new FlujoCanales.Celda(FlujoCanales.CANAL, CanalColadaLogica.CAPACIDAD_DEFECTO_MB);
+        FlujoCanales.Celda tapada = new FlujoCanales.Celda(FlujoCanales.CANAL, CanalColadaLogica.CAPACIDAD_PEPITAS);
         tapada.material = "copper";
-        tapada.mb = 576;
+        tapada.pepitas = 36;
         tapada.tempC = 1000;
         tapada.tapon = true;
         red.celdas.put(new BlockPos(0, 64, 0), tapada);
-        red.destino(1, 64, 0, FlujoCanales.MOLDE, 144);
-        FlujoCanales.Paso p = FlujoCanales.paso(red, new BlockPos(0, 64, 0), Direction.EAST, 250, 100L);
+        red.destino(1, 64, 0, FlujoCanales.MOLDE, 9);
+        FlujoCanales.Paso p = FlujoCanales.paso(red, new BlockPos(0, 64, 0), Direction.EAST, 15, 100L);
         assertFalse("el tapón detiene el flujo", p.movido());
-        assertEquals("el molde no recibe nada del tapón", 0.0, red.celda(new BlockPos(1, 64, 0)).mb, 1e-9);
+        assertEquals("el molde no recibe nada del tapón", 0, red.celda(new BlockPos(1, 64, 0)).pepitas);
 
         // Retirar el tapón (equivalente puro): se recuperan piezas con la masa exacta.
         List<CrisolLogica.Pieza> piezas = CanalColadaLogica.piezas(datos.material(), datos.mb());
@@ -187,6 +201,8 @@ public class CanalesColadaTest extends BootstrapTest {
         List<ItemStack> stacks = com.angel.erosionflow.multiblock.CanalColadaBlockEntity.crearPiezas("copper", 576, "");
         assertFalse("hay ítems recuperables", stacks.isEmpty());
         assertTrue(stacks.stream().anyMatch(s -> s.is(net.minecraft.world.item.Items.COPPER_INGOT)));
+        assertEquals(4, stacks.stream().filter(s -> s.is(net.minecraft.world.item.Items.COPPER_INGOT))
+                .mapToInt(ItemStack::getCount).sum());
         datos.limpiar();
         assertFalse(datos.tieneDatosActivos());
         assertFalse(datos.tapon());
@@ -198,6 +214,8 @@ public class CanalesColadaTest extends BootstrapTest {
         assertFalse("el metal recuperado no es aéreo si existe el ítem", com.angel.erosionflow.multiblock
                 .CanalColadaBlockEntity.crearPiezas("steel", 144, EstadoAcero.FRAGIL)
                 .stream().anyMatch(ItemStack::isEmpty));
+        assertEquals(1, com.angel.erosionflow.multiblock.CanalColadaBlockEntity
+                .crearPiezas("copper", 144, EstadoAcero.FRAGIL).get(0).getCount());
         // Material fuera de las formas H1 (arrabio): gota con masa exacta, no se pierde
         List<CrisolLogica.Pieza> arrabio = CanalColadaLogica.piezas("pig_iron", 576);
         assertEquals(1, arrabio.size());
@@ -208,17 +226,17 @@ public class CanalesColadaTest extends BootstrapTest {
     @Test
     public void bloquesSolidosNoSeMuevenNiDejanPasarElMetal() {
         RedMapa red = new RedMapa();
-        red.canal(0, 64, 0, "copper", 1000, 1300);
+        red.canal(0, 64, 0, "copper", 81, 1300);
         red.solido(1, 64, 0);   // bloque común al frente (mismo nivel)
         red.solido(0, 63, 0);   // bloque sólido debajo
         Direction facing = Direction.EAST;
         for (int i = 0; i < 30; i++) {
-            FlujoCanales.paso(red, new BlockPos(0, 64, 0), facing, 250, i * 8L);
+            FlujoCanales.paso(red, new BlockPos(0, 64, 0), facing, 15, i * 8L);
         }
-        assertEquals("el metal no atraviesa un bloque común", 1000.0, red.celda(new BlockPos(0, 64, 0)).mb, 1e-6);
-        assertEquals("el bloque sólido de al lado no cambia", 0.0, red.celda(new BlockPos(1, 64, 0)).mb, 1e-9);
-        assertEquals("el bloque sólido de abajo no cambia", 0.0, red.celda(new BlockPos(0, 63, 0)).mb, 1e-9);
-        assertEquals(1000.0, red.totalMb(), 1e-6);
+        assertEquals("el metal no atraviesa un bloque común", 81, red.celda(new BlockPos(0, 64, 0)).pepitas);
+        assertEquals("el bloque sólido de al lado no cambia", 0, red.celda(new BlockPos(1, 64, 0)).pepitas);
+        assertEquals("el bloque sólido de abajo no cambia", 0, red.celda(new BlockPos(0, 63, 0)).pepitas);
+        assertEquals(81, red.totalPepitas());
         assertFalse("el canal no es un bloque que cae", FallingBlock.class.isAssignableFrom(CanalColadaBlock.class));
         boolean hayFalling = false;
         for (var ctor : CanalColadaBlock.class.getConstructors()) {
@@ -250,14 +268,24 @@ public class CanalesColadaTest extends BootstrapTest {
         vacio.escribirNBT(tag);
         assertEquals("un canal vacío no escribe claves en NBT", 0, tag.size());
         // Con metal: escribe y se recupera
-        vacio.fijar("copper", 500, 1250, "");
+        vacio.fijarPepitas("copper", 31, 1250, "");
         vacio.escribirNBT(tag);
         assertTrue(tag.contains(CanalColadaDatos.K_MATERIAL));
-        assertEquals(500.0, tag.getDouble(CanalColadaDatos.K_MB), 1e-9);
+        assertEquals(31, tag.getInt(CanalColadaDatos.K_PEPITAS));
+        assertEquals(496.0, tag.getDouble(CanalColadaDatos.K_PEPITAS) * 16.0, 1e-9);
         CanalColadaDatos leido = CanalColadaDatos.deNBT(tag);
         assertEquals("copper", leido.material());
-        assertEquals(500.0, leido.mb(), 1e-9);
+        assertEquals(31, leido.pepitas());
+        assertEquals(496.0, leido.mb(), 1e-9);
         assertEquals(1250.0, leido.tempC(), 1e-9);
+        // Migración de una partida anterior en mB: 1,000 mB -> 63 pepitas (redondeo registrado)
+        CompoundTag legado = new CompoundTag();
+        legado.putString(CanalColadaDatos.K_MATERIAL, "iron");
+        legado.putDouble(CanalColadaDatos.K_MB, 1000.0);
+        legado.putDouble(CanalColadaDatos.K_TEMP, 1550.0);
+        CanalColadaDatos migrado = CanalColadaDatos.deNBT(legado);
+        assertEquals(63, migrado.pepitas());
+        assertEquals(1008.0, migrado.mb(), 1e-9);
         // Al vaciarse se eliminan las claves
         leido.limpiar();
         leido.escribirNBT(tag);
@@ -287,19 +315,24 @@ public class CanalesColadaTest extends BootstrapTest {
         assertTrue(CanalColadaLogica.aceptaTemperatura(1450.0));
         assertFalse(CanalColadaLogica.aceptaTemperatura(1500.1));
         assertFalse(CanalColadaLogica.aceptaTemperatura(1600.0));
-        var rechazo = CanalColadaLogica.recibir("", 0, 20, "copper", 500, 1600);
+        var rechazo = CanalColadaLogica.recibirPepitas("", 0, 20, "copper", 31, 1600);
         assertFalse(rechazo.aceptada());
         assertTrue(rechazo.rechazadoPorTemperatura());
         assertEquals(0.0, rechazo.totalMb(), 1e-9);
-        var ok = CanalColadaLogica.recibir("", 0, 20, "copper", 500, 1300);
+        var ok = CanalColadaLogica.recibirPepitas("", 0, 20, "copper", 31, 1300);
         assertTrue(ok.aceptada());
-        assertEquals(500.0, ok.totalMb(), 1e-9);
+        assertEquals(31, ok.pepitasAceptadas());
+        assertEquals(496.0, ok.totalMb(), 1e-9);
         assertEquals(1300.0, ok.tempC(), 1e-9);
-        var otro = CanalColadaLogica.recibir("copper", 500, 1300, "steel", 144, 1500);
+        var otro = CanalColadaLogica.recibirPepitas("copper", 31, 1300, "steel", 9, 1500);
         assertFalse(otro.aceptada());
         assertTrue(otro.rechazadoPorMaterial());
-        assertEquals("no se duplica metal al llenar", 1000.0,
-                CanalColadaLogica.recibir("", 0, 20, "copper", 1400, 1300).aceptadoMb(), 1e-9);
+        assertEquals("no se duplica metal al llenar", 81,
+                CanalColadaLogica.recibirPepitas("", 0, 20, "copper", 90, 1300).pepitasAceptadas());
+        assertEquals("capacidad 1,296 mB = 81 pepitas", 1296.0, CanalColadaLogica.capacidad(), 1e-9);
+        assertEquals("caudal 240 mB = 15 pepitas", 240.0, CanalColadaLogica.caudal(), 1e-9);
+        assertEquals(15, CanalColadaLogica.caudalPepitas());
+        assertEquals(81, CanalColadaLogica.capacidadPepitas());
         assertEquals("el arrabio solidifica a 1,150 °C",
                 CanalColadaLogica.FUSION_ARABIO_C, CanalColadaLogica.fusionC("pig_iron"), 1e-9);
     }

@@ -16,6 +16,7 @@ import com.angel.erosionflow.cobre.ValidadorEstructura;
 import com.angel.erosionflow.items.CucharonColada;
 import com.angel.erosionflow.registry.EFBlockEntities;
 import com.angel.erosionflow.registry.EFItems;
+import com.angel.erosionflow.temperatura.MetalPepitas;
 import com.angel.erosionflow.temperatura.ModeloTemperatura;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -49,15 +50,15 @@ import net.minecraft.world.level.block.state.BlockState;
 public class BessemerControllerBlockEntity extends BlockEntity {
     // --- datos de proceso (solo se guardan si hay actividad) ---
     private boolean soplando = false;
-    private double cargaMb = 0;
+    private int cargaPepitas = 0;
     private double tempC = ModeloTemperatura.AMBIENTE_C;
     private double tempBaseC = ModeloTemperatura.AMBIENTE_C;
     private int ticksSoplado = 0;
     private int puffsEmitidos = 0;
-    private double aceroPendienteMb = 0;
+    private int aceroPendientePepitas = 0;
     private String estadoAcero = "";
     private int escoriaItemsPendientes = 0;
-    private double metalPerdidoMb = 0;
+    private int metalPerdidoPepitas = 0;
     private int usadosRevestimiento = 0;
     private int animTicks = 0;
     private boolean valvulaEstabaAbierta = false;
@@ -92,17 +93,20 @@ public class BessemerControllerBlockEntity extends BlockEntity {
     public int siliceOk() { return siliceOk; }
     public int siliceTotal() { return siliceTotal; }
     public boolean soplando() { return soplando; }
-    public double cargaMb() { return cargaMb; }
+    public int cargaPepitas() { return cargaPepitas; }
+    public double cargaMb() { return MetalPepitas.mb(cargaPepitas); }
     public double temperaturaC() { return tempC; }
     public int ticksSoplado() { return ticksSoplado; }
-    public double aceroPendienteMb() { return aceroPendienteMb; }
+    public int aceroPendientePepitas() { return aceroPendientePepitas; }
+    public double aceroPendienteMb() { return MetalPepitas.mb(aceroPendientePepitas); }
     public String estadoAcero() { return estadoAcero; }
     public int usadosRevestimiento() { return usadosRevestimiento; }
     public int animTicks() { return animTicks; }
     public int llama() { return llamaActual; }
     public boolean animadorActivo() { return animTicks > 0; }
     public long pasosProcesados() { return pasosProcesados; }
-    public double metalPerdidoMb() { return metalPerdidoMb; }
+    public int metalPerdidoPepitas() { return metalPerdidoPepitas; }
+    public double metalPerdidoMb() { return MetalPepitas.mb(metalPerdidoPepitas); }
 
     public int vidaMaxima() { return BessemerLogica.vidaColadas(); }
     public int grietas() { return BessemerLogica.grietas(usadosRevestimiento, vidaMaxima()); }
@@ -116,7 +120,7 @@ public class BessemerControllerBlockEntity extends BlockEntity {
     }
 
     public boolean tieneDatosActivos() {
-        return BessemerLogica.tieneDatosActivos(soplando, cargaMb, aceroPendienteMb, usadosRevestimiento);
+        return BessemerLogica.tieneDatosActivos(soplando, cargaPepitas, aceroPendientePepitas, usadosRevestimiento);
     }
 
     // ------------------ validación ------------------
@@ -162,18 +166,19 @@ public class BessemerControllerBlockEntity extends BlockEntity {
             ControladorBessemer.validarYActualizar(sl, getBlockPos());
         }
         if (!valida) return 0;
-        BessemerLogica.RecepcionCarga r = BessemerLogica.recibirCarga(
-                cargaMb, tempC, soplando, aceroPendienteMb > 1e-9, revestimientoAgotado(),
-                Arrabio.ID, mb, tempNueva);
-        if (!r.aceptada() || simular) return r.aceptada() ? r.aceptadoMb() : 0;
-        cargaMb = r.cargaMb();
+        int pepitasNuevas = MetalPepitas.pepitasDesdeMb(mb, "bessemer");
+        BessemerLogica.RecepcionCargaPepitas r = BessemerLogica.recibirCargaPepitas(
+                cargaPepitas, tempC, soplando, aceroPendientePepitas > 0, revestimientoAgotado(),
+                Arrabio.ID, pepitasNuevas, tempNueva);
+        if (!r.aceptada() || simular) return MetalPepitas.mb(r.aceptadas());
+        cargaPepitas = r.carga();
         tempC = r.tempC();
         tempBaseC = r.tempC();
         animTicks = Math.max(animTicks, 30);
         actualizarActividad();
         setChanged();
         if (level instanceof ServerLevel sl) sync(sl);
-        return r.aceptadoMb();
+        return MetalPepitas.mb(r.aceptadas());
     }
 
     /** Carga con cucharón desde arriba (boca o controlador). */
@@ -190,6 +195,7 @@ public class BessemerControllerBlockEntity extends BlockEntity {
             return false;
         }
         String mat = CucharonColada.material(cucharon);
+        int pepitas = CucharonColada.pepitas(cucharon);
         double mb = CucharonColada.masaMb(cucharon);
         double temp = CucharonColada.temperaturaC(cucharon);
         String estado = CucharonColada.estadoAcero(cucharon);
@@ -198,18 +204,18 @@ public class BessemerControllerBlockEntity extends BlockEntity {
                     Component.translatable("mensaje.erosionflow.bessemer_solo_arrabio"), false);
             return false;
         }
-        BessemerLogica.RecepcionCarga r = BessemerLogica.recibirCarga(
-                cargaMb, tempC, soplando, aceroPendienteMb > 1e-9, revestimientoAgotado(),
-                mat, mb, temp);
+        BessemerLogica.RecepcionCargaPepitas r = BessemerLogica.recibirCargaPepitas(
+                cargaPepitas, tempC, soplando, aceroPendientePepitas > 0, revestimientoAgotado(),
+                mat, pepitas, temp);
         if (!r.aceptada()) {
             if (player != null) player.displayClientMessage(mensajeRechazo(r.rechazo(), temp), false);
             return false;
         }
-        cargaMb = r.cargaMb();
+        cargaPepitas = r.carga();
         tempC = r.tempC();
         tempBaseC = r.tempC();
-        double resto = mb - r.aceptadoMb();
-        if (resto > 1e-9) CucharonColada.setContenido(cucharon, mat, resto, temp, estado);
+        int resto = pepitas - r.aceptadas();
+        if (resto > 0) CucharonColada.setContenidoPepitas(cucharon, mat, resto, temp, estado);
         else CucharonColada.vaciar(cucharon);
         animTicks = Math.max(animTicks, 30);
         actualizarActividad();
@@ -217,7 +223,7 @@ public class BessemerControllerBlockEntity extends BlockEntity {
         sync(sl);
         if (player != null) player.displayClientMessage(Component.translatable(
                 "mensaje.erosionflow.bessemer_cargado",
-                Math.round(r.aceptadoMb()),
+                Math.round(MetalPepitas.mb(r.aceptadas())),
                 ModeloTemperatura.formatearCelsius(r.tempC())), false);
         return true;
     }
@@ -239,7 +245,7 @@ public class BessemerControllerBlockEntity extends BlockEntity {
     // ------------------ tick / proceso ------------------
     public void tick(ServerLevel sl, BlockPos pos, BlockState state, long ahora) {
         // Un convertidor detenido (sin soplar y sin metal) no procesa nada.
-        if (!BessemerLogica.debeTickear(soplando, cargaMb, aceroPendienteMb)) {
+        if (!BessemerLogica.debeTickear(soplando, cargaPepitas, aceroPendientePepitas)) {
             if (valvulaEstabaAbierta) {
                 valvulaEstabaAbierta = false;
                 actualizarActividad();
@@ -279,7 +285,7 @@ public class BessemerControllerBlockEntity extends BlockEntity {
             cambio = true;
         } else {
             // Arranque automático del soplado si hay carga, estructura, soplador y vapor.
-            if (cargaMb > 1e-9 && aceroPendienteMb <= 1e-9 && valida && !revestimientoAgotado()) {
+            if (cargaPepitas > 0 && aceroPendientePepitas <= 0 && valida && !revestimientoAgotado()) {
                 BlockPos cajaAire = BessemerEstructura.posCajaAire(pos, f);
                 SteamBlowerBlockEntity soplador = SteamBlowerBlockEntity.buscar(sl, cajaAire);
                 int necesario = (int) Math.max(1, Math.ceil(BessemerLogica.vaporNecesario(intervalo)));
@@ -295,7 +301,7 @@ public class BessemerControllerBlockEntity extends BlockEntity {
                     sync(sl);
                     cambio = true;
                 }
-            } else if (aceroPendienteMb > 1e-9 && valida) {
+            } else if (aceroPendientePepitas > 0 && valida) {
                 BlockPos vpos = BessemerEstructura.posValvula(pos, f);
                 boolean abierta = BessemerValveBlock.estaAbierta(sl, vpos);
                 valvulaEstabaAbierta = abierta;
@@ -343,14 +349,14 @@ public class BessemerControllerBlockEntity extends BlockEntity {
 
     private void detenerSoplado(ServerLevel sl, BlockPos pos, Direction f) {
         if (!soplando) return;
-        BessemerLogica.Resultado r = BessemerLogica.evaluar(ticksSoplado, cargaMb);
+        BessemerLogica.ResultadoPepitas r = BessemerLogica.evaluarPepitas(cargaPepitas, ticksSoplado);
         soplando = false;
-        aceroPendienteMb = r.aceroMb();
+        aceroPendientePepitas = r.aceroPepitas();
         estadoAcero = r.estadoAcero();
         escoriaItemsPendientes = r.escoriaItems();
-        metalPerdidoMb = r.metalPerdidoMb();
+        metalPerdidoPepitas = r.metalPerdidoPepitas();
         tempC = BessemerLogica.temperaturaSangrado(BessemerLogica.temperaturaBano(ticksSoplado, tempBaseC));
-        cargaMb = 0;
+        cargaPepitas = 0;
         llamaActual = 0;
         animTicks = 0;
         BlockPos cajaAire = BessemerEstructura.posCajaAire(pos, f);
@@ -371,14 +377,17 @@ public class BessemerControllerBlockEntity extends BlockEntity {
         if (!sl.isLoaded(destinoPos)) return false;
         if (!(sl.getBlockEntity(destinoPos) instanceof DestinoFundido destino)) return false;
         double hueco = destino.espacioPara("steel");
-        double mov = BessemerLogica.derivar(aceroPendienteMb, hueco, dt);
-        if (mov <= 1e-9) return false;
+        int huecoPepitas = MetalPepitas.redondearPepitas(hueco);
+        int movPepitas = BessemerLogica.derivarPepitas(aceroPendientePepitas, huecoPepitas, dt);
+        if (movPepitas <= 0) return false;
         double tempSalida = BessemerLogica.temperaturaSangrado(tempC);
-        double aceptado = destino.recibirFundido("steel", mov, tempSalida, estadoAcero, ahora);
-        if (aceptado <= 1e-9) return false;
-        aceroPendienteMb -= aceptado;
+        double aceptadoMb = destino.recibirFundido("steel", MetalPepitas.mb(movPepitas),
+                tempSalida, estadoAcero, ahora);
+        int aceptadoPepitas = Math.min(movPepitas, MetalPepitas.redondearPepitas(aceptadoMb));
+        if (aceptadoPepitas <= 0) return false;
+        aceroPendientePepitas -= aceptadoPepitas;
         animTicks = Math.max(animTicks, 20);
-        if (aceroPendienteMb <= 1e-9) {
+        if (aceroPendientePepitas <= 0) {
             finalizarColada(sl, pos, f);
         }
         setChanged();
@@ -388,16 +397,16 @@ public class BessemerControllerBlockEntity extends BlockEntity {
 
     /** El jugador recoge acero pendiente con un cucharón vacío en la válvula. */
     public boolean llenarCucharonDesdeValvula(ItemStack cucharon, Player player, ServerLevel sl, long ahora) {
-        if (aceroPendienteMb <= 1e-9) return false;
-        double cantidad = Math.min(aceroPendienteMb, CucharonColada.CAPACIDAD_MB);
+        if (aceroPendientePepitas <= 0) return false;
+        int cantidad = Math.min(aceroPendientePepitas, CucharonColada.PEPITAS_CAPACIDAD);
         double tempSalida = BessemerLogica.temperaturaSangrado(tempC);
-        CucharonColada.setContenido(cucharon, "steel", cantidad, tempSalida, estadoAcero);
-        aceroPendienteMb -= cantidad;
+        CucharonColada.setContenidoPepitas(cucharon, "steel", cantidad, tempSalida, estadoAcero);
+        aceroPendientePepitas -= cantidad;
         if (player != null) player.displayClientMessage(Component.translatable(
                 "mensaje.erosionflow.cucharon_lleno",
                 Component.translatable("fluid.erosionflow.molten_steel"),
-                Math.round(cantidad), ModeloTemperatura.formatearCelsius(tempSalida)), false);
-        if (aceroPendienteMb <= 1e-9) finalizarColada(sl, getBlockPos(), fachada());
+                Math.round(MetalPepitas.mb(cantidad)), ModeloTemperatura.formatearCelsius(tempSalida)), false);
+        if (aceroPendientePepitas <= 0) finalizarColada(sl, getBlockPos(), fachada());
         setChanged();
         sync(sl);
         return true;
@@ -416,10 +425,10 @@ public class BessemerControllerBlockEntity extends BlockEntity {
                 8, 0.2, 0.15, 0.2, 0.01);
         sl.playSound(null, ext, SoundEvents.LAVA_POP, SoundSource.BLOCKS, 0.6F, 0.8F);
         usadosRevestimiento = BessemerLogica.trasColada(usadosRevestimiento, vidaMaxima());
-        aceroPendienteMb = 0;
+        aceroPendientePepitas = 0;
         estadoAcero = "";
         escoriaItemsPendientes = 0;
-        metalPerdidoMb = 0;
+        metalPerdidoPepitas = 0;
         tempC = ModeloTemperatura.AMBIENTE_C;
         tempBaseC = ModeloTemperatura.AMBIENTE_C;
         ticksSoplado = 0;
@@ -447,16 +456,18 @@ public class BessemerControllerBlockEntity extends BlockEntity {
 
     /** Al romper el controlador, devolver el metal contenido para no perderlo. */
     public void soltarContenido(ServerLevel sl, BlockPos pos) {
-        if (cargaMb > 1e-9) {
+        if (cargaPepitas > 0) {
             net.minecraft.world.level.block.Block.popResource(sl, pos,
-                    com.angel.erosionflow.items.ItemGotaFundida.crear(Arrabio.ID, cargaMb));
+                    com.angel.erosionflow.items.ItemGotaFundida.crear(Arrabio.ID,
+                            MetalPepitas.mb(cargaPepitas)));
         }
-        if (aceroPendienteMb > 1e-9) {
-            for (ItemStack st : CanalColadaBlockEntity.crearPiezas("steel", aceroPendienteMb, estadoAcero)) {
+        if (aceroPendientePepitas > 0) {
+            for (ItemStack st : CanalColadaBlockEntity.crearPiezas("steel", aceroPendientePepitas,
+                    tempC, estadoAcero, sl.getGameTime())) {
                 if (!st.isEmpty()) net.minecraft.world.level.block.Block.popResource(sl, pos, st);
             }
         }
-        cargaMb = 0; aceroPendienteMb = 0; soplando = false; estadoAcero = ""; llamaActual = 0;
+        cargaPepitas = 0; aceroPendientePepitas = 0; soplando = false; estadoAcero = ""; llamaActual = 0;
         actualizarActividad();
         setChanged();
     }
@@ -490,7 +501,7 @@ public class BessemerControllerBlockEntity extends BlockEntity {
 
     private void actualizarActividad() {
         if (level instanceof ServerLevel sl) {
-            if (BessemerLogica.debeTickear(soplando, cargaMb, aceroPendienteMb)) {
+            if (BessemerLogica.debeTickear(soplando, cargaPepitas, aceroPendientePepitas)) {
                 ControladorBessemer.marcarActivo(sl, getBlockPos());
             } else {
                 ControladorBessemer.quitarActivo(sl, getBlockPos());
@@ -516,7 +527,7 @@ public class BessemerControllerBlockEntity extends BlockEntity {
         if (level instanceof ServerLevel sl) {
             ControladorBessemer.registrar(sl, getBlockPos());
             ControladorBessemer.solicitar(sl, getBlockPos());
-            if (BessemerLogica.debeTickear(soplando, cargaMb, aceroPendienteMb)) {
+            if (BessemerLogica.debeTickear(soplando, cargaPepitas, aceroPendientePepitas)) {
                 ControladorBessemer.marcarActivo(sl, getBlockPos());
             }
         }
@@ -541,15 +552,15 @@ public class BessemerControllerBlockEntity extends BlockEntity {
         }
         CompoundTag b = new CompoundTag();
         b.putBoolean("Soplando", soplando);
-        b.putDouble("CargaMb", cargaMb);
+        b.putInt("CargaPepitas", cargaPepitas);
         b.putDouble("TempC", tempC);
         b.putDouble("TempBaseC", tempBaseC);
         b.putInt("TicksSoplado", ticksSoplado);
         b.putInt("PuffsEmitidos", puffsEmitidos);
-        b.putDouble("AceroPendienteMb", aceroPendienteMb);
+        b.putInt("AceroPendientePepitas", aceroPendientePepitas);
         if (estadoAcero != null && !estadoAcero.isEmpty()) b.putString("EstadoAcero", estadoAcero);
         b.putInt("EscoriaItems", escoriaItemsPendientes);
-        b.putDouble("MetalPerdidoMb", metalPerdidoMb);
+        b.putInt("MetalPerdidoPepitas", metalPerdidoPepitas);
         b.putInt("UsadosRevestimiento", usadosRevestimiento);
         tag.put("Bessemer", b);
     }
@@ -557,21 +568,35 @@ public class BessemerControllerBlockEntity extends BlockEntity {
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        soplando = false; cargaMb = 0; tempC = ModeloTemperatura.AMBIENTE_C; tempBaseC = ModeloTemperatura.AMBIENTE_C;
-        ticksSoplado = 0; puffsEmitidos = 0; aceroPendienteMb = 0; estadoAcero = "";
-        escoriaItemsPendientes = 0; metalPerdidoMb = 0; usadosRevestimiento = 0; llamaActual = 0;
+        soplando = false; cargaPepitas = 0; tempC = ModeloTemperatura.AMBIENTE_C; tempBaseC = ModeloTemperatura.AMBIENTE_C;
+        ticksSoplado = 0; puffsEmitidos = 0; aceroPendientePepitas = 0; estadoAcero = "";
+        escoriaItemsPendientes = 0; metalPerdidoPepitas = 0; usadosRevestimiento = 0; llamaActual = 0;
         if (tag.contains("Bessemer")) {
             CompoundTag b = tag.getCompound("Bessemer");
             soplando = b.getBoolean("Soplando");
-            cargaMb = b.getDouble("CargaMb");
+            if (b.contains("CargaPepitas")) {
+                cargaPepitas = Math.max(0, b.getInt("CargaPepitas"));
+            } else if (b.contains("CargaMb")) {
+                cargaPepitas = Math.max(0, MetalPepitas.pepitasDesdeMb(b.getDouble("CargaMb"), "bessemer"));
+            }
             tempC = b.contains("TempC") ? b.getDouble("TempC") : ModeloTemperatura.AMBIENTE_C;
             tempBaseC = b.contains("TempBaseC") ? b.getDouble("TempBaseC") : tempC;
             ticksSoplado = b.getInt("TicksSoplado");
             puffsEmitidos = b.getInt("PuffsEmitidos");
-            aceroPendienteMb = b.getDouble("AceroPendienteMb");
+            if (b.contains("AceroPendientePepitas")) {
+                aceroPendientePepitas = Math.max(0, b.getInt("AceroPendientePepitas"));
+            } else if (b.contains("AceroPendienteMb")) {
+                aceroPendientePepitas = Math.max(0,
+                        MetalPepitas.pepitasDesdeMb(b.getDouble("AceroPendienteMb"), "bessemer"));
+            }
             estadoAcero = b.contains("EstadoAcero") ? b.getString("EstadoAcero") : "";
             escoriaItemsPendientes = b.getInt("EscoriaItems");
-            metalPerdidoMb = b.getDouble("MetalPerdidoMb");
+            if (b.contains("MetalPerdidoPepitas")) {
+                metalPerdidoPepitas = Math.max(0, b.getInt("MetalPerdidoPepitas"));
+            } else if (b.contains("MetalPerdidoMb")) {
+                metalPerdidoPepitas = Math.max(0,
+                        MetalPepitas.pepitasDesdeMb(b.getDouble("MetalPerdidoMb"), "bessemer"));
+            }
             usadosRevestimiento = b.getInt("UsadosRevestimiento");
             llamaActual = soplando ? BessemerLogica.llama(ticksSoplado, true) : 0;
         }

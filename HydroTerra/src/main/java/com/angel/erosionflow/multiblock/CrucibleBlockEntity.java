@@ -2,10 +2,8 @@ package com.angel.erosionflow.multiblock;
 
 import com.angel.erosionflow.blocks.CrucibleBlock;
 import com.angel.erosionflow.config.EFConfig;
-import com.angel.erosionflow.materiales.AsociacionMaterial;
 import com.angel.erosionflow.materiales.Material;
 import com.angel.erosionflow.materiales.Materiales;
-import com.angel.erosionflow.materiales.FormaMaterial;
 import com.angel.erosionflow.registry.EFBlockEntities;
 import com.angel.erosionflow.registry.EFFluids;
 import com.angel.erosionflow.temperatura.AireForzado;
@@ -13,10 +11,10 @@ import com.angel.erosionflow.temperatura.CrisolLogica;
 import com.angel.erosionflow.temperatura.DatosTermicos;
 import com.angel.erosionflow.temperatura.FuentesCalor;
 import com.angel.erosionflow.temperatura.MaquinaTermica;
+import com.angel.erosionflow.temperatura.MetalPepitas;
 import com.angel.erosionflow.temperatura.ModeloTemperatura;
 import com.angel.erosionflow.temperatura.MotorCalor;
 import com.angel.erosionflow.temperatura.TemperaturaLava;
-import com.angel.erosionflow.temperatura.TemperaturaMundo;
 import com.angel.erosionflow.temperatura.Termica;
 import com.angel.erosionflow.temperatura.TermicaBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -24,31 +22,33 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.registries.ForgeRegistries;
 
+/**
+ * Crisol (H3-F7 + H3-F15/F18): capacidad 162 pepitas (2,592 mB), cuenta
+ * interna entera de pepitas con migración de NBT antiguo en mB. Funde metal
+ * cargado con fuentes de calor y valida aleaciones H1-F3.
+ */
 public class CrucibleBlockEntity extends BlockEntity implements TermicaBlockEntity, MaquinaTermica,
         com.angel.erosionflow.cobre.FuenteFundido {
-    public static final double CAPACIDAD_MB = 2592.0;
+    public static final int CAPACIDAD_PEPITAS = MetalPepitas.PEPITAS_CRISOL;
+    public static final double CAPACIDAD_MB = MetalPepitas.MB_CRISOL;
 
     public record Uso(boolean ok, int consumidos, String mensaje) {}
 
     private final DatosTermicos termica = new DatosTermicos();
     private double temperaturaC = ModeloTemperatura.AMBIENTE_C;
     private String cargaMaterial = "";
-    private double cargaMb = 0;
+    private int cargaPepitas = 0;
     private String fundidoMaterial = "";
-    private FluidStack fundido = FluidStack.EMPTY;
+    private int fundidoPepitas = 0;
     private int combustibleRestante = 0;
     private String combustibleId = "";
     private double ultimoObjetivo = ModeloTemperatura.AMBIENTE_C;
@@ -67,8 +67,12 @@ public class CrucibleBlockEntity extends BlockEntity implements TermicaBlockEnti
         return temperaturaC;
     }
 
+    public int contenidoPepitas() {
+        return cargaPepitas + fundidoPepitas;
+    }
+
     public double contenidoMb() {
-        return cargaMb + (fundido.isEmpty() ? 0 : fundido.getAmount());
+        return MetalPepitas.mb(contenidoPepitas());
     }
 
     public String materialContenido() {
@@ -76,11 +80,18 @@ public class CrucibleBlockEntity extends BlockEntity implements TermicaBlockEnti
     }
 
     public boolean tieneFundido() {
-        return !fundido.isEmpty() && fundido.getAmount() > 0;
+        return fundidoPepitas > 0 && !fundidoMaterial.isEmpty();
+    }
+
+    public int fundidoPepitas() {
+        return fundidoPepitas;
     }
 
     public FluidStack fundido() {
-        return fundido.copy();
+        if (!tieneFundido()) return FluidStack.EMPTY;
+        var fuente = EFFluids.fuenteFundida(fundidoMaterial);
+        if (fuente == null || fuente.get() == null) return FluidStack.EMPTY;
+        return new FluidStack(fuente.get(), (int) Math.round(MetalPepitas.mb(fundidoPepitas)));
     }
 
     public String combustibleId() {
@@ -88,7 +99,7 @@ public class CrucibleBlockEntity extends BlockEntity implements TermicaBlockEnti
     }
 
     public String materialFundido() {
-        return fundido.isEmpty() ? "" : fundidoMaterial;
+        return tieneFundido() ? fundidoMaterial : "";
     }
 
     public int combustibleRestante() {
@@ -102,8 +113,8 @@ public class CrucibleBlockEntity extends BlockEntity implements TermicaBlockEnti
     private double maxUso() {
         return refractario()
                 ? Math.max(1200.0, EFConfig.velocidadTermica() >= 0
-                    ? com.angel.erosionflow.config.EFConfig.CRISOL_REFRACTARIO_MAX_C.get() : 2000.0)
-                : Math.max(200.0, com.angel.erosionflow.config.EFConfig.CRISOL_TERRACOTA_MAX_C.get());
+                    ? EFConfig.CRISOL_REFRACTARIO_MAX_C.get() : 2000.0)
+                : Math.max(200.0, EFConfig.CRISOL_TERRACOTA_MAX_C.get());
     }
 
     @Override
@@ -132,14 +143,6 @@ public class CrucibleBlockEntity extends BlockEntity implements TermicaBlockEnti
         }
     }
 
-    private FluidStack crearFluido(String materialId, double mB, double tempC, long ahora) {
-        var fuente = EFFluids.fuenteFundida(materialId);
-        if (fuente == null || fuente.get() == null) return FluidStack.EMPTY;
-        FluidStack fs = new FluidStack(fuente.get(), (int) Math.round(mB));
-        Termica.escribirTemperaturaFluido(fs, tempC, ahora);
-        return fs;
-    }
-
     public Uso cargarCombustible(String itemId, ItemStack stack) {
         if (FuentesCalor.tipoDeCombustible(itemId) == null) {
             return new Uso(false, 0, "Ese ítem no es combustible");
@@ -160,24 +163,23 @@ public class CrucibleBlockEntity extends BlockEntity implements TermicaBlockEnti
         if (mat == null || !mat.esMetalElaborado()) {
             return new Uso(false, 0, "Gota de metal inválida");
         }
-        if (contenidoMb() + mB > CAPACIDAD_MB + 1e-6) {
+        int p = MetalPepitas.pepitasDesdeMb(mB, "crisol");
+        if (p <= 0) return new Uso(false, 0, "Gota de metal inválida");
+        if (contenidoPepitas() + p > CAPACIDAD_PEPITAS) {
             return new Uso(false, 0, "El crisol está lleno (" + (int) CAPACIDAD_MB + " mB)");
         }
         String actual = materialContenido();
         if (!actual.isEmpty() && !actual.equals(materialId)) {
             return new Uso(false, 0, "Mezcla rechazada: no se pueden mezclar gotas de metales distintos sin proporción de aleación");
         }
-        if (fundido.isEmpty()) {
+        if (fundidoPepitas <= 0) {
             fundidoMaterial = materialId;
-            fundido = crearFluido(materialId, mB, Math.max(temperaturaC, mat.fusionMaxC()), ahora);
+            fundidoPepitas = p;
         } else {
-            FluidStack copia = fundido.copy();
-            Termica.escribirTemperaturaFluido(copia, Math.max(temperaturaC, mat.fusionMaxC()), ahora);
-            copia.setAmount((int) Math.round(fundido.getAmount() + mB));
-            fundido = copia;
+            fundidoPepitas += p;
         }
         setChanged();
-        return new Uso(true, 1, "Gota añadida: " + materialId + " (" + (int) mB + " mB)");
+        return new Uso(true, 1, "Gota añadida: " + materialId + " (" + Math.round(MetalPepitas.mb(p)) + " mB)");
     }
 
     public Uso agregarMetal(String materialId, double masaItemMb, int cantidad, long ahora) {
@@ -185,11 +187,13 @@ public class CrucibleBlockEntity extends BlockEntity implements TermicaBlockEnti
         if (mat == null || !mat.esMetalElaborado()) {
             return new Uso(false, 0, "Ese material no es metal elaborado");
         }
-        double libre = CAPACIDAD_MB - contenidoMb();
-        int caben = (int) Math.floor(libre / masaItemMb + 1e-9);
+        int pepitasItem = Math.max(1, MetalPepitas.pepitasDesdeMb(masaItemMb, "crisol"));
+        int libre = CAPACIDAD_PEPITAS - contenidoPepitas();
+        int caben = libre / pepitasItem;
         if (caben <= 0) return new Uso(false, 0, "El crisol está lleno");
         int n = Math.min(cantidad, caben);
-        double mBNuevo = masaItemMb * n;
+        int pepitasNuevas = pepitasItem * n;
+        double mBNuevo = MetalPepitas.mb(pepitasNuevas);
         String actual = materialContenido();
         double mBActual = contenidoMb();
         CrisolLogica.Mezcla mezcla = CrisolLogica.agregarMetal(actual, mBActual, materialId, mBNuevo);
@@ -197,82 +201,78 @@ public class CrucibleBlockEntity extends BlockEntity implements TermicaBlockEnti
             return new Uso(false, 0, mezcla.detalle());
         }
         if (actual.isEmpty() || actual.equals(materialId)) {
-            if (!fundido.isEmpty() && (fundidoMaterial.isEmpty() || fundidoMaterial.equals(materialId))) {
-                FluidStack copia = fundido.copy();
-                copia.setAmount((int) Math.round(fundido.getAmount() + mBNuevo));
-                fundido = copia;
+            if (fundidoPepitas > 0 && (fundidoMaterial.isEmpty() || fundidoMaterial.equals(materialId))) {
+                fundidoPepitas += pepitasNuevas;
             } else {
                 cargaMaterial = materialId;
-                cargaMb += mBNuevo;
+                cargaPepitas += pepitasNuevas;
             }
             setChanged();
             return new Uso(true, n, "Metal cargado: " + materialId + " (" + (int) (contenidoMb()) + " mB)");
         }
         // mezcla válida -> aleación
         String resultado = mezcla.material();
-        double total = mezcla.mB();
-        if (!fundido.isEmpty()) {
+        int totalPepitas = MetalPepitas.redondearPepitas(mezcla.mB());
+        if (fundidoPepitas > 0) {
             fundidoMaterial = resultado;
             cargaMaterial = "";
-            cargaMb = 0;
-            fundido = crearFluido(resultado, total, Math.max(temperaturaC, mat.fusionMaxC()), ahora);
+            cargaPepitas = 0;
+            fundidoPepitas = totalPepitas;
         } else {
             cargaMaterial = resultado;
-            cargaMb = total;
+            cargaPepitas = totalPepitas;
             fundidoMaterial = "";
-            fundido = FluidStack.EMPTY;
+            fundidoPepitas = 0;
         }
         setChanged();
-        return new Uso(true, n, "Aleación formada: " + resultado + " (" + (int) total + " mB)");
+        return new Uso(true, n, "Aleación formada: " + resultado + " (" + (int) mezcla.mB() + " mB)");
     }
 
     public Uso verterBloque(ServerLevel sl, BlockPos pos) {
-        if (!tieneFundido() || fundido.getAmount() < (int) ModeloTemperatura.MASA_BLOQUE_MB) {
+        if (!tieneFundido() || fundidoPepitas < MetalPepitas.PEPITAS_BLOQUE) {
             return new Uso(false, 0, "Se necesitan 1,296 mB para verter un bloque");
         }
         String mat = fundidoMaterial;
-        FluidStack resto = fundido.copy();
-        resto.setAmount(resto.getAmount() - (int) ModeloTemperatura.MASA_BLOQUE_MB);
-        fundido = resto.getAmount() > 0 ? resto : FluidStack.EMPTY;
-        if (fundido.isEmpty()) fundidoMaterial = "";
+        fundidoPepitas -= MetalPepitas.PEPITAS_BLOQUE;
+        if (fundidoPepitas <= 0) {
+            fundidoPepitas = 0;
+            fundidoMaterial = "";
+        }
         setChanged();
         return new Uso(true, 1, "Vertido: 1,296 mB de " + mat);
     }
 
-    /** Extrae hasta {@code maxMb} de fundido del mismo material para un molde. */
+    /** Extrae hasta {@code maxMb} de fundido del mismo material (redondeado a pepitas). */
     public FluidStack extraerFundido(String material, double maxMb, long ahora) {
         if (!tieneFundido() || maxMb <= 0) return FluidStack.EMPTY;
         if (!material.isEmpty() && !material.equals(fundidoMaterial)) return FluidStack.EMPTY;
-        int n = (int) Math.min(Math.round(maxMb), fundido.getAmount());
+        int pedidas = MetalPepitas.redondearPepitas(maxMb);
+        int n = Math.min(fundidoPepitas, pedidas);
         if (n <= 0) return FluidStack.EMPTY;
-        FluidStack copia = fundido.copy();
-        copia.setAmount(n);
-        Termica.escribirTemperaturaFluido(copia, Math.max(temperaturaC, Termica.temperaturaCrudaFluido(fundido)), ahora);
-        FluidStack resto = fundido.copy();
-        resto.setAmount(fundido.getAmount() - n);
-        fundido = resto.getAmount() > 0 ? resto : FluidStack.EMPTY;
-        if (fundido.isEmpty()) fundidoMaterial = "";
+        var fuente = EFFluids.fuenteFundida(fundidoMaterial);
+        if (fuente == null || fuente.get() == null) return FluidStack.EMPTY;
+        FluidStack copia = new FluidStack(fuente.get(), (int) Math.round(MetalPepitas.mb(n)));
+        Material mat = Materiales.tablaActiva().porId(fundidoMaterial).orElse(null);
+        double t = Math.max(temperaturaC, mat == null ? temperaturaC : mat.fusionMaxC());
+        Termica.escribirTemperaturaFluido(copia, t, ahora);
+        fundidoPepitas -= n;
+        if (fundidoPepitas <= 0) {
+            fundidoPepitas = 0;
+            fundidoMaterial = "";
+        }
         setChanged();
         return copia;
     }
 
     public void soltarContenido(ServerLevel sl, BlockPos pos) {
         String mat = materialContenido();
-        double total = contenidoMb();
+        int total = contenidoPepitas();
         if (mat.isEmpty() || total <= 0) return;
-        for (CrisolLogica.Pieza p : CrisolLogica.descomponer(mat, total)) {
-            if (p.gota()) {
-                Block.popResource(sl, pos, com.angel.erosionflow.items.ItemGotaFundida.crear(mat, p.masaGotaMb()));
-            } else {
-                Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(p.itemId()));
-                if (item != null && item != Items.AIR) {
-                    Block.popResource(sl, pos, new ItemStack(item, p.cantidad()));
-                } else {
-                    Block.popResource(sl, pos, com.angel.erosionflow.items.ItemGotaFundida.crear(mat, p.cantidad() * 144.0));
-                }
-            }
+        for (ItemStack stack : com.angel.erosionflow.temperatura.FundicionMetal
+                .crearPiezas(mat, total, temperaturaC, sl.getGameTime())) {
+            if (!stack.isEmpty()) Block.popResource(sl, pos, stack);
         }
-        cargaMaterial = ""; cargaMb = 0; fundidoMaterial = ""; fundido = FluidStack.EMPTY;
+        cargaMaterial = ""; cargaPepitas = 0; fundidoMaterial = ""; fundidoPepitas = 0;
         setChanged();
     }
 
@@ -302,7 +302,7 @@ public class CrucibleBlockEntity extends BlockEntity implements TermicaBlockEnti
     public void tick(ServerLevel sl, BlockPos pos, BlockState state, long ahora) {
         double ambiente = ModeloTemperatura.AMBIENTE_C;
         boolean teniaCombustible = combustibleRestante > 0;
-        boolean activo = contenidoMb() > 0 || combustibleRestante > 0 || temperaturaC > ambiente + 0.5;
+        boolean activo = contenidoPepitas() > 0 || combustibleRestante > 0 || temperaturaC > ambiente + 0.5;
         if (!activo) return;
         ultimoMaxC = maxUso();
         double fuente = fuenteCalor(sl, pos, ahora);
@@ -311,7 +311,6 @@ public class CrucibleBlockEntity extends BlockEntity implements TermicaBlockEnti
         if (teniaCombustible != (combustibleRestante > 0)) {
             com.angel.erosionflow.atmos.RegistroEmisores.actualizar(sl, pos);
         } else if (combustibleRestante > 0 && sl.getGameTime() % 20 == 0) {
-            // Refresco barato para crisoles cargados por NBT/comandos o migrados.
             com.angel.erosionflow.atmos.RegistroEmisores.actualizar(sl, pos);
         }
         double vel = EFConfig.velocidadTermica();
@@ -320,36 +319,29 @@ public class CrucibleBlockEntity extends BlockEntity implements TermicaBlockEnti
         temperaturaC = nuevaTemp;
         termica.fijar(temperaturaC, ahora);
         // fusión del metal cargado
-        if (!cargaMaterial.isEmpty() && cargaMb > 0) {
+        if (!cargaMaterial.isEmpty() && cargaPepitas > 0) {
             Material mat = Materiales.tablaActiva().porId(cargaMaterial).orElse(null);
             if (mat != null && CrisolLogica.fusionCompleta(temperaturaC, mat.fusionMaxC())) {
-                if (fundido.isEmpty()) {
+                if (fundidoPepitas <= 0) {
                     fundidoMaterial = cargaMaterial;
-                    fundido = crearFluido(cargaMaterial, cargaMb, temperaturaC, ahora);
+                    fundidoPepitas = cargaPepitas;
                 } else if (fundidoMaterial.equals(cargaMaterial)) {
-                    FluidStack copia = fundido.copy();
-                    copia.setAmount((int) Math.round(fundido.getAmount() + cargaMb));
-                    Termica.escribirTemperaturaFluido(copia, temperaturaC, ahora);
-                    fundido = copia;
+                    fundidoPepitas += cargaPepitas;
                 }
-                cargaMaterial = ""; cargaMb = 0;
+                cargaMaterial = ""; cargaPepitas = 0;
                 cambio = true;
             }
         }
-        // actualizar temperatura del fundido / solidificar de vuelta a carga si enfría
-        if (!fundido.isEmpty()) {
+        // solidificar de vuelta a carga si enfría sin fuente ni combustible
+        if (fundidoPepitas > 0) {
             Material mat = Materiales.tablaActiva().porId(fundidoMaterial).orElse(null);
-            if (mat != null) {
-                double tempFluido = Math.max(Termica.temperaturaCrudaFluido(fundido), temperaturaC);
-                Termica.escribirTemperaturaFluido(fundido, temperaturaC, ahora);
-                if (CrisolLogica.solidifica(temperaturaC, mat.fusionC()) && combustibleRestante <= 0
-                        && fuente <= ambiente + 0.5) {
-                    cargaMaterial = fundidoMaterial;
-                    cargaMb = fundido.getAmount();
-                    fundidoMaterial = "";
-                    fundido = FluidStack.EMPTY;
-                    cambio = true;
-                }
+            if (mat != null && CrisolLogica.solidifica(temperaturaC, mat.fusionC()) && combustibleRestante <= 0
+                    && fuente <= ambiente + 0.5) {
+                cargaMaterial = fundidoMaterial;
+                cargaPepitas = fundidoPepitas;
+                fundidoMaterial = "";
+                fundidoPepitas = 0;
+                cambio = true;
             }
         }
         if (cambio || combustibleRestante > 0) setChanged();
@@ -360,10 +352,22 @@ public class CrucibleBlockEntity extends BlockEntity implements TermicaBlockEnti
         super.saveAdditional(tag);
         termica.escribirNBT(tag);
         tag.putDouble("TempC", temperaturaC);
-        tag.putString("CargaMaterial", cargaMaterial);
-        tag.putDouble("CargaMb", cargaMb);
-        tag.putString("FundidoMaterial", fundidoMaterial);
-        if (!fundido.isEmpty()) tag.put("Fundido", fundido.writeToNBT(new CompoundTag()));
+        if (cargaPepitas > 0 && !cargaMaterial.isEmpty()) {
+            tag.putString("CargaMaterial", cargaMaterial);
+            tag.putInt("CargaPepitas", cargaPepitas);
+        } else {
+            tag.remove("CargaMaterial");
+            tag.remove("CargaPepitas");
+        }
+        tag.remove("CargaMb");
+        if (fundidoPepitas > 0 && !fundidoMaterial.isEmpty()) {
+            tag.putString("FundidoMaterial", fundidoMaterial);
+            tag.putInt("FundidoPepitas", fundidoPepitas);
+        } else {
+            tag.remove("FundidoMaterial");
+            tag.remove("FundidoPepitas");
+        }
+        tag.remove("Fundido");
         tag.putInt("CombustibleRestante", combustibleRestante);
         tag.putString("CombustibleId", combustibleId);
     }
@@ -375,10 +379,26 @@ public class CrucibleBlockEntity extends BlockEntity implements TermicaBlockEnti
         temperaturaC = tag.contains("TempC") ? tag.getDouble("TempC")
                 : (termica.presente() ? termica.temperaturaCruda() : ModeloTemperatura.AMBIENTE_C);
         cargaMaterial = tag.getString("CargaMaterial");
-        cargaMb = tag.getDouble("CargaMb");
+        if (tag.contains("CargaPepitas")) {
+            cargaPepitas = Math.max(0, tag.getInt("CargaPepitas"));
+        } else if (tag.contains("CargaMb")) {
+            cargaPepitas = Math.max(0, MetalPepitas.pepitasDesdeMb(tag.getDouble("CargaMb"), "crisol"));
+        } else {
+            cargaPepitas = 0;
+        }
         fundidoMaterial = tag.getString("FundidoMaterial");
-        fundido = tag.contains("Fundido")
-                ? FluidStack.loadFluidStackFromNBT(tag.getCompound("Fundido")) : FluidStack.EMPTY;
+        if (tag.contains("FundidoPepitas")) {
+            fundidoPepitas = Math.max(0, tag.getInt("FundidoPepitas"));
+        } else if (tag.contains("Fundido")) {
+            CompoundTag f = tag.getCompound("Fundido");
+            double mbLegacy = f.getDouble("Amount");
+            fundidoPepitas = Math.max(0, MetalPepitas.pepitasDesdeMb(mbLegacy, "crisol"));
+            if (fundidoMaterial.isEmpty()) fundidoMaterial = f.getString("Fluid");
+        } else {
+            fundidoPepitas = 0;
+        }
+        if (cargaPepitas <= 0) { cargaPepitas = 0; cargaMaterial = ""; }
+        if (fundidoPepitas <= 0) { fundidoPepitas = 0; fundidoMaterial = ""; }
         combustibleRestante = tag.getInt("CombustibleRestante");
         combustibleId = tag.getString("CombustibleId");
         ultimoObjetivo = temperaturaC;

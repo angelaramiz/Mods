@@ -1,5 +1,6 @@
 package com.angel.erosionflow.items;
 
+import com.angel.erosionflow.temperatura.MetalPepitas;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -11,18 +12,20 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 /**
- * Cucharón de colada mínimo de ErosionFlow (H3-F11/H12-F2): transporta metal
- * fundido con su material, cantidad (mB), temperatura y estado del acero.
- * Sirve para cargar canales, moldes y la boca del convertidor Bessemer, y
- * para recoger metal de un canal. Sustituto mínimo hasta que exista el
- * cucharón definitivo de la cadena de H12/H9.
+ * Cucharón de colada (H3-F11 + H3-F15/F18): transporta metal fundido en una
+ * cuenta entera de pepitas (hasta 81 = 1,296 mB), con material, temperatura
+ * y estado del acero. El NBT nuevo guarda {@code Pepitas}; una pila antigua
+ * con {@code Mb} se migra redondeando a pepita entera con aviso en el log.
  */
 public class CucharonColada extends Item {
     public static final String TAG_MATERIAL = "Material";
+    public static final String TAG_PEPITAS = "Pepitas";
+    /** Clave legada en mB (solo lectura para migración). */
     public static final String TAG_MB = "Mb";
     public static final String TAG_TEMP = "TempC";
     public static final String TAG_ESTADO = "EstadoAcero";
-    public static final double CAPACIDAD_MB = 1000.0;
+    public static final int PEPITAS_CAPACIDAD = MetalPepitas.PEPITAS_CUCHARON;
+    public static final double CAPACIDAD_MB = MetalPepitas.MB_BLOQUE;
 
     public CucharonColada(Properties props) {
         super(props);
@@ -30,7 +33,7 @@ public class CucharonColada extends Item {
 
     public static boolean lleno(ItemStack stack) {
         return stack != null && !stack.isEmpty() && stack.getItem() instanceof CucharonColada
-                && masaMb(stack) > 1e-9 && !material(stack).isEmpty();
+                && pepitas(stack) > 0 && !material(stack).isEmpty();
     }
 
     public static String material(ItemStack stack) {
@@ -38,9 +41,22 @@ public class CucharonColada extends Item {
         return stack.getTag().getString(TAG_MATERIAL);
     }
 
-    public static double masaMb(ItemStack stack) {
+    /** Cuenta entera de pepitas (0..81); migra {@code Mb} antiguo si hace falta. */
+    public static int pepitas(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasTag()) return 0;
-        return Math.max(0, stack.getTag().getDouble(TAG_MB));
+        CompoundTag tag = stack.getTag();
+        if (tag.contains(TAG_PEPITAS)) {
+            return Math.max(0, Math.min(PEPITAS_CAPACIDAD, tag.getInt(TAG_PEPITAS)));
+        }
+        if (tag.contains(TAG_MB)) {
+            return Math.max(0, Math.min(PEPITAS_CAPACIDAD,
+                    MetalPepitas.pepitasDesdeMb(tag.getDouble(TAG_MB), "cucharón")));
+        }
+        return 0;
+    }
+
+    public static double masaMb(ItemStack stack) {
+        return MetalPepitas.mb(pepitas(stack));
     }
 
     public static double temperaturaC(ItemStack stack) {
@@ -53,15 +69,22 @@ public class CucharonColada extends Item {
         return stack.getTag().getString(TAG_ESTADO);
     }
 
+    /** Compatibilidad: recibe mB y los convierte a pepitas enteras. */
     public static void setContenido(ItemStack stack, String material, double mb, double tempC, String estado) {
+        setContenidoPepitas(stack, material, MetalPepitas.pepitasDesdeMb(mb, "cucharón"), tempC, estado);
+    }
+
+    public static void setContenidoPepitas(ItemStack stack, String material, int pepitas,
+                                           double tempC, String estado) {
         if (stack == null || stack.isEmpty()) return;
-        if (material == null || material.isEmpty() || mb <= 1e-9) {
+        if (material == null || material.isEmpty() || pepitas <= 0) {
             vaciar(stack);
             return;
         }
         CompoundTag tag = stack.getOrCreateTag();
         tag.putString(TAG_MATERIAL, material);
-        tag.putDouble(TAG_MB, mb);
+        tag.putInt(TAG_PEPITAS, Math.min(PEPITAS_CAPACIDAD, pepitas));
+        tag.remove(TAG_MB);
         tag.putDouble(TAG_TEMP, Double.isFinite(tempC) ? tempC : 20.0);
         if (estado != null && !estado.isEmpty()) tag.putString(TAG_ESTADO, estado);
         else tag.remove(TAG_ESTADO);
@@ -71,6 +94,7 @@ public class CucharonColada extends Item {
         if (stack == null || stack.isEmpty() || !stack.hasTag()) return;
         CompoundTag tag = stack.getTag();
         tag.remove(TAG_MATERIAL);
+        tag.remove(TAG_PEPITAS);
         tag.remove(TAG_MB);
         tag.remove(TAG_TEMP);
         tag.remove(TAG_ESTADO);

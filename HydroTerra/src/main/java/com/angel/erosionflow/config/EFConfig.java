@@ -208,9 +208,9 @@ public class EFConfig {
         BUILDER.pop();
         BUILDER.push("canales_colada");
         CANAL_CAPACIDAD_MB = BUILDER.comment("H3-F11: capacidad de metal por bloque de canal de colada (mB)")
-                .defineInRange("canalCapacidadMb", 1000.0, 144.0, 4000.0);
+                .defineInRange("canalCapacidadMb", 1296.0, 1296.0, 4000.0);
         CANAL_CAUDAL_MB = BUILDER.comment("H3-F11: mB que mueve un canal activo por intervalo de flujo")
-                .defineInRange("canalCaudalMb", 250.0, 1.0, 2000.0);
+                .defineInRange("canalCaudalMb", 240.0, 16.0, 2000.0);
         CANAL_INTERVALO_TICKS = BUILDER.comment("H3-F11: ticks entre pasos de flujo de los canales activos")
                 .defineInRange("canalIntervaloTicks", 8, 1, 40);
         CANAL_TAU_TICKS = BUILDER.comment("H3-F11: constante de tiempo de enfriamiento del metal en el canal (ticks)")
@@ -220,9 +220,9 @@ public class EFConfig {
         BESSEMER_VIDA_COLADAS = BUILDER.comment("H12-F2: coladas que soporta el revestimiento de ladrillo de sílice antes de agotarse")
                 .defineInRange("bessemerVidaColadas", 12, 2, 64);
         BESSEMER_CAPACIDAD_MB = BUILDER.comment("H12-F2: capacidad de arrabio del convertidor (mB)")
-                .defineInRange("bessemerCapacidadMb", 1000.0, 144.0, 4000.0);
+                .defineInRange("bessemerCapacidadMb", 1296.0, 1296.0, 4000.0);
         BESSEMER_CAUDAL_SANGRADO_MB = BUILDER.comment("H12-F2: mB de acero que salen por la válvula cada tick abierta")
-                .defineInRange("bessemerCaudalSangradoMb", 25.0, 1.0, 1000.0);
+                .defineInRange("bessemerCaudalSangradoMb", 16.0, 16.0, 1000.0);
         BESSEMER_VAPOR_POR_TICK = BUILDER.comment("H12-F2: mB de vapor que consume el soplador por tick de soplado")
                 .defineInRange("bessemerVaporPorTick", 1.0, 0.1, 100.0);
         BESSEMER_INTERVALO_TICKS = BUILDER.comment("H12-F2: ticks entre pasos de proceso del convertidor activo")

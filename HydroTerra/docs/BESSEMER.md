@@ -1,5 +1,11 @@
 # Convertidor Bessemer fijo (H12-F2)
 
+> **H3-F15/F18**: capacidad de carga **81 pepitas = 1,296 mB**; sangrado
+> **16 mB = 1 pepita por tick** (se usa 16 mB; el balance no requiere 32 mB).
+> El NBT nuevo guarda `CargaPepitas`, `AceroPendientePepitas` y
+> `MetalPerdidoPepitas`; una partida vieja con `CargaMb` se migra con aviso.
+> El sangrado mueve pepitas enteras y descuenta exactamente esas pepitas.
+
 Este documento describe **H12-F2**. Es un multibloque **fijo** de placas de
 acero remachadas con revestimiento refractario obligatorio de **ladrillo de
 sílice** (nivel 2). Solo el renderizador del controlador anima una rotación

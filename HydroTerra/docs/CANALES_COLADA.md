@@ -1,5 +1,10 @@
 # Canales de colada y gravedad solo para líquidos (H3-F11)
 
+> **H3-F15**: unidades en pepitas (1 pepita = 16 mB; 1 lingote = 9; 1 bloque
+> = 81 = 1,296 mB). Capacidad del canal: 81 pepitas (1,296 mB). Caudal: 15
+> pepitas (240 mB) cada 8 ticks. Migración de NBT antiguo en mB con redondeo
+> registrado. Ver también `docs/TEMPERATURA.md`.
+
 Este documento describe la fase **H3-F11**. La gravedad en ErosionFlow se
 aplica **solo a líquidos** dentro de canales de colada (y a los fluidos
 normales de Minecraft). **No existe un motor general de gravedad o física
@@ -27,14 +32,15 @@ hay bloques que caen nuevos.
   un canal**: el metal no lo atraviesa ni lo usa de conducto; solo los
   canales, los moldes abiertos y los cucharones reciben metal.
 - **Datos por bloque solo mientras está activo**: el `CanalColadaBlockEntity`
-  guarda material, nivel en **mB**, temperatura, estado del acero y tapón.
-  Capacidad por defecto: **1,000 mB por bloque de canal**
-  (`canalCapacidadMb`). Al vaciarse se eliminan los datos (también del NBT):
-  un canal vacío no guarda datos activos.
+  guarda material, la cuenta entera en **pepitas** (0..81), temperatura,
+  estado del acero y tapón. Capacidad por defecto: **81 pepitas = 1,296 mB
+  por bloque de canal** (`canalCapacidadMb`); una partida anterior en mB se
+  migra redondeando a pepita entera con aviso en el log. Al vaciarse se
+  eliminan los datos (también del NBT): un canal vacío no guarda datos activos.
 - **Procesamiento por intervalos y solo activos**: `CanalColadaRed` mantiene
   un registro disperso de los canales que tienen metal líquido en movimiento;
-  cada `canalIntervaloTicks` (8 ticks por defecto) mueve hasta
-  `canalCaudalMb` (250 mB) por canal activo y enfría con el motor de H3
+  cada `canalIntervaloTicks` (8 ticks por defecto) mueve hasta 15 pepitas
+  (`canalCaudalMb` = 240 mB) por canal activo y enfría con el motor de H3
   (`canalTauTicks`, 1,200 ticks por defecto, multiplicado por
   `multiplicadorTiempo`). Si no queda metal en movimiento, el canal sale del
   registro y no se sigue procesando. Los canales vacíos y los taponados no

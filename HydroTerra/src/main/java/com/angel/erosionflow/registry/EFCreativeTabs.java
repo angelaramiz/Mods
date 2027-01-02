@@ -178,10 +178,10 @@ public class EFCreativeTabs {
                         output.accept(EFBlocks.CASTING_CHANNEL.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.CASTING_LADLE.get());
                         ItemStack cucharonCobre = new ItemStack(com.angel.erosionflow.registry.EFItems.CASTING_LADLE.get());
-                        com.angel.erosionflow.items.CucharonColada.setContenido(cucharonCobre, "copper", 1000, 1300, "");
+                        com.angel.erosionflow.items.CucharonColada.setContenidoPepitas(cucharonCobre, "copper", 81, 1300, "");
                         output.accept(cucharonCobre);
                         ItemStack cucharonAcero = new ItemStack(com.angel.erosionflow.registry.EFItems.CASTING_LADLE.get());
-                        com.angel.erosionflow.items.CucharonColada.setContenido(cucharonAcero, "steel", 1000, 1500, "");
+                        com.angel.erosionflow.items.CucharonColada.setContenidoPepitas(cucharonAcero, "steel", 81, 1500, "");
                         output.accept(cucharonAcero);
                         // H12-F2: convertidor Bessemer, revestimiento, boca, válvula, soplador y arrabio de muestra.
                         output.accept(EFBlocks.RIVETED_STEEL_PLATE.get());
@@ -194,12 +194,12 @@ public class EFCreativeTabs {
                         output.accept(EFBlocks.STEAM_BLOWER.get());
                         ItemStack cucharonArrabio = new ItemStack(com.angel.erosionflow.registry.EFItems.CASTING_LADLE.get());
                         com.angel.erosionflow.items.CucharonColada.setContenido(cucharonArrabio,
-                                com.angel.erosionflow.bessemer.Arrabio.ID, 1000,
+                                com.angel.erosionflow.bessemer.Arrabio.ID, 1296,
                                 com.angel.erosionflow.bessemer.Arrabio.TEMP_ENTREGA_C, "");
                         output.accept(cucharonArrabio);
                         ItemStack cucharonAceroListo = new ItemStack(com.angel.erosionflow.registry.EFItems.CASTING_LADLE.get());
                         com.angel.erosionflow.items.CucharonColada.setContenido(cucharonAceroListo,
-                                "steel", 1000, 1500,
+                                "steel", 1296, 1500,
                                 com.angel.erosionflow.cobre.EstadoAcero.EN_SU_PUNTO);
                         output.accept(cucharonAceroListo);
                         // H18-F5: marco de cobre, remaches y controlador de marcos.

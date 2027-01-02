@@ -12,9 +12,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * H3-F13: aplicación al mundo de {@link ReglasFundicion}. Único punto que
@@ -109,6 +114,92 @@ public final class FundicionMetal {
             if (primero == null) primero = item;
         }
         return primero;
+    }
+
+    /**
+     * H3-F15: suelta piezas canónicas (bloque/lingotes/pepitas) por una cuenta
+     * exacta de pepitas, sin perder ni inventar metal.
+     */
+    public static void soltarPiezas(ServerLevel sl, BlockPos pos, String materialId, int pepitas) {
+        if (sl == null || pos == null || pepitas <= 0) return;
+        MetalPepitas.Desglose d = MetalPepitas.desglose(pepitas);
+        int sueltas = d.pepitas();
+        if (d.bloques() > 0) {
+            Block bloque = ForgeRegistries.BLOCKS.getValue(
+                    new ResourceLocation(MetalFundido.idBloqueAlSolidificar(materialId)));
+            if (bloque != null) {
+                ItemStack st = new ItemStack(bloque.asItem(), d.bloques());
+                if (!st.isEmpty()) Block.popResource(sl, pos, st);
+            } else {
+                sueltas += d.bloques() * MetalPepitas.PEPITAS_BLOQUE;
+            }
+        }
+        if (d.lingotes() > 0) {
+            Item lingote = ForgeRegistries.ITEMS.getValue(
+                    new ResourceLocation(com.angel.erosionflow.temperatura.FormasMetal.idLingote(materialId)));
+            if (lingote != null && lingote != net.minecraft.world.item.Items.AIR) {
+                Block.popResource(sl, pos, new ItemStack(lingote, d.lingotes()));
+            } else {
+                sueltas += d.lingotes() * MetalPepitas.PEPITAS_LINGOTE;
+            }
+        }
+        if (sueltas > 0) soltarPepitas(sl, pos, materialId, sueltas);
+    }
+
+    /**
+     * H3-F15/F18: piezas recuperables exactas para una cuenta entera de
+     * pepitas: bloques, lingotes y pepitas (1 por pepita). Conserva masa y
+     * opcionalmente hereda temperatura (caliente) en cada pila.
+     */
+    public static java.util.List<ItemStack> crearPiezas(String materialId, int pepitas,
+                                                         double tempC, long ahora) {
+        java.util.List<ItemStack> out = new java.util.ArrayList<>();
+        if (materialId == null || materialId.isEmpty() || pepitas <= 0) return out;
+        if (!FormasMetal.esMetal(materialId)) {
+            out.add(ItemGotaFundida.crear(materialId, MetalPepitas.mb(pepitas)));
+            aplicarTemperatura(out.get(0), tempC, ahora);
+            return out;
+        }
+        MetalPepitas.Desglose d = MetalPepitas.desglose(pepitas);
+        if (d.bloques() > 0) {
+            Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(FormasMetal.idBloque(materialId)));
+            if (item != null && item != net.minecraft.world.item.Items.AIR) {
+                ItemStack st = new ItemStack(item, d.bloques());
+                aplicarTemperatura(st, tempC, ahora);
+                out.add(st);
+            } else {
+                // Sin ítem de bloque registrado: se conserva como lingotes equivalentes.
+                int lingotesEquiv = d.bloques() * MetalPepitas.PEPITAS_LINGOTE;
+                Item ling = ForgeRegistries.ITEMS.getValue(new ResourceLocation(FormasMetal.idLingote(materialId)));
+                if (ling != null && ling != net.minecraft.world.item.Items.AIR) {
+                    ItemStack st = new ItemStack(ling, lingotesEquiv);
+                    aplicarTemperatura(st, tempC, ahora);
+                    out.add(st);
+                }
+            }
+        }
+        if (d.lingotes() > 0) {
+            Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(FormasMetal.idLingote(materialId)));
+            if (item != null && item != net.minecraft.world.item.Items.AIR) {
+                ItemStack st = new ItemStack(item, d.lingotes());
+                aplicarTemperatura(st, tempC, ahora);
+                out.add(st);
+            }
+        }
+        if (d.pepitas() > 0) {
+            ItemStack st = com.angel.erosionflow.items.ItemPepitaMetal.crear(materialId, d.pepitas());
+            aplicarTemperatura(st, tempC, ahora);
+            out.add(st);
+        }
+        return out;
+    }
+
+    public static void aplicarTemperatura(ItemStack stack, double tempC, long ahora) {
+        if (stack == null || stack.isEmpty()) return;
+        if (Double.isFinite(tempC) && tempC > ModeloTemperatura.AMBIENTE_C + 0.5) {
+            Termica.escribirTemperaturaItem(stack, tempC, ahora);
+            stack.getOrCreateTag().putBoolean("Costra", true);
+        }
     }
 
     /** Mismo sonido y partículas para todas las rutas de fusión. */

@@ -4,6 +4,7 @@ import com.angel.erosionflow.BootstrapTest;
 import com.angel.erosionflow.canales.CanalColadaLogica;
 import com.angel.erosionflow.cobre.EstadoAcero;
 import com.angel.erosionflow.cobre.ValidadorEstructura;
+import com.angel.erosionflow.temperatura.MetalPepitas;
 import com.angel.erosionflow.edad.Era;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -103,30 +104,40 @@ public class BessemerTest extends BootstrapTest {
         assertFalse("otro metal no es arrabio", BessemerLogica.esArrabioValido("steel", 1500));
         assertEquals(Arrabio.FUSION_C, CanalColadaLogica.fusionC("pig_iron"), 1e-9);
 
-        var r = BessemerLogica.recibirCarga(0, 20, false, false, false, "pig_iron", 1000, 1300);
+        var r = BessemerLogica.recibirCarga(0, 20, false, false, false, "pig_iron", 1296, 1300);
         assertTrue(r.aceptada());
-        assertEquals(1000, r.cargaMb(), 1e-9);
+        assertEquals(1296, r.cargaMb(), 1e-9);
         assertEquals(1300, r.tempC(), 1e-9);
-        assertEquals(1000, r.aceptadoMb(), 1e-9);
+        assertEquals(1296, r.aceptadoMb(), 1e-9);
+        assertEquals("capacidad nueva 81 pepitas", 1296.0, BessemerLogica.capacidadCargaMb(), 1e-9);
+        assertEquals(81, BessemerLogica.capacidadPepitas());
+        assertEquals("sangrado 16 mB = 1 pepita/tick", 16.0, BessemerLogica.caudalSangradoPorTick(), 1e-9);
+        assertEquals(1, BessemerLogica.caudalSangradoPepitasTick());
         // No se puede cargar otro metal ni por encima de la capacidad
         assertEquals(BessemerLogica.Rechazo.MATERIAL_NO_ARRABIO,
                 BessemerLogica.recibirCarga(0, 20, false, false, false, "steel", 500, 1500).rechazo());
         assertEquals(BessemerLogica.Rechazo.TEMPERATURA_BAJA,
                 BessemerLogica.recibirCarga(0, 20, false, false, false, "pig_iron", 500, 1149).rechazo());
         assertEquals(BessemerLogica.Rechazo.LLENO,
-                BessemerLogica.recibirCarga(1000, 1300, false, false, false, "pig_iron", 100, 1300).rechazo());
+                BessemerLogica.recibirCarga(1296, 1300, false, false, false, "pig_iron", 16, 1300).rechazo());
         assertEquals(BessemerLogica.Rechazo.SOPLANDO,
                 BessemerLogica.recibirCarga(0, 20, true, false, false, "pig_iron", 100, 1300).rechazo());
         assertEquals(BessemerLogica.Rechazo.ESPERANDO_SANGRADO,
                 BessemerLogica.recibirCarga(0, 20, false, true, false, "pig_iron", 100, 1300).rechazo());
         assertEquals(BessemerLogica.Rechazo.REVESTIMIENTO_AGOTADO,
                 BessemerLogica.recibirCarga(0, 20, false, false, true, "pig_iron", 100, 1300).rechazo());
-        // Carga parcial respeta capacidad y mezcla temperatura
-        var parcial = BessemerLogica.recibirCarga(800, 1200, false, false, false, "pig_iron", 500, 1400);
+        // Carga parcial respeta capacidad (81 pepitas) y mezcla temperatura
+        var parcial = BessemerLogica.recibirCarga(1008, 1200, false, false, false, "pig_iron", 400, 1400);
         assertTrue(parcial.aceptada());
-        assertEquals(200, parcial.aceptadoMb(), 1e-9);
-        assertEquals(1000, parcial.cargaMb(), 1e-9);
-        assertEquals((800 * 1200 + 200 * 1400) / 1000.0, parcial.tempC(), 1e-9);
+        assertEquals(288, parcial.aceptadoMb(), 1e-9);
+        assertEquals(1296, parcial.cargaMb(), 1e-9);
+        assertEquals((1008 * 1200 + 288 * 1400) / 1296.0, parcial.tempC(), 1e-9);
+        // La misma regla en pepitas enteras
+        var rp = BessemerLogica.recibirCargaPepitas(63, 1200, false, false, false,
+                "pig_iron", 25, 1400);
+        assertTrue(rp.aceptada());
+        assertEquals(18, rp.aceptadas());
+        assertEquals(81, rp.carga());
         // La boca implementa la capability estándar de Forge y el cucharón usa la misma recepción
         try {
             String mouthBe = Files.readString(Paths.get("src", "main", "java", "com", "angel", "erosionflow",
@@ -226,9 +237,10 @@ public class BessemerTest extends BootstrapTest {
         assertEquals(1480.0, BessemerLogica.temperaturaSangrado(1480), 1e-9);
         assertTrue(CanalColadaLogica.aceptaTemperatura(BessemerLogica.temperaturaSangrado(1600)));
         // El acero fundido conserva mB al entrar al canal (1500 °C justo en el límite)
-        var rec = CanalColadaLogica.recibir("", 0, 20, "steel", 1000, 1500);
+        var rec = CanalColadaLogica.recibirPepitas("", 0, 20, "steel", 81, 1500);
         assertTrue(rec.aceptada());
-        assertEquals(1000, rec.totalMb(), 1e-9);
+        assertEquals(81, rec.pepitasTotal());
+        assertEquals(1296, rec.totalMb(), 1e-9);
     }
 
     @Test
@@ -238,19 +250,23 @@ public class BessemerTest extends BootstrapTest {
         assertTrue(BessemerLogica.valvulaAbierta(true, true));
         assertFalse("cerrada sin palanca ni redstone", BessemerLogica.valvulaAbierta(false, false));
         // Derivación por tandas conservando mB
-        double acero = 1000;
-        double canal = 0;
+        int aceroPepitas = 81;
+        int canalPepitas = 0;
         int dt = 5;
-        while (acero > 1e-9) {
-            double mov = BessemerLogica.derivar(acero, 1000 - canal, dt);
-            assertTrue(mov > 0 && mov <= BessemerLogica.caudalSangrado(dt) + 1e-9);
-            var r = CanalColadaLogica.recibir(canal > 0 ? "steel" : "", canal, 1500, "steel", mov, 1500);
+        while (aceroPepitas > 0) {
+            int mov = BessemerLogica.derivarPepitas(aceroPepitas, 81 - canalPepitas, dt);
+            assertTrue(mov > 0 && mov <= dt * BessemerLogica.caudalSangradoPepitasTick());
+            var r = CanalColadaLogica.recibirPepitas(canalPepitas > 0 ? "steel" : "", canalPepitas,
+                    1500, "steel", mov, 1500);
             assertTrue(r.aceptada());
-            canal = r.totalMb();
-            acero -= r.aceptadoMb();
+            canalPepitas = r.pepitasTotal();
+            aceroPepitas -= r.pepitasAceptadas();
         }
-        assertEquals(1000.0, canal, 1e-9);
-        assertEquals(0.0, acero, 1e-9);
+        assertEquals(81, canalPepitas);
+        assertEquals(1296.0, MetalPepitas.mb(canalPepitas), 1e-9);
+        assertEquals(0, aceroPepitas);
+        // 5 pepitas por paso de 5 ticks = 16 mB/tick exactos
+        assertEquals(5, BessemerLogica.derivarPepitas(81, 81, 5));
         // La salida de escoria está más arriba que la válvula de acero
         int yValvula = BessemerEstructura.LOCAL_VALVULA.y();
         int yEscoria = BessemerEstructura.LOCAL_SALIDA_ESCORIA.y();
@@ -420,7 +436,7 @@ public class BessemerTest extends BootstrapTest {
         try {
             String ctrl = Files.readString(Paths.get("src", "main", "java", "com", "angel", "erosionflow",
                     "multiblock", "BessemerControllerBlockEntity.java"), StandardCharsets.UTF_8);
-            assertTrue(ctrl.contains("if (!BessemerLogica.debeTickear(soplando, cargaMb, aceroPendienteMb))"));
+            assertTrue(ctrl.contains("if (!BessemerLogica.debeTickear(soplando, cargaPepitas, aceroPendientePepitas))"));
             assertTrue(ctrl.contains("if (!tieneDatosActivos())"));
             assertTrue(ctrl.contains("tag.remove(\"Bessemer\")"));
             assertTrue(ctrl.contains("pasosProcesados++"));

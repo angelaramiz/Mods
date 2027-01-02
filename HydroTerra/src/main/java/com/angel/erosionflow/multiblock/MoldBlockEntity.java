@@ -2,13 +2,11 @@ package com.angel.erosionflow.multiblock;
 
 import com.angel.erosionflow.blocks.MoldBlock;
 import com.angel.erosionflow.config.EFConfig;
-import com.angel.erosionflow.items.ItemGotaFundida;
 import com.angel.erosionflow.materiales.Material;
 import com.angel.erosionflow.materiales.Materiales;
 import com.angel.erosionflow.registry.EFBlockEntities;
-import com.angel.erosionflow.temperatura.CrisolLogica;
 import com.angel.erosionflow.temperatura.DatosTermicos;
-import com.angel.erosionflow.temperatura.FormasMetal;
+import com.angel.erosionflow.temperatura.MetalPepitas;
 import com.angel.erosionflow.temperatura.ModeloTemperatura;
 import com.angel.erosionflow.temperatura.Termica;
 import com.angel.erosionflow.temperatura.TermicaBlockEntity;
@@ -28,12 +26,22 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
-/** Molde de lingote, lámina o bloque (H3-F7). */
+/**
+ * Molde de lingote, lámina, barra o bloque (H3-F7 + H3-F15/F18). Cuenta en
+ * pepitas enteras: lingote/lámina/barra exigen exactamente 9 pepitas y el
+ * molde de bloque exactamente 81. Un molde vacío no guarda datos activos;
+ * las partidas anteriores con "Mb" se migran a pepitas con aviso.
+ */
 public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
         com.angel.erosionflow.cobre.DestinoFundido {
+    public static final String TAG_MATERIAL = "Material";
+    public static final String TAG_PEPITAS = "Pepitas";
+    public static final String TAG_MB = "Mb";
+    public static final String TAG_TEMP = "TempC";
+
     private final DatosTermicos termica = new DatosTermicos();
     private String material = "";
-    private double mB = 0;
+    private int pepitas = 0;
     private double tempC = ModeloTemperatura.AMBIENTE_C;
     private ItemStack pieza = ItemStack.EMPTY;
     private String estadoAcero = "";
@@ -48,15 +56,21 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
     }
 
     public String material() { return material; }
-    public double mB() { return mB; }
+    public int pepitas() { return pepitas; }
+    public double mB() { return MetalPepitas.mb(pepitas); }
     public double tempC() { return tempC; }
     public ItemStack pieza() { return pieza; }
     public boolean tienePieza() { return !pieza.isEmpty(); }
-    public boolean tieneMetal() { return !material.isEmpty() && mB > 0; }
+    public boolean tieneMetal() { return !material.isEmpty() && pepitas > 0; }
     public String estadoAcero() { return estadoAcero; }
 
+    public int capacidadPepitas() {
+        return getBlockState().getBlock() instanceof MoldBlock m ? m.capacidadPepitas()
+                : MetalPepitas.PEPITAS_MOLDE_LINGOTE;
+    }
+
     public double capacidad() {
-        return getBlockState().getBlock() instanceof MoldBlock m ? m.capacidadMb() : 144.0;
+        return MetalPepitas.mb(capacidadPepitas());
     }
 
     private double tauMolde() {
@@ -71,12 +85,12 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
     public double espacioPara(String materialNuevo) {
         if (!pieza.isEmpty() || materialNuevo == null || materialNuevo.isEmpty()) return 0;
         if (!material.isEmpty() && !material.equals(materialNuevo)) return 0;
-        return Math.max(0, capacidad() - mB);
+        return MetalPepitas.mb(Math.max(0, capacidadPepitas() - pepitas));
     }
 
     /**
-     * H3-F11: recibe metal de un canal de colada, conservando mB y
-     * temperatura (media ponderada con lo que ya hubiera en el molde).
+     * Recibe metal de un canal de colada, conservando masa y temperatura
+     * (media ponderada). El sobrante por encima de la capacidad no se acepta.
      */
     @Override
     public double recibirFundido(String materialNuevo, double mbNuevo, double tempNuevo,
@@ -84,25 +98,27 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
         if (!pieza.isEmpty() || materialNuevo == null || materialNuevo.isEmpty() || mbNuevo <= 0
                 || !Double.isFinite(tempNuevo)) return 0;
         if (!material.isEmpty() && !material.equals(materialNuevo)) return 0;
-        double espacio = Math.max(0, capacidad() - mB);
-        double aceptado = Math.min(mbNuevo, espacio);
-        if (aceptado <= 1e-9) return 0;
-        boolean vacio = mB <= 1e-9 || material.isEmpty();
+        int nuggetsNuevos = MetalPepitas.pepitasDesdeMb(mbNuevo, "molde");
+        if (nuggetsNuevos <= 0) return 0;
+        int espacio = Math.max(0, capacidadPepitas() - pepitas);
+        int aceptado = Math.min(nuggetsNuevos, espacio);
+        if (aceptado <= 0) return 0;
+        boolean vacio = pepitas <= 0 || material.isEmpty();
         if (vacio) {
             material = materialNuevo;
             tempC = tempNuevo;
             estadoAcero = estadoNuevo == null ? "" : estadoNuevo;
         } else {
-            tempC = (mB * tempC + aceptado * tempNuevo) / (mB + aceptado);
+            tempC = (pepitas * tempC + aceptado * tempNuevo) / (double) (pepitas + aceptado);
             if ((estadoAcero == null || estadoAcero.isEmpty()) && estadoNuevo != null && !estadoNuevo.isEmpty()) {
                 estadoAcero = estadoNuevo;
             }
         }
-        mB += aceptado;
+        pepitas += aceptado;
         termica.fijar(tempC, ahora);
         setChanged();
         if (level instanceof ServerLevel sl) sync(sl, getBlockPos());
-        return aceptado;
+        return MetalPepitas.mb(aceptado);
     }
 
     /** Vierte desde un crisol adyacente con metal fundido. */
@@ -117,26 +133,29 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
             }
         }
         if (crisol == null) return "Coloca un crisol o un horno de arcilla adyacente con metal fundido";
-        double cap = capacidad();
-        if (com.angel.erosionflow.cobre.ColadaLogica.lleno(mB, cap)) return "El molde ya está lleno";
+        int capP = capacidadPepitas();
+        if (pepitas >= capP) return "El molde ya está lleno";
         String matCrisol = crisol.materialFundido();
         if (!material.isEmpty() && !material.equals(matCrisol)) {
             return "El molde ya contiene otro metal";
         }
-        double falta = com.angel.erosionflow.cobre.ColadaLogica.falta(mB, cap);
-        FluidStack extraido = crisol.extraerFundido(matCrisol, falta, ahora);
+        int faltaP = Math.max(0, capP - pepitas);
+        FluidStack extraido = crisol.extraerFundido(matCrisol, MetalPepitas.mb(faltaP), ahora);
         if (extraido.isEmpty()) return "No hay metal fundido suficiente en el crisol";
+        int pExtra = Math.min(faltaP, MetalPepitas.pepitasDesdeMb(extraido.getAmount(), "molde"));
+        if (pExtra <= 0) return "No hay metal fundido suficiente en el crisol";
         if (material.isEmpty()) material = matCrisol;
         double tEntrada = Termica.leerTemperaturaFluido(extraido, ahora);
         tempC = Math.max(tempC, tEntrada);
-        mB += extraido.getAmount();
+        pepitas += pExtra;
         termica.fijar(tempC, ahora);
         setChanged();
         sync(sl, pos);
-        if (mB >= cap - 1e-6) {
-            return "Molde lleno (" + (int) Math.round(mB) + " mB de " + material + "); enfriando";
+        if (pepitas >= capP) {
+            return "Molde lleno (" + Math.round(mB()) + " mB de " + material + "); enfriando";
         }
-        return "Vertido " + extraido.getAmount() + " mB (" + (int) Math.round(mB) + "/" + (int) cap + ")";
+        return "Vertido " + Math.round(MetalPepitas.mb(pExtra)) + " mB ("
+                + Math.round(mB()) + "/" + Math.round(capacidad()) + ")";
     }
 
     public boolean recoger(ServerLevel sl, BlockPos pos, net.minecraft.world.entity.player.Player player) {
@@ -169,8 +188,8 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
         double vel = EFConfig.velocidadTermica();
         tempC = ModeloTemperatura.enfriar(tempC, ModeloTemperatura.AMBIENTE_C, 1, tauMolde() / vel);
         termica.fijar(tempC, ahora);
-        double cap = capacidad();
-        if (com.angel.erosionflow.cobre.ColadaLogica.lleno(mB, cap)
+        int capP = capacidadPepitas();
+        if (pepitas >= capP
                 && com.angel.erosionflow.cobre.ColadaLogica.solidifica(tempC, mat.fusionC())) {
             String itemId = com.angel.erosionflow.cobre.ColadaLogica.itemResultante(
                     state.getBlock() instanceof MoldBlock m ? m.tipo() : MoldBlock.Tipo.LINGOTE, material);
@@ -183,7 +202,8 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
                     com.angel.erosionflow.cobre.EstadoAcero.aplicar(pieza, estadoAcero);
                 }
             }
-            mB = 0;
+            pepitas = 0;
+            material = "";
             estadoAcero = "";
             setChanged();
             sync(sl, pos);
@@ -195,23 +215,17 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
             Block.popResource(sl, pos, pieza.copy());
             pieza = ItemStack.EMPTY;
         }
-        if (!material.isEmpty() && mB > 0) {
-            for (CrisolLogica.Pieza p : CrisolLogica.descomponer(material, mB)) {
-                if (p.gota()) {
-                    Block.popResource(sl, pos, ItemGotaFundida.crear(material, p.masaGotaMb()));
-                } else {
-                    Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(p.itemId()));
-                    if (item != null) {
-                        ItemStack stack = new ItemStack(item, p.cantidad());
-                        if (estadoAcero != null && !estadoAcero.isEmpty()
-                                && com.angel.erosionflow.cobre.EstadoAcero.esAcero(material)) {
-                            com.angel.erosionflow.cobre.EstadoAcero.aplicar(stack, estadoAcero);
-                        }
-                        Block.popResource(sl, pos, stack);
-                    }
+        if (!material.isEmpty() && pepitas > 0) {
+            for (ItemStack stack : com.angel.erosionflow.temperatura.FundicionMetal
+                    .crearPiezas(material, pepitas, tempC, sl.getGameTime())) {
+                if (stack.isEmpty()) continue;
+                if (estadoAcero != null && !estadoAcero.isEmpty()
+                        && com.angel.erosionflow.cobre.EstadoAcero.esAcero(material)) {
+                    com.angel.erosionflow.cobre.EstadoAcero.aplicar(stack, estadoAcero);
                 }
+                Block.popResource(sl, pos, stack);
             }
-            mB = 0;
+            pepitas = 0;
             material = "";
             estadoAcero = "";
         }
@@ -222,22 +236,45 @@ public class MoldBlockEntity extends BlockEntity implements TermicaBlockEntity,
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         termica.escribirNBT(tag);
-        tag.putString("Material", material);
-        tag.putDouble("Mb", mB);
-        tag.putDouble("TempC", tempC);
-        if (estadoAcero != null && !estadoAcero.isEmpty()) tag.putString("EstadoAcero", estadoAcero);
+        if (tieneMetal()) {
+            tag.putString(TAG_MATERIAL, material);
+            tag.putInt(TAG_PEPITAS, pepitas);
+            tag.remove(TAG_MB);
+            tag.putDouble(TAG_TEMP, tempC);
+            if (estadoAcero != null && !estadoAcero.isEmpty()) tag.putString("EstadoAcero", estadoAcero);
+            else tag.remove("EstadoAcero");
+        } else {
+            tag.remove(TAG_MATERIAL);
+            tag.remove(TAG_PEPITAS);
+            tag.remove(TAG_MB);
+            tag.remove(TAG_TEMP);
+            tag.remove("EstadoAcero");
+        }
         if (!pieza.isEmpty()) tag.put("Pieza", pieza.save(new CompoundTag()));
+        else tag.remove("Pieza");
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
         termica.leerNBT(tag);
-        material = tag.getString("Material");
-        mB = tag.getDouble("Mb");
-        tempC = tag.contains("TempC") ? tag.getDouble("TempC") : ModeloTemperatura.AMBIENTE_C;
+        material = tag.getString(TAG_MATERIAL);
+        if (tag.contains(TAG_PEPITAS)) {
+            pepitas = Math.max(0, Math.min(capacidadPepitas(), tag.getInt(TAG_PEPITAS)));
+        } else if (tag.contains(TAG_MB)) {
+            pepitas = Math.max(0, Math.min(capacidadPepitas(),
+                    MetalPepitas.pepitasDesdeMb(tag.getDouble(TAG_MB), "molde")));
+        } else {
+            pepitas = 0;
+        }
+        tempC = tag.contains(TAG_TEMP) ? tag.getDouble(TAG_TEMP) : ModeloTemperatura.AMBIENTE_C;
         estadoAcero = tag.getString("EstadoAcero");
         pieza = tag.contains("Pieza") ? ItemStack.of(tag.getCompound("Pieza")) : ItemStack.EMPTY;
+        if (pepitas <= 0 || material.isEmpty()) {
+            pepitas = 0;
+            material = "";
+            estadoAcero = "";
+        }
     }
 
     @Override

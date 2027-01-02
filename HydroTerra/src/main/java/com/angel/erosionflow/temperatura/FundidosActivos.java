@@ -1,9 +1,11 @@
 package com.angel.erosionflow.temperatura;
 
+import com.angel.erosionflow.ErosionFlow;
 import com.angel.erosionflow.blocks.MoltenMetalBlock;
 import com.angel.erosionflow.config.EFConfig;
 import com.angel.erosionflow.materiales.Material;
 import com.angel.erosionflow.materiales.Materiales;
+import com.angel.erosionflow.multiblock.MoltenMetalBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -11,292 +13,455 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraftforge.event.level.ChunkEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
- * Registro disperso de bloques de metal fundido activos (H3-F7/F13). Solo se
- * tickean los bloques de fluido fundido colocados (lista activa, no todo el
- * mundo); al solidificar o enfriarse salen del registro.
- *
- * <p>H3-F13 adenda H3-F15 (fix ronda 1): cada fuente lleva la cuenta exacta de
- * sus pepitas (81 = 1,296 mB). Cada celda de flujo que Forge crea cobra su
- * coste (1–8 pepitas según nivel de llenado) de la(s) fuente(s) conectada(s);
- * si no hay masa suficiente el flujo no se crea. Al retirarse o solidificar,
- * cada celda devuelve exactamente sus pepitas asignadas y la fuente entrega
- * bloque sólido solo si conserva las 81; si le quedan 1–80 suelta esas
- * pepitas. Así el total recuperado es siempre igual a la masa original.</p>
+ * H3-F15/F16/F19: registro disperso y motor de celdas activas de metal
+ * fundido. Cada celda es un {@link MoltenMetalBlockEntity} con un entero de
+ * 0..81 pepitas, material y temperatura. Solo se procesan las celdas de este
+ * registro; una celda vacía o solidificada sale del registro y no conserva
+ * datos activos.
  */
+@Mod.EventBusSubscriber(modid = ErosionFlow.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class FundidosActivos {
     private FundidosActivos() {}
 
-    private static final class Dato {
-        final String materialId;
-        double tempC;
-        long tick;
-        final boolean fuente;
-        int pepitasRestantes;
-        int pepitasAsignadas;
-
-        Dato(String materialId, double tempC, long tick, boolean fuente,
-             int pepitasRestantes, int pepitasAsignadas) {
-            this.materialId = materialId;
-            this.tempC = tempC;
-            this.tick = tick;
-            this.fuente = fuente;
-            this.pepitasRestantes = pepitasRestantes;
-            this.pepitasAsignadas = pepitasAsignadas;
-        }
+    /** Celdas activas y despiertas por nivel (solo bloques con metal líquido). */
+    private static final class Registro {
+        final Set<BlockPos> activas = new LinkedHashSet<>();
+        final Set<BlockPos> despiertas = new HashSet<>();
+        final Deque<BlockPos> cola = new ArrayDeque<>();
+        final Set<BlockPos> enCola = new HashSet<>();
+        long procesadasUltimoTick = 0;
     }
 
-    private static final Map<ServerLevel, Map<BlockPos, Dato>> ACTIVOS =
+    private static final Map<ServerLevel, Registro> REGISTROS =
             Collections.synchronizedMap(new WeakHashMap<>());
 
+    private static volatile long msUltimoTick = 0;
+    private static volatile long celdasProcesadas = 0;
+    private static volatile long ticksProcesados = 0;
+    private static volatile int maxPresupuestoUsado = 0;
+
+    private static Registro reg(ServerLevel sl) {
+        return REGISTROS.computeIfAbsent(sl, k -> new Registro());
+    }
+
+    // ---------------------------------------------------------------
+    // Registro / consulta
+    // ---------------------------------------------------------------
+
+    private static MoltenMetalBlockEntity be(ServerLevel sl, BlockPos pos) {
+        BlockEntity b = sl.getBlockEntity(pos);
+        if (b instanceof MoltenMetalBlockEntity m) return m;
+        return null;
+    }
+
+    private static MoltenMetalBlockEntity crearSiFalta(ServerLevel sl, BlockPos pos, BlockState st) {
+        MoltenMetalBlockEntity m = be(sl, pos);
+        if (m != null) return m;
+        if (!(st.getBlock() instanceof MoltenMetalBlock)) return null;
+        m = new MoltenMetalBlockEntity(pos, st);
+        sl.setBlockEntity(m);
+        return m;
+    }
+
+    /**
+     * Registra una celda recién colocada. Si no tiene datos (colocación nueva
+     * o mundo viejo con blockstate level), los inicializa a partir del nivel
+     * legado: level 0 = 81 pepitas, level 1..15 = 1..8 pepitas.
+     */
     public static void registrar(ServerLevel sl, BlockPos pos, String materialId) {
+        if (sl == null || pos == null) return;
+        BlockState st = sl.getBlockState(pos);
+        if (!(st.getBlock() instanceof MoltenMetalBlock)) return;
+        MoltenMetalBlockEntity m = crearSiFalta(sl, pos, st);
+        if (m == null) return;
         Material mat = Materiales.tablaActiva().porId(materialId).orElse(null);
         if (mat == null || !mat.esMetalElaborado()) return;
-        Map<BlockPos, Dato> mapa = ACTIVOS.computeIfAbsent(sl, k -> new HashMap<>());
+        if (!m.tieneDatosActivos()) {
+            int pepitas = st.hasProperty(LiquidBlock.LEVEL)
+                    ? MetalPepitas.pepitasDesdeNivelLegado(st.getValue(LiquidBlock.LEVEL))
+                    : MetalPepitas.PEPITAS_BLOQUE;
+            double t0 = MetalFundido.temperaturaInicial(mat);
+            m.fijar(pepitas, t0, sl.getGameTime());
+        }
+        Registro r = reg(sl);
         BlockPos clave = pos.immutable();
-        Dato existente = mapa.get(clave);
-        if (existente != null && materialId.equals(existente.materialId)) {
-            // Ya registrado: una actualización de estado/vecino no reinicia su temperatura.
-            return;
-        }
-        if (existente != null) mapa.remove(clave);
-
-        BlockState st = sl.getBlockState(pos);
-        boolean fuente = !st.hasProperty(LiquidBlock.LEVEL) || st.getValue(LiquidBlock.LEVEL) == 0;
-        double t0 = MetalFundido.temperaturaInicial(mat);
-        Dato nuevo;
-        if (fuente) {
-            // Nace con la masa completa de 1 bloque (81 pepitas = 1,296 mB).
-            nuevo = new Dato(materialId, t0, sl.getGameTime(), true,
-                    MasaFundido.PEPITAS_POR_BLOQUE, 0);
-        } else {
-            int nivel = st.hasProperty(LiquidBlock.LEVEL) ? st.getValue(LiquidBlock.LEVEL) : 0;
-            int coste = MasaFundido.costeFlujo(nivel);
-            List<Dato> fuentes = new ArrayList<>();
-            boolean hayFlujoConectado = false;
-            Set<BlockPos> vistos = new HashSet<>();
-            ArrayDeque<BlockPos> cola = new ArrayDeque<>();
-            for (Direction dir : Direction.values()) {
-                BlockPos q = pos.relative(dir);
-                if (!vistos.add(q)) continue;
-                Dato dq = mapa.get(q);
-                if (dq != null && materialId.equals(dq.materialId)) cola.add(q);
-            }
-            while (!cola.isEmpty()) {
-                BlockPos p = cola.poll();
-                Dato dp = mapa.get(p);
-                if (dp == null || !materialId.equals(dp.materialId)) continue;
-                if (dp.fuente) fuentes.add(dp);
-                else hayFlujoConectado = true;
-                for (Direction dir : Direction.values()) {
-                    BlockPos q = p.relative(dir);
-                    if (!vistos.add(q)) continue;
-                    Dato dq = mapa.get(q);
-                    if (dq != null && materialId.equals(dq.materialId)) cola.add(q);
-                }
-            }
-            if (!fuentes.isEmpty()) {
-                int[] restantes = new int[fuentes.size()];
-                for (int i = 0; i < fuentes.size(); i++) restantes[i] = fuentes.get(i).pepitasRestantes;
-                int[] despues = MasaFundido.cobrar(restantes, coste);
-                if (despues == null) {
-                    // Fuentes conectadas agotadas: el flujo no puede crear masa.
-                    sl.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-                    return;
-                }
-                for (int i = 0; i < fuentes.size(); i++) {
-                    fuentes.get(i).pepitasRestantes = despues[i];
-                }
-                nuevo = new Dato(materialId, t0, sl.getGameTime(), false, 0, coste);
-            } else if (hayFlujoConectado) {
-                // Flujo colgando de otro flujo sin fuente: tampoco puede crear masa.
-                sl.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-                return;
-            } else {
-                // Celda aislada colocada por comando/creativo sin fuente conectada:
-                // se le asigna su coste para que el comportamiento de niveles 1–8 se conserve.
-                nuevo = new Dato(materialId, t0, sl.getGameTime(), false, 0, coste);
-            }
-        }
-        mapa.put(clave, nuevo);
+        r.activas.add(clave);
+        r.despiertas.add(clave);
+        r.enCola.add(clave);
+        r.cola.add(clave);
         FuegoMetal.ignitar(sl, pos);
-        // Sincroniza de inmediato para que el cliente/Jade no vean un instante frío.
-        if (!sl.players().isEmpty()) {
-            SincronizacionCalor.enviar(sl, sl.getGameTime());
+        if (!sl.players().isEmpty()) SincronizacionCalor.enviar(sl, sl.getGameTime());
+    }
+
+    /** Registra una celda ya cargada de NBT (sin reiniciar temperatura ni cuenta). */
+    public static void registrarCargada(ServerLevel sl, BlockPos pos, MoltenMetalBlockEntity m) {
+        if (sl == null || pos == null || m == null || !m.tieneDatosActivos()) return;
+        BlockState st = sl.getBlockState(pos);
+        if (!(st.getBlock() instanceof MoltenMetalBlock)) return;
+        Registro r = reg(sl);
+        BlockPos clave = pos.immutable();
+        r.activas.add(clave);
+        r.despiertas.add(clave);
+        r.enCola.add(clave);
+        r.cola.add(clave);
+    }
+
+    /** Coloca una celda con una cuenta y temperatura explícitas (motor finito). */
+    public static MoltenMetalBlockEntity colocarCelda(ServerLevel sl, BlockPos pos, String materialId,
+                                                       int pepitas, double tempC) {
+        if (pepitas <= 0) return null;
+        Block bloque = EFFluidsBloque(materialId);
+        if (bloque == null) return null;
+        BlockState estado = bloque.defaultBlockState();
+        sl.setBlock(pos, estado, Block.UPDATE_CLIENTS);
+        MoltenMetalBlockEntity m = crearSiFalta(sl, pos, estado);
+        if (m == null) return null;
+        m.fijar(Math.min(MetalPepitas.PEPITAS_BLOQUE, pepitas),
+                Double.isFinite(tempC) ? tempC : ModeloTemperatura.AMBIENTE_C, sl.getGameTime());
+        Registro r = reg(sl);
+        BlockPos clave = pos.immutable();
+        r.activas.add(clave);
+        despertar(r, clave);
+        FuegoMetal.ignitar(sl, pos);
+        return m;
+    }
+
+    private static Block EFFluidsBloque(String materialId) {
+        var b = com.angel.erosionflow.registry.EFFluids.bloqueFundido(materialId);
+        return b;
+    }
+
+    public static void despertar(ServerLevel sl, BlockPos pos) {
+        if (sl == null || pos == null) return;
+        Registro r = REGISTROS.get(sl);
+        if (r == null) return;
+        BlockPos clave = pos.immutable();
+        despertar(r, clave);
+    }
+
+    private static void despertar(Registro r, BlockPos clave) {
+        if (!r.activas.contains(clave)) return;
+        r.despiertas.add(clave);
+        if (r.enCola.add(clave)) r.cola.add(clave);
+    }
+
+    public static void despertarVecinos(ServerLevel sl, BlockPos pos) {
+        if (sl == null || pos == null) return;
+        Registro r = REGISTROS.get(sl);
+        if (r == null || r.activas.isEmpty()) return;
+        despertar(sl, pos);
+        for (Direction d : Direction.values()) despertar(sl, pos.relative(d));
+    }
+
+    public static void dormir(ServerLevel sl, BlockPos pos) {
+        Registro r = REGISTROS.get(sl);
+        if (r == null) return;
+        r.despiertas.remove(pos);
+    }
+
+    public static boolean estaDespierta(ServerLevel sl, BlockPos pos) {
+        Registro r = REGISTROS.get(sl);
+        return r != null && r.despiertas.contains(pos);
+    }
+
+    public static int dormidas(ServerLevel sl) {
+        Registro r = REGISTROS.get(sl);
+        if (r == null) return 0;
+        synchronized (r) {
+            return Math.max(0, r.activas.size() - r.despiertas.size());
         }
     }
 
-    /** Fija la temperatura de un bloque fundido activo (comando/mezcla); lo registra si falta. */
+    public static int despiertas(ServerLevel sl) {
+        Registro r = REGISTROS.get(sl);
+        if (r == null) return 0;
+        synchronized (r) {
+            return r.despiertas.size();
+        }
+    }
+
+    public static int activos(ServerLevel sl) {
+        Registro r = REGISTROS.get(sl);
+        if (r == null) return 0;
+        synchronized (r) {
+            return r.activas.size();
+        }
+    }
+
+    public static int totalActivos() {
+        int n = 0;
+        for (Registro r : new ArrayList<>(REGISTROS.values())) {
+            synchronized (r) {
+                n += r.activas.size();
+            }
+        }
+        return n;
+    }
+
+    /** Temperaturas actuales de las celdas activas (copia para sincronizar/Jade). */
+    public static Map<BlockPos, Double> temperaturas(ServerLevel sl) {
+        Registro r = REGISTROS.get(sl);
+        if (r == null || r.activas.isEmpty()) return Map.of();
+        Map<BlockPos, Double> out = new HashMap<>();
+        List<BlockPos> copia;
+        synchronized (r) {
+            copia = new ArrayList<>(r.activas);
+        }
+        for (BlockPos p : copia) {
+            if (!sl.isLoaded(p)) continue;
+            MoltenMetalBlockEntity m = be(sl, p);
+            if (m != null && m.tieneDatosActivos()) out.put(p, m.tempC());
+        }
+        return out;
+    }
+
+    public static double temperatura(ServerLevel sl, BlockPos pos) {
+        MoltenMetalBlockEntity m = be(sl, pos);
+        return m == null || !m.tieneDatosActivos() ? ModeloTemperatura.AMBIENTE_C : m.tempC();
+    }
+
+    public static int pepitas(ServerLevel sl, BlockPos pos) {
+        MoltenMetalBlockEntity m = be(sl, pos);
+        return m == null || !m.tieneDatosActivos() ? 0 : m.pepitas();
+    }
+
+    /** Copia de las celdas activas para sincronización cliente (render 3×3×9). */
+    public record CeldaVista(BlockPos pos, String materialId, int pepitas, double tempC) {}
+
+    public static List<CeldaVista> vista(ServerLevel sl) {
+        Registro r = REGISTROS.get(sl);
+        if (r == null || r.activas.isEmpty()) return List.of();
+        List<BlockPos> copia;
+        synchronized (r) {
+            copia = new ArrayList<>(r.activas);
+        }
+        List<CeldaVista> out = new ArrayList<>(copia.size());
+        for (BlockPos p : copia) {
+            if (!sl.isLoaded(p)) continue;
+            MoltenMetalBlockEntity m = be(sl, p);
+            if (m == null || !m.tieneDatosActivos()) continue;
+            out.add(new CeldaVista(p, m.materialId(), m.pepitas(), m.tempC()));
+        }
+        return out;
+    }
+
+    /** Fija la temperatura de una celda activa (comando/mezcla); la registra si falta. */
     public static double fijarTemperatura(ServerLevel sl, BlockPos pos, double tempC) {
         double t = Double.isFinite(tempC) ? Math.max(ModeloTemperatura.AMBIENTE_C, tempC)
                 : ModeloTemperatura.AMBIENTE_C;
-        Map<BlockPos, Dato> mapa = ACTIVOS.computeIfAbsent(sl, k -> new HashMap<>());
-        Dato d = mapa.get(pos);
-        if (d == null) {
-            if (sl.getBlockState(pos).getBlock() instanceof MoltenMetalBlock m) {
-                registrar(sl, pos, m.materialId());
-                d = mapa.get(pos);
+        BlockState st = sl.getBlockState(pos);
+        if (st.getBlock() instanceof MoltenMetalBlock molido) {
+            if (be(sl, pos) == null) registrar(sl, pos, molido.materialId());
+            MoltenMetalBlockEntity m = be(sl, pos);
+            if (m != null) {
+                m.fijarTemperatura(t, sl.getGameTime());
+                if (!sl.players().isEmpty()) SincronizacionCalor.enviar(sl, sl.getGameTime());
             }
-        }
-        if (d != null) {
-            d.tempC = t;
-            d.tick = sl.getGameTime();
-            if (!sl.players().isEmpty()) SincronizacionCalor.enviar(sl, sl.getGameTime());
         }
         return t;
     }
 
     /**
-     * Quita la celda del registro y devuelve las pepitas que debe soltar:
-     * para una fuente sus pepitas restantes (1–81); para una celda de flujo
-     * las pepitas que tenía asignadas. 0 si no estaba registrada.
+     * Quita la celda del registro, limpia sus datos y devuelve las pepitas
+     * que contenía (0 si no estaba activa). La usa onRemove para conservar masa.
      */
     public static int retirar(ServerLevel sl, BlockPos pos) {
-        Map<BlockPos, Dato> mapa = ACTIVOS.get(sl);
-        if (mapa == null) return 0;
-        Dato d = mapa.remove(pos);
-        if (mapa.isEmpty()) ACTIVOS.remove(sl);
-        if (d == null) return 0;
-        return d.fuente ? Math.max(0, d.pepitasRestantes) : Math.max(0, d.pepitasAsignadas);
+        Registro r = REGISTROS.get(sl);
+        int pepitas = 0;
+        MoltenMetalBlockEntity m = be(sl, pos);
+        if (m != null) {
+            pepitas = m.tieneDatosActivos() ? m.pepitas() : 0;
+            m.limpiar();
+        }
+        if (r != null) {
+            synchronized (r) {
+                r.activas.remove(pos);
+                r.despiertas.remove(pos);
+                r.enCola.remove(pos);
+            }
+            if (r.activas.isEmpty()) REGISTROS.remove(sl);
+        }
+        return pepitas;
     }
 
-    /** Quita del registro sin soltar nada (compatibilidad; usar {@link #retirar} para conservar masa). */
+    /** Compatibilidad: retirar ya conserva la masa; el bloque decide cómo soltarla. */
     public static void quitar(ServerLevel sl, BlockPos pos) {
         retirar(sl, pos);
     }
 
-    public static int activos(ServerLevel sl) {
-        Map<BlockPos, Dato> m = ACTIVOS.get(sl);
-        return m == null ? 0 : m.size();
-    }
-
-    /** Temperaturas actuales de los bloques de metal fundido activos (copia para sincronizar/Jade). */
-    public static Map<BlockPos, Double> temperaturas(ServerLevel sl) {
-        Map<BlockPos, Dato> m = ACTIVOS.get(sl);
-        if (m == null || m.isEmpty()) return Map.of();
-        Map<BlockPos, Double> out = new HashMap<>();
-        for (Map.Entry<BlockPos, Dato> e : m.entrySet()) out.put(e.getKey(), e.getValue().tempC);
-        return out;
-    }
-
-    public static double temperatura(ServerLevel sl, BlockPos pos) {
-        Map<BlockPos, Dato> m = ACTIVOS.get(sl);
-        if (m == null) return ModeloTemperatura.AMBIENTE_C;
-        Dato d = m.get(pos);
-        return d == null ? ModeloTemperatura.AMBIENTE_C : d.tempC;
-    }
+    // ---------------------------------------------------------------
+    // Tick: enfriamiento y solidificación (F15); el flujo llega en F16
+    // ---------------------------------------------------------------
 
     public static void tick(ServerLevel sl, long ahora) {
-        Map<BlockPos, Dato> mapa = ACTIVOS.get(sl);
-        if (mapa == null || mapa.isEmpty()) return;
+        Registro r = REGISTROS.get(sl);
+        if (r == null || r.activas.isEmpty()) return;
+        long t0 = System.nanoTime();
         double vel = EFConfig.velocidadTermica();
         MetalFundido.Parametros params = MetalFundido.activos();
-        // Copia de entradas: al solidificar/quitar un bloque, onRemove modifica el mapa.
-        var copia = new ArrayList<>(mapa.entrySet());
-        // Dos pasadas: primero el flujo no-fuente y después las fuentes.
-        for (int pasada = 0; pasada < 2; pasada++) {
-            boolean procesarFuentes = pasada == 1;
-            for (Map.Entry<BlockPos, Dato> e : copia) {
-                BlockPos pos = e.getKey();
-                Dato d = e.getValue();
-                if (mapa.get(pos) != d) continue;
-                if (!sl.isLoaded(pos)) continue;
-                BlockState st = sl.getBlockState(pos);
-                if (!(st.getBlock() instanceof MoltenMetalBlock)) {
-                    mapa.remove(pos);
-                    continue;
-                }
-                Material mat = Materiales.tablaActiva().porId(d.materialId).orElse(null);
-                if (mat == null) {
-                    mapa.remove(pos);
-                    continue;
-                }
-                boolean fuente = !st.hasProperty(LiquidBlock.LEVEL) || st.getValue(LiquidBlock.LEVEL) == 0;
-                if (fuente != procesarFuentes) continue;
-                long dt = Math.max(0L, ahora - d.tick);
-                if (dt > 0) {
-                    d.tempC = MetalFundido.enfriar(d.tempC, mat, (int) Math.min(Integer.MAX_VALUE, dt), vel, params);
-                    d.tick = ahora;
-                }
-                if (MetalFundido.solidificado(d.tempC, mat)) {
-                    double tempSolido = d.tempC;
-                    if (fuente) {
-                        int restantes = d.pepitasRestantes;
-                        mapa.remove(pos);
-                        // Endurece el flujo conectado: cada celda devuelve lo que cobró.
-                        solidificarFlujoConectado(sl, mapa, pos, d.materialId);
-                        if (restantes >= MasaFundido.PEPITAS_POR_BLOQUE) {
-                            ResourceLocation key = new ResourceLocation(
-                                    MetalFundido.idBloqueAlSolidificar(d.materialId));
-                            Block solido = ForgeRegistries.BLOCKS.getValue(key);
-                            if (solido != null) {
-                                sl.setBlockAndUpdate(pos, solido.defaultBlockState());
-                                // H3-F14: el sólido arranca con la temperatura del fundido.
-                                if (tempSolido > ModeloTemperatura.AMBIENTE_C + 0.5) {
-                                    MapaCalor.get(sl).setTemperatura(pos, tempSolido, ahora,
-                                            d.materialId, TemperaturaMundo.masaDe(sl.getBlockState(pos)));
-                                }
-                            } else sl.removeBlock(pos, false);
-                        } else {
-                            // La fuente cedió masa al flujo (1–80 pepitas restantes):
-                            // no da un bloque completo; suelta exactamente lo que queda.
-                            int sueltas = MasaFundido.pepitasFuenteAlSolidificar(restantes);
-                            if (sueltas > 0) {
-                                FundicionMetal.soltarPepitas(sl, pos, d.materialId, sueltas);
-                            }
-                            sl.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-                        }
-                    } else {
-                        // Flujo: onRemove devuelve las pepitas asignadas y quita el dato.
-                        sl.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-                    }
-                } else if (ahora % 20L == 0L) {
-                    FuegoMetal.ignitar(sl, pos);
-                }
-            }
+        List<BlockPos> copia;
+        synchronized (r) {
+            copia = new ArrayList<>(r.activas);
         }
-        if (mapa.isEmpty()) ACTIVOS.remove(sl);
+        long hechas = 0;
+        for (BlockPos pos : copia) {
+            if (!sl.isLoaded(pos)) continue;
+            BlockState st = sl.getBlockState(pos);
+            if (!(st.getBlock() instanceof MoltenMetalBlock molido)) {
+                synchronized (r) {
+                    r.activas.remove(pos);
+                    r.despiertas.remove(pos);
+                    r.enCola.remove(pos);
+                }
+                continue;
+            }
+            MoltenMetalBlockEntity m = be(sl, pos);
+            if (m == null) {
+                // Mundo viejo sin BlockEntity: migrar desde el nivel legado.
+                registrar(sl, pos, molido.materialId());
+                m = be(sl, pos);
+                if (m == null) continue;
+            }
+            Material mat = Materiales.tablaActiva().porId(m.materialId()).orElse(null);
+            if (mat == null) continue;
+            hechas++;
+            long dt = Math.max(0L, ahora - m.ultimoTick());
+            if (dt > 0) {
+                double t = MetalFundido.enfriar(m.tempC(), mat,
+                        (int) Math.min(Integer.MAX_VALUE, dt), vel, params);
+                m.fijarTemperatura(t, ahora);
+            }
+            if (MetalFundido.solidificado(m.tempC(), mat)) {
+                solidificar(sl, pos, m, mat, ahora);
+                continue;
+            }
+            pasoFlujo(sl, pos, m, mat, ahora, r);
+        }
+        if (r.activas.isEmpty()) REGISTROS.remove(sl);
+        r.procesadasUltimoTick = hechas;
+        celdasProcesadas += hechas;
+        ticksProcesados++;
+        msUltimoTick = (System.nanoTime() - t0) / 1_000_000L;
+    }
+
+    /** H3-F16 conectará aquí el flujo finito; en F15 no hay movimiento. */
+    private static void pasoFlujo(ServerLevel sl, BlockPos pos, MoltenMetalBlockEntity m,
+                                  Material mat, long ahora, Registro r) {
+        // F16: gravedad + igualación lateral en pepitas enteras.
     }
 
     /**
-     * Recorre el componente de flujo conectado a una fuente que va a solidificar
-     * y lo endurece en el sitio; cada celda de flujo llama a onRemove y devuelve
-     * sus pepitas asignadas, sin drenarse perdiendo masa.
+     * Solidifica una celda. F15 conserva la regla preexistente: 81 pepitas dan
+     * bloque sólido y 1–80 sueltan pepitas (H3-F13 adenda); H3-F17 amplía a
+     * planchas/salpicaduras parciales.
      */
-    private static void solidificarFlujoConectado(ServerLevel sl, Map<BlockPos, Dato> mapa,
-                                                  BlockPos origen, String materialId) {
-        ArrayDeque<BlockPos> cola = new ArrayDeque<>();
-        Set<BlockPos> vistos = new HashSet<>();
-        cola.add(origen.immutable());
-        vistos.add(origen.immutable());
-        while (!cola.isEmpty()) {
-            BlockPos p = cola.poll();
-            for (Direction dir : Direction.values()) {
-                BlockPos q = p.relative(dir);
-                if (!vistos.add(q)) continue;
-                Dato dq = mapa.get(q);
-                if (dq == null || !materialId.equals(dq.materialId)) continue;
-                if (!sl.isLoaded(q)) continue;
-                BlockState sq = sl.getBlockState(q);
-                if (!(sq.getBlock() instanceof MoltenMetalBlock)) continue;
-                // Atraviesa fuentes y flujo para cubrir todo el componente.
-                cola.add(q.immutable());
-                if (!dq.fuente) {
-                    // onRemove retira del mapa y suelta dq.pepitasAsignadas.
-                    sl.setBlock(q, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+    private static void solidificar(ServerLevel sl, BlockPos pos, MoltenMetalBlockEntity m,
+                                    Material mat, long ahora) {
+        solidificarCon(sl, pos, m, mat, ahora);
+    }
+
+    static void solidificarCon(ServerLevel sl, BlockPos pos, MoltenMetalBlockEntity m,
+                               Material mat, long ahora) {
+        int pepitas = m.pepitas();
+        double tempSolido = m.tempC();
+        String materialId = m.materialId();
+        // Limpia antes de retirar el bloque: onRemove verá 0 y no soltará nada.
+        m.limpiar();
+        Registro r = REGISTROS.get(sl);
+        if (r != null) {
+            synchronized (r) {
+                r.activas.remove(pos);
+                r.despiertas.remove(pos);
+                r.enCola.remove(pos);
+            }
+        }
+        if (pepitas >= MasaFundido.PEPITAS_POR_BLOQUE) {
+            ResourceLocation key = new ResourceLocation(MetalFundido.idBloqueAlSolidificar(materialId));
+            Block solido = ForgeRegistries.BLOCKS.getValue(key);
+            if (solido != null) {
+                sl.setBlockAndUpdate(pos, solido.defaultBlockState());
+                // H3-F14: el sólido arranca con la temperatura del fundido.
+                if (tempSolido > ModeloTemperatura.AMBIENTE_C + 0.5) {
+                    MapaCalor.get(sl).setTemperatura(pos, tempSolido, ahora,
+                            materialId, TemperaturaMundo.masaDe(sl.getBlockState(pos)));
+                }
+            } else {
+                sl.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                FundicionMetal.soltarPiezas(sl, pos, materialId, pepitas);
+            }
+        } else {
+            sl.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            FundicionMetal.soltarPepitas(sl, pos, materialId,
+                    MasaFundido.pepitasFuenteAlSolidificar(pepitas));
+        }
+    }
+
+    // ---------------------------------------------------------------
+    // Métricas
+    // ---------------------------------------------------------------
+    public static long msUltimoTick() { return msUltimoTick; }
+    public static long celdasProcesadas() { return celdasProcesadas; }
+    public static long ticksProcesados() { return ticksProcesados; }
+    public static int maxPresupuestoUsado() { return maxPresupuestoUsado; }
+
+    /** Crea BlockEntities para celdas de mundos anteriores al cargar su chunk. */
+    @SubscribeEvent
+    public static void onChunkLoad(ChunkEvent.Load event) {
+        if (!(event.getLevel() instanceof ServerLevel sl)) return;
+        if (!(event.getChunk() instanceof LevelChunk chunk)) return;
+        LevelChunkSection[] secciones = chunk.getSections();
+        BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
+        int baseX = chunk.getPos().getMinBlockX();
+        int baseZ = chunk.getPos().getMinBlockZ();
+        for (int s = 0; s < secciones.length; s++) {
+            LevelChunkSection sec = secciones[s];
+            if (sec == null || sec.hasOnlyAir()) continue;
+            if (!sec.maybeHas(st -> st.getBlock() instanceof MoltenMetalBlock)) continue;
+            int baseY = chunk.getMinBuildHeight() + (s << 4);
+            for (int y = 0; y < 16; y++) {
+                for (int z = 0; z < 16; z++) {
+                    for (int x = 0; x < 16; x++) {
+                        BlockPos p = mp.set(baseX + x, baseY + y, baseZ + z);
+                        BlockState st = sec.getBlockState(x, y, z);
+                        if (!(st.getBlock() instanceof MoltenMetalBlock molido)) continue;
+                        MoltenMetalBlockEntity m = be(sl, p);
+                        if (m == null) {
+                            m = new MoltenMetalBlockEntity(p, st);
+                            sl.setBlockEntity(m);
+                        }
+                        if (!m.tieneDatosActivos()) {
+                            int pepitas = st.hasProperty(LiquidBlock.LEVEL)
+                                    ? MetalPepitas.pepitasDesdeNivelLegado(st.getValue(LiquidBlock.LEVEL))
+                                    : MetalPepitas.PEPITAS_BLOQUE;
+                            Material mat = Materiales.tablaActiva().porId(molido.materialId()).orElse(null);
+                            double t0 = mat == null ? ModeloTemperatura.AMBIENTE_C
+                                    : MetalFundido.temperaturaInicial(mat);
+                            m.fijar(pepitas, t0, sl.getGameTime());
+                        }
+                        registrarCargada(sl, p.immutable(), m);
+                    }
                 }
             }
         }

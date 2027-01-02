@@ -20,10 +20,14 @@ import org.jetbrains.annotations.Nullable;
 
 /** Molde para lingote, lámina o bloque (H3-F7). */
 public class MoldBlock extends BaseEntityBlock {
-    public enum Tipo { LINGOTE(144.0), LAMINA(144.0), BLOQUE(1296.0), BARRA(144.0);
-        private final double cap;
-        Tipo(double cap) { this.cap = cap; }
-        public double capacidadMb() { return cap; }
+    public enum Tipo {
+        LINGOTE(9), LAMINA(9), BLOQUE(81), BARRA(9);
+        private final int pepitas;
+        Tipo(int pepitas) { this.pepitas = pepitas; }
+        public int capacidadPepitas() { return pepitas; }
+        public double capacidadMb() {
+            return com.angel.erosionflow.temperatura.MetalPepitas.mb(pepitas);
+        }
     }
 
     private final Tipo tipo;
@@ -35,6 +39,7 @@ public class MoldBlock extends BaseEntityBlock {
 
     public Tipo tipo() { return tipo; }
     public double capacidadMb() { return tipo.capacidadMb(); }
+    public int capacidadPepitas() { return tipo.capacidadPepitas(); }
 
     @Override
     public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }

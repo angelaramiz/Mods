@@ -182,4 +182,11 @@ public class EFBlockEntities {
                                     EFBlocks.MOLD_INGOT.get(), EFBlocks.MOLD_PLATE.get(), EFBlocks.MOLD_BLOCK.get(),
                                     EFBlocks.MOLD_BAR.get())
                             .build(null));
+    // H3-F15: datos de celda activa de metal fundido (pepitas + temperatura).
+    public static final RegistryObject<BlockEntityType<com.angel.erosionflow.multiblock.MoltenMetalBlockEntity>> MOLTEN_METAL =
+            BLOCK_ENTITIES.register("molten_metal",
+                    () -> BlockEntityType.Builder
+                            .of(com.angel.erosionflow.multiblock.MoltenMetalBlockEntity::new,
+                                    EFFluids.todosBloquesFundidos())
+                            .build(null));
 }
