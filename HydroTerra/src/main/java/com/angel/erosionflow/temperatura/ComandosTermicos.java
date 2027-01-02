@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
@@ -73,7 +74,63 @@ public final class ComandosTermicos {
                                                 com.mojang.brigadier.arguments.StringArgumentType.word())
                                         .then(Commands.argument("pepitas", IntegerArgumentType.integer(1, 81))
                                                 .then(Commands.argument("temp", DoubleArgumentType.doubleArg(20, 4000))
-                                                        .executes(ctx -> ponerCelda(ctx))))))));
+                                                        .executes(ctx -> ponerCelda(ctx)))))))
+                .then(Commands.literal("contar")
+                        .requires(src -> src.hasPermission(0))
+                        .then(Commands.argument("desde", BlockPosArgument.blockPos())
+                                .then(Commands.argument("hasta", BlockPosArgument.blockPos())
+                                        .executes(ctx -> contarMetal(ctx))))));
+    }
+
+    private static int contarMetal(CommandContext<CommandSourceStack> ctx) {
+        try {
+            BlockPos a = BlockPosArgument.getLoadedBlockPos(ctx, "desde");
+            BlockPos b = BlockPosArgument.getLoadedBlockPos(ctx, "hasta");
+            int x0 = Math.min(a.getX(), b.getX()), x1 = Math.max(a.getX(), b.getX());
+            int y0 = Math.min(a.getY(), b.getY()), y1 = Math.max(a.getY(), b.getY());
+            int z0 = Math.min(a.getZ(), b.getZ()), z1 = Math.max(a.getZ(), b.getZ());
+            long volumen = (long) (x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1);
+            if (volumen > 20000) {
+                ctx.getSource().sendFailure(Component.literal("Volumen demasiado grande (máx 20000)"));
+                return 0;
+            }
+            ServerLevel sl = ctx.getSource().getLevel();
+            int pepitas = 0, celdas = 0, parciales = 0, bloques = 0;
+            java.util.Map<String, Integer> porMaterial = new java.util.TreeMap<>();
+            for (BlockPos p : BlockPos.betweenClosed(x0, y0, z0, x1, y1, z1)) {
+                BlockState st = sl.getBlockState(p);
+                if (st.getBlock() instanceof com.angel.erosionflow.blocks.MoltenMetalBlock mm) {
+                    int k = FundidosActivos.pepitas(sl, p);
+                    if (k > 0) {
+                        pepitas += k; celdas++;
+                        porMaterial.merge(mm.materialId(), k, Integer::sum);
+                    }
+                } else if (st.getBlock() instanceof com.angel.erosionflow.blocks.MetalParcialBlock pm) {
+                    int k = st.getValue(com.angel.erosionflow.blocks.MetalParcialBlock.PEPITAS);
+                    pepitas += k; parciales++;
+                    porMaterial.merge(pm.materialId(), k, Integer::sum);
+                } else {
+                    String id = TemperaturaMundo.idBloque(st);
+                    var asoc = com.angel.erosionflow.materiales.Materiales.asociacionDe(id).orElse(null);
+                    if (asoc != null && asoc.forma() == com.angel.erosionflow.materiales.FormaMaterial.BLOQUE
+                            && FormasMetal.esMetal(asoc.materialId())
+                            && id.equals(FormasMetal.idBloque(asoc.materialId()))) {
+                        pepitas += MetalPepitas.PEPITAS_BLOQUE; bloques++;
+                        porMaterial.merge(asoc.materialId(), MetalPepitas.PEPITAS_BLOQUE, Integer::sum);
+                    }
+                }
+            }
+            final int fp = pepitas, fc = celdas, fpar = parciales, fbl = bloques;
+            final String detalle = porMaterial.isEmpty() ? "" : " · " + porMaterial;
+            ctx.getSource().sendSuccess(() -> Component.literal(
+                    "Metal en caja: " + fp + " pepitas (" + MetalPepitas.mb(fp) + " mB) · "
+                            + fc + " celdas líquidas · " + fpar + " parciales · " + fbl + " bloques"
+                            + detalle), false);
+            return 1;
+        } catch (Exception e) {
+            ctx.getSource().sendFailure(Component.literal("Caja inválida"));
+            return 0;
+        }
     }
 
     private static int ponerCelda(CommandContext<CommandSourceStack> ctx) {
@@ -104,7 +161,7 @@ public final class ComandosTermicos {
                 "Metal líquido: %d activas · %d despiertas · %d dormidas · procesadas último tick %d · lote %d/%d · %.3f ms · tope/chunk %d",
                 FundidosActivos.activos(sl), FundidosActivos.despiertas(sl), FundidosActivos.dormidas(sl),
                 FundidosActivos.procesadasUltimoTick(sl), FundidosActivos.maxPresupuestoUsado(),
-                FundidosActivos.maxCeldasPorTick(), FundidosActivos.msUltimoTick(),
+                FundidosActivos.maxCeldasPorTick(), (double) FundidosActivos.msUltimoTick(),
                 FundidosActivos.maxCeldasPorChunk()));
         return 1;
     }

@@ -97,7 +97,10 @@ public final class RenderCalorMetal {
         if (CACHE.containsKey(block)) return CACHE.get(block);
         DatosBloque datos = null;
         ResourceLocation key = ForgeRegistries.BLOCKS.getKey(block);
-        if (key != null) {
+        if (block instanceof com.angel.erosionflow.blocks.MetalParcialBlock parcial) {
+            Material m = tabla.porId(parcial.materialId()).orElse(null);
+            if (m != null && m.esMetalElaborado()) datos = new DatosBloque(m);
+        } else if (key != null) {
             String id = key.toString();
             AsociacionMaterial a = Materiales.asociacionDe(id).orElse(null);
             if (a != null && (a.forma() == FormaMaterial.BLOQUE || a.forma() == FormaMaterial.MARCO)) {
@@ -141,12 +144,22 @@ public final class RenderCalorMetal {
             if (datos == null) continue;
             int argb = EscalaBrilloTermico.argb(temp, datos.material());
             int alfa = (argb >>> 24) & 0xFF;
+            if (state.getBlock() instanceof com.angel.erosionflow.blocks.MetalParcialBlock && alfa > 0) {
+                // H3-F17: en la plancha/salpicadura el color caliente debe leerse nítido
+                // (blanco→amarillo→naranja→rojo) sobre la textura base clara.
+                alfa = Math.max(alfa, 210);
+            }
             if (alfa == 0) continue;
             if (vc == null) vc = buffers.getBuffer(TIPO);
             int rojo = (argb >> 16) & 0xFF;
             int verde = (argb >> 8) & 0xFF;
             int azul = argb & 0xFF;
 
+            float alto = 1.0f;
+            if (state.getBlock() instanceof com.angel.erosionflow.blocks.MetalParcialBlock parcial) {
+                alto = com.angel.erosionflow.temperatura.MetalPepitas.alturaParcial(
+                        state.getValue(com.angel.erosionflow.blocks.MetalParcialBlock.PEPITAS));
+            }
             pose.pushPose();
             pose.translate(POS.getX() - cam.x, POS.getY() - cam.y, POS.getZ() - cam.z);
             Matrix4f matriz = pose.last().pose();
@@ -159,7 +172,8 @@ public final class RenderCalorMetal {
                 float[] n = NORMALES[cara];
                 for (int k = 0; k < 4; k++) {
                     float[] p = v[k];
-                    vc.vertex(matriz, p[0], p[1], p[2])
+                    float py = p[1] < 0.5f ? p[1] * alto : p[1] * alto;
+                    vc.vertex(matriz, p[0], py, p[2])
                             .color(rojo, verde, azul, alfa)
                             .uv(p[3], p[4])
                             .overlayCoords(OverlayTexture.NO_OVERLAY)

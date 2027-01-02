@@ -111,7 +111,7 @@ public class H3F19RendimientoTest extends BootstrapTest {
             } else if (nombre.contains("plancha")) {
                 assertTrue(nombre + " plancha metálica con rejilla", min >= 110 && max >= 190);
             } else {
-                assertTrue(nombre + " animada brillante para teñirse", min >= 150 && max >= 240);
+                assertTrue(nombre + " animada con cuerpo claro y borde visible", min >= 80 && max >= 240);
             }
         }
     }

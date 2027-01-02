@@ -106,6 +106,8 @@ public class MoltenMetalBlock extends LiquidBlock implements EntityBlock {
                     FundicionMetal.soltarPiezas(sl, pos, materialId, pepitas);
                 }
             }
+            // Limpia el BlockEntity de la celda (sin datos activos en aire/frío).
+            sl.removeBlockEntity(pos);
             FundidosActivos.despertarVecinos(sl, pos);
         }
         // Sin super.onRemove: el bloque no usa el ciclo del fluido vanilla.
@@ -129,7 +131,9 @@ public class MoltenMetalBlock extends LiquidBlock implements EntityBlock {
 
     @Override
     public FluidState getFluidState(BlockState state) {
-        // Fluido registrado (tanque/recetas/blockstate legado), sin propagación.
-        return super.getFluidState(state);
+        // Vacío: evita que LiquidBlockRenderer dibuje un cubo de fluido encima
+        // de los voxels 3×3×9. El fluido Forge sigue registrado para tanques,
+        // crisol, cucharón y recetas; el mundo usa el motor finito de celdas.
+        return net.minecraft.world.level.material.Fluids.EMPTY.defaultFluidState();
     }
 }

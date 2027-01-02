@@ -1,52 +1,52 @@
 {
-  "variants": {
-    "level=0": {
-      "model": "erosionflow:block/molten_silver"
-    },
-    "level=1": {
-      "model": "erosionflow:block/molten_silver"
-    },
-    "level=2": {
-      "model": "erosionflow:block/molten_silver"
-    },
-    "level=3": {
-      "model": "erosionflow:block/molten_silver"
-    },
-    "level=4": {
-      "model": "erosionflow:block/molten_silver"
-    },
-    "level=5": {
-      "model": "erosionflow:block/molten_silver"
-    },
-    "level=6": {
-      "model": "erosionflow:block/molten_silver"
-    },
-    "level=7": {
-      "model": "erosionflow:block/molten_silver"
-    },
-    "level=8": {
-      "model": "erosionflow:block/molten_silver"
-    },
-    "level=9": {
-      "model": "erosionflow:block/molten_silver"
-    },
-    "level=10": {
-      "model": "erosionflow:block/molten_silver"
-    },
-    "level=11": {
-      "model": "erosionflow:block/molten_silver"
-    },
-    "level=12": {
-      "model": "erosionflow:block/molten_silver"
-    },
-    "level=13": {
-      "model": "erosionflow:block/molten_silver"
-    },
-    "level=14": {
-      "model": "erosionflow:block/molten_silver"
-    },
-    "level=15": {
-      "model": "erosionflow:block/molten_silver"
-    }
+ "variants": {
+  "level=0": {
+   "model": "erosionflow:block/metal_vacio"
+  },
+  "level=1": {
+   "model": "erosionflow:block/metal_vacio"
+  },
+  "level=2": {
+   "model": "erosionflow:block/metal_vacio"
+  },
+  "level=3": {
+   "model": "erosionflow:block/metal_vacio"
+  },
+  "level=4": {
+   "model": "erosionflow:block/metal_vacio"
+  },
+  "level=5": {
+   "model": "erosionflow:block/metal_vacio"
+  },
+  "level=6": {
+   "model": "erosionflow:block/metal_vacio"
+  },
+  "level=7": {
+   "model": "erosionflow:block/metal_vacio"
+  },
+  "level=8": {
+   "model": "erosionflow:block/metal_vacio"
+  },
+  "level=9": {
+   "model": "erosionflow:block/metal_vacio"
+  },
+  "level=10": {
+   "model": "erosionflow:block/metal_vacio"
+  },
+  "level=11": {
+   "model": "erosionflow:block/metal_vacio"
+  },
+  "level=12": {
+   "model": "erosionflow:block/metal_vacio"
+  },
+  "level=13": {
+   "model": "erosionflow:block/metal_vacio"
+  },
+  "level=14": {
+   "model": "erosionflow:block/metal_vacio"
+  },
+  "level=15": {
+   "model": "erosionflow:block/metal_vacio"
   }
+ }
 }

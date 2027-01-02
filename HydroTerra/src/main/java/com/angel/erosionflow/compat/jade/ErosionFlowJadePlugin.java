@@ -59,7 +59,8 @@ public class ErosionFlowJadePlugin implements IWailaPlugin {
                 com.angel.erosionflow.multiblock.AirPumpBlockEntity.class,
                 com.angel.erosionflow.multiblock.ScaffoldFunnelBlockEntity.class,
                 com.angel.erosionflow.multiblock.ScaffoldOutputFunnelBlockEntity.class,
-                com.angel.erosionflow.multiblock.ClayKilnBlockEntity.class}) {
+                com.angel.erosionflow.multiblock.ClayKilnBlockEntity.class,
+                com.angel.erosionflow.multiblock.MoltenMetalBlockEntity.class}) {
             registration.registerBlockDataProvider(TemperaturaJade.INSTANCE, cls);
         }
         // H6-F3: estado de los filtros (solo datos si capturaron algo).
