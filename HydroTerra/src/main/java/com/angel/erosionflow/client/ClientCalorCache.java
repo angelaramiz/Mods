@@ -1,6 +1,7 @@
 package com.angel.erosionflow.client;
 
 import com.angel.erosionflow.temperatura.ModeloTemperatura;
+import com.angel.erosionflow.temperatura.ModeloTermicoCliente;
 import net.minecraft.core.BlockPos;
 
 import java.util.HashMap;
@@ -9,18 +10,23 @@ import java.util.Map;
 
 /**
  * Copia cliente mínima de las temperaturas activas para tooltips/render
- * (H3-F2/F5/F12). Guarda el objetivo recibido del servidor y un valor
- * suavizado que avanza cada fotograma para que el brillo no dé escalones
- * entre sincronizaciones (cada 20 ticks). Sin datos para bloques fríos.
+ * (H3-F2/F5/F12). Guarda el último valor recibido del servidor y lo extrapola
+ * con el modelo de enfriamiento del servidor ({@link ModeloTermicoCliente})
+ * entre sincronizaciones (cada 20 ticks), de modo que el brillo de los
+ * sólidos calientes también evoluciona de forma continua. Sin datos para
+ * bloques fríos.
  */
 public final class ClientCalorCache {
     public static final class Entrada {
         public double objetivo;
         public double mostrada;
+        public final ModeloTermicoCliente modelo = new ModeloTermicoCliente();
+        public boolean pendiente = true;
 
         Entrada(double temp) {
             this.objetivo = temp;
             this.mostrada = temp;
+            this.modelo.solicitar(temp, ModeloTermicoCliente.tauSolidoPorDefecto(), false);
         }
     }
 
@@ -30,7 +36,25 @@ public final class ClientCalorCache {
 
     public static double temperatura(BlockPos pos) {
         Entrada e = TEMPS.get(pos.asLong());
-        return e == null ? ModeloTemperatura.AMBIENTE_C : e.objetivo;
+        return e == null ? ModeloTemperatura.AMBIENTE_C : e.mostrada;
+    }
+
+    /**
+     * Espeja la temperatura del líquido realmente dibujado (RenderMetalFundido)
+     * para que en la costura líquido→sólido el cliente ya tenga ese valor en la
+     * caché térmica aunque el HeatSync del sólido llegue en el tick siguiente.
+     */
+    public static void actualizarLiquido(long clave, double temp, double tickNow, double fallbackTau) {
+        if (temp <= ModeloTemperatura.AMBIENTE_C + 0.5) return;
+        Entrada e = TEMPS.get(clave);
+        if (e == null) {
+            e = new Entrada(temp);
+            TEMPS.put(clave, e);
+        }
+        e.objetivo = temp;
+        e.pendiente = false;
+        e.modelo.reiniciar(temp, tickNow, fallbackTau);
+        e.mostrada = temp;
     }
 
     public static void set(BlockPos pos, double temp) {
@@ -39,8 +63,13 @@ public final class ClientCalorCache {
             TEMPS.remove(key);
         } else {
             Entrada e = TEMPS.get(key);
-            if (e == null) TEMPS.put(key, new Entrada(temp));
-            else e.objetivo = temp;
+            if (e == null) {
+                TEMPS.put(key, new Entrada(temp));
+            } else {
+                e.objetivo = temp;
+                e.pendiente = true;
+                e.modelo.solicitar(temp, ModeloTermicoCliente.tauSolidoPorDefecto(), false);
+            }
         }
     }
 
@@ -62,6 +91,8 @@ public final class ClientCalorCache {
                 it.remove();
             } else {
                 e.getValue().objetivo = v;
+                e.getValue().pendiente = true;
+                e.getValue().modelo.solicitar(v, ModeloTermicoCliente.tauSolidoPorDefecto(), false);
             }
         }
         for (Map.Entry<Long, Double> n : nuevas.entrySet()) {
@@ -71,23 +102,17 @@ public final class ClientCalorCache {
         }
     }
 
-    /**
-     * Avanza el valor mostrado hacia el objetivo. Se llama desde el render
-     * con el delta de tiempo real (segundos); sin asignaciones por entrada.
-     */
-    public static void avanzarSuavizado(double dtSeg) {
+    /** Avanza la predicción hasta el tick continuo dado (sin asignaciones por entrada). */
+    public static void avanzarSuavizado(double tickNow) {
         if (TEMPS.isEmpty()) return;
-        double dt = Math.max(0.0, Math.min(0.25, dtSeg));
-        if (dt <= 0.0) return;
-        double factor = 1.0 - Math.exp(-dt / 0.35);
         for (Entrada e : TEMPS.values()) {
-            double d = e.objetivo - e.mostrada;
-            if (Math.abs(d) < 0.02) {
-                e.mostrada = e.objetivo;
-            } else {
-                e.mostrada += d * factor;
-            }
+            e.mostrada = e.modelo.avanzarYMostrar(tickNow);
         }
+    }
+
+    /** Compatibilidad con la firma anterior basada en segundos. */
+    public static void avanzarSuavizado(double dtSeg, double tickNow) {
+        avanzarSuavizado(tickNow);
     }
 
     public static Map<Long, Entrada> entradas() {

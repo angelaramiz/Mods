@@ -8,13 +8,19 @@ import com.angel.erosionflow.materiales.Materiales;
 import com.angel.erosionflow.registry.EFItems;
 import com.angel.erosionflow.temperatura.ColorMetalFundido;
 import com.angel.erosionflow.temperatura.ModeloTemperatura;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -25,6 +31,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.model.BakedModelWrapper;
+import net.minecraftforge.client.model.data.ModelData;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -97,8 +104,52 @@ public final class ColorMetalFundidoClient {
         }
     }
 
-    /** Modelo del cucharón: emisivo cuando contiene metal (lleno). */
+    /**
+     * RenderType propio del metal del cucharón: shader de haz de faro (sin
+     * luz direccional ni lightmap = emisivo full-bright real), formato BLOCK,
+     * opaco (la geometría ya recorta la silueta del metal) y con escritura de
+     * profundidad para que el orden de lotes no afecte.
+     */
+    private static final RenderType METAL_CUCH = crearMetalCucharon();
+
+    private static final class Estados extends RenderStateShard {
+        private Estados() { super("erosionflow_cucharon_estados", () -> {}, () -> {}); }
+        static ShaderStateShard beacon() { return RENDERTYPE_BEACON_BEAM_SHADER; }
+        static TextureStateShard atlas() { return new TextureStateShard(InventoryMenu.BLOCK_ATLAS, false, false); }
+        static TransparencyStateShard opaca() { return NO_TRANSPARENCY; }
+        static DepthTestStateShard lequal() { return LEQUAL_DEPTH_TEST; }
+        static CullStateShard cull() { return CULL; }
+        static WriteMaskStateShard colorDepth() { return COLOR_DEPTH_WRITE; }
+    }
+
+    private static RenderType crearMetalCucharon() {
+        return RenderType.create(
+                "erosionflow_cucharon_metal",
+                DefaultVertexFormat.BLOCK,
+                VertexFormat.Mode.QUADS,
+                256, false, true,
+                RenderType.CompositeState.builder()
+                        .setShaderState(Estados.beacon())
+                        .setTextureState(Estados.atlas())
+                        .setTransparencyState(Estados.opaca())
+                        .setDepthTestState(Estados.lequal())
+                        .setCullState(Estados.cull())
+                        .setWriteMaskState(Estados.colorDepth())
+                        .createCompositeState(false));
+    }
+
+    /** Modelo del cucharón: capa de cuerpo + capa de metal separadas. */
     static final class ModeloCucharonEmisivo extends BakedModelWrapper<BakedModel> {
+        /** Separación en z (bloques) entre la capa de metal y el cuerpo. */
+        private static final float DELTA_Z = 0.002f;
+        /** Filas (y de textura 32×32) que forman la silueta opaca del metal. */
+        private static final int[][] FILAS_METAL = {
+                {6, 18, 23}, {7, 17, 24}, {8, 16, 25}, {9, 15, 26},
+                {10, 15, 26}, {11, 16, 25}, {12, 17, 24}, {13, 18, 23}
+        };
+        private boolean preparado;
+        private List<BakedQuad> quadsMetal = List.of();
+
         ModeloCucharonEmisivo(BakedModel original) {
             super(original);
         }
@@ -111,19 +162,148 @@ public final class ColorMetalFundidoClient {
             return this;
         }
 
+        /**
+         * H3-F14 fix ronda 4: item/generated extruye cada capa como una losa 3D
+         * con caras laterales y frente/dorso coplanares (z-fighting y franjas).
+         * Aquí la capa de metal se reconstruye como 8 tiras planas opacas que
+         * forman la elipse exacta del sprite, separadas DELTA_Z del cuerpo.
+         */
+        private void prepararCapas() {
+            if (preparado) return;
+            preparado = true;
+            RandomSource rand = RandomSource.create();
+            BakedQuad sur = null, norte = null;
+            List<BakedQuad> todos = originalModel.getQuads(null, null, rand);
+            for (BakedQuad q : todos) {
+                if (q.getTintIndex() != 1) continue;
+                if (q.getDirection() == Direction.SOUTH) sur = q;
+                else if (q.getDirection() == Direction.NORTH) norte = q;
+            }
+            List<BakedQuad> out = new ArrayList<>(FILAS_METAL.length * 2);
+            if (sur != null) {
+                out.addAll(construirTiras(sur, true));
+            }
+            if (norte != null) {
+                out.addAll(construirTiras(norte, false));
+            }
+            quadsMetal = out;
+        }
+
+        private static List<BakedQuad> construirTiras(BakedQuad plantilla, boolean sur) {
+            List<BakedQuad> out = new ArrayList<>(FILAS_METAL.length);
+            com.mojang.blaze3d.vertex.VertexFormat fmt = DefaultVertexFormat.BLOCK;
+            var sprite = plantilla.getSprite();
+            float u0 = sprite.getU0(), u1 = sprite.getU1();
+            float v0 = sprite.getV0(), v1 = sprite.getV1();
+            int[] base = plantilla.getVertices();
+            float dz = sur ? DELTA_Z : -DELTA_Z;
+            for (int[] fila : FILAS_METAL) {
+                int yPix = fila[0], x0 = fila[1], x1 = fila[2] + 1;
+                int[] v = base.clone();
+                for (int k = 0; k < 4; k++) {
+                    int off = k * 8;
+                    float px = Float.intBitsToFloat(v[off]);
+                    float py = Float.intBitsToFloat(v[off + 1]);
+                    float pz = Float.intBitsToFloat(v[off + 2]);
+                    float u = Float.intBitsToFloat(v[off + 4]);
+                    float uv = Float.intBitsToFloat(v[off + 5]);
+                    // Coordenada de recorte según el lado de sprite que usa la plantilla.
+                    float fx = (u - u0) / Math.max(1e-6f, u1 - u0);
+                    float fy = (uv - v0) / Math.max(1e-6f, v1 - v0);
+                    float xa = x0 / 32f, xb = x1 / 32f;
+                    float ya = 1f - yPix / 32f, yb = 1f - (yPix + 1) / 32f;
+                    float nx = fx < 0.5f ? xa : xb;
+                    float ny = fy < 0.5f ? ya : yb;
+                    v[off] = Float.floatToRawIntBits(nx);
+                    v[off + 1] = Float.floatToRawIntBits(ny);
+                    v[off + 2] = Float.floatToRawIntBits(pz + dz);
+                    v[off + 4] = Float.floatToRawIntBits(u0 + nx * (u1 - u0));
+                    v[off + 5] = Float.floatToRawIntBits(v0 + (1f - ny) * (v1 - v0));
+                }
+                out.add(new BakedQuad(v, 1, plantilla.getDirection(), sprite, plantilla.isShade()));
+            }
+            return out;
+        }
+
         @Override
         public List<BakedModel> getRenderPasses(ItemStack stack, boolean fabulous) {
-            // El modelo generado del cucharón es de una sola pasada; devolver este
-            // wrapper garantiza que ItemRenderer consulte getRenderTypes de aquí.
-            return List.of(this);
+            prepararCapas();
+            boolean lleno = stack != null && !stack.isEmpty() && CucharonColada.lleno(stack);
+            RenderType tipoMetal = lleno ? METAL_CUCH
+                    : RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS);
+            return List.of(
+                    new ModeloCapa(originalModel, 0, RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS), null),
+                    new ModeloCapa(originalModel, 1, tipoMetal, quadsMetal));
         }
 
         @Override
         public List<RenderType> getRenderTypes(ItemStack stack, boolean fabulous) {
             if (stack != null && !stack.isEmpty() && CucharonColada.lleno(stack)) {
-                return List.of(RenderType.entityTranslucentEmissive(InventoryMenu.BLOCK_ATLAS));
+                return List.of(METAL_CUCH);
             }
             return super.getRenderTypes(stack, fabulous);
+        }
+    }
+
+    /**
+     * Un pase del cucharón: capa 0 usa los quads del cuerpo; capa 1 usa las
+     * tiras planas opacas del metal (o los quads generados si está vacío).
+     */
+    static final class ModeloCapa extends BakedModelWrapper<BakedModel> {
+        private final int capa;
+        private final RenderType tipo;
+        private final List<BakedQuad> personalizados;
+
+        ModeloCapa(BakedModel original, int capa, RenderType tipo, List<BakedQuad> personalizados) {
+            super(original);
+            this.capa = capa;
+            this.tipo = tipo;
+            this.personalizados = personalizados;
+        }
+
+        @Override
+        public BakedModel applyTransform(ItemDisplayContext t, PoseStack pose, boolean izquierda) {
+            originalModel.applyTransform(t, pose, izquierda);
+            return this;
+        }
+
+        @Override
+        public List<BakedModel> getRenderPasses(ItemStack stack, boolean fabulous) {
+            return List.of(this);
+        }
+
+        @Override
+        public List<RenderType> getRenderTypes(ItemStack stack, boolean fabulous) {
+            return List.of(tipo);
+        }
+
+        private List<BakedQuad> filtrar(List<BakedQuad> quads) {
+            if (quads.isEmpty()) return List.of();
+            List<BakedQuad> out = new ArrayList<>(quads.size());
+            for (BakedQuad q : quads) {
+                if (q.getTintIndex() != capa) continue;
+                // El metal ya no usa las extrusiones del modelo generado.
+                if (capa == 1) continue;
+                out.add(q);
+            }
+            return out;
+        }
+
+        @Override
+        public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand) {
+            if (personalizados != null) {
+                return side == null ? personalizados : List.of();
+            }
+            return filtrar(originalModel.getQuads(state, side, rand));
+        }
+
+        @Override
+        public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand,
+                                        ModelData data, RenderType renderType) {
+            if (personalizados != null) {
+                return side == null ? personalizados : List.of();
+            }
+            return filtrar(originalModel.getQuads(state, side, rand, data, renderType));
         }
     }
 

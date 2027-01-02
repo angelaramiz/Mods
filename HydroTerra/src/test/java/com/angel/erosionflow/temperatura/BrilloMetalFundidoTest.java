@@ -62,15 +62,15 @@ public class BrilloMetalFundidoTest extends BootstrapTest {
     private record Stats(double mediana, double p10, double media, double minLum) {}
 
     /**
-     * Producto textura(gris)/255 × tinte tal como lo pinta el shader, más la
-     * pasada aditiva (si alfaAditivo>0; en el solidus es 0).
+     * Producto textura(gris)/255 × tinte tal como lo pinta el shader en la
+     * pasada única actual (H3-F14 fix ronda 4): el antiguo brillo aditivo ya
+     * está integrado en el tinte, por lo que no se suma nada aparte.
      */
     private static Stats productoTextura(Path png, EscalaBrilloTermico.Muestra tinte,
-                                         int alfaAditivo) throws Exception {
+                                         int alfaAditivoIgnorado) throws Exception {
         BufferedImage img = ImageIO.read(png.toFile());
         assertNotNull(img);
         int w = img.getWidth(), h = img.getHeight();
-        int azulAd = (int) Math.round(tinte.b() * ColorMetalFundido.ATENUACION_AZUL_ADITIVO);
         double[] lums = new double[w * h];
         double suma = 0.0;
         int n = 0;
@@ -78,12 +78,9 @@ public class BrilloMetalFundidoTest extends BootstrapTest {
             for (int x = 0; x < w; x++) {
                 int argb = img.getRGB(x, y);
                 int g = (argb >> 8) & 0xFF;
-                double r = Math.min(255.0, (g / 255.0) * tinte.r()
-                        + tinte.r() * (alfaAditivo / 255.0));
-                double gg = Math.min(255.0, (g / 255.0) * tinte.g()
-                        + tinte.g() * (alfaAditivo / 255.0));
-                double b = Math.min(255.0, (g / 255.0) * tinte.b()
-                        + azulAd * (alfaAditivo / 255.0));
+                double r = Math.min(255.0, (g / 255.0) * tinte.r());
+                double gg = Math.min(255.0, (g / 255.0) * tinte.g());
+                double b = Math.min(255.0, (g / 255.0) * tinte.b());
                 double l = lum(r, gg, b);
                 lums[n++] = l;
                 suma += l;
@@ -364,11 +361,13 @@ public class BrilloMetalFundidoTest extends BootstrapTest {
                 render.contains("int alfa = 255"));
         assertTrue(render.contains("ColorMetalFundido.argb"));
         assertTrue(render.contains("_flow"));
-        assertTrue("segunda pasada aditiva cálida sobre el solidus (target principal)",
+        assertTrue("pasada única con brillo integrado en el tinte y culling real",
                 render.contains("RenderType.create(")
-                        && render.contains("ADDITIVE_TRANSPARENCY")
-                        && render.contains("ColorMetalFundido.alfaAditivo")
-                        && render.contains("ATENUACION_AZUL_ADITIVO"));
+                        && render.contains("RENDERTYPE_TRANSLUCENT_SHADER")
+                        && render.contains("ColorMetalFundido.argb")
+                        && render.contains("prismaCaraTapada")
+                        && render.contains("caraFrenteCamara")
+                        && !render.contains("setTransparencyState(Estados.aditiva())"));
         assertTrue("canal emisivo full-bright y opaco",
                 canal.contains("ColorMetalFundido.argb")
                         && canal.contains("RenderType.translucent()")
@@ -379,9 +378,10 @@ public class BrilloMetalFundidoTest extends BootstrapTest {
         assertTrue("cucharón con tinte opaco",
                 colores.contains("CASTING_LADLE") && colores.contains("CucharonColada")
                         && colores.contains("0xFF000000"));
-        assertTrue("cucharón lleno con render emisivo full-bright",
+        assertTrue("cucharón lleno con render emisivo por capas separadas",
                 colores.contains("ModeloCucharonEmisivo")
                         && colores.contains("entityTranslucentEmissive")
+                        && colores.contains("ModeloCapa")
                         && colores.contains("getRenderPasses")
                         && colores.contains("CucharonColada.lleno(stack)"));
         assertTrue("color líquido con rampa de brillo sobre el solidus",

@@ -98,13 +98,16 @@ public class H3F15F19FixRonda1Test extends BootstrapTest {
         String render = Files.readString(Paths.get("src/main/java/com/angel/erosionflow/client",
                 "RenderMetalFundido.java"), StandardCharsets.UTF_8);
         assertTrue(render.contains("GeometriaMetalFundido"));
-        assertTrue(render.contains("prismaCaraCubierta"));
+        assertTrue(render.contains("prismaCaraTapada"));
         assertTrue(render.contains("voxelCaraVisible"));
         assertTrue(render.contains("instantanea()"));
         assertTrue(render.contains("pepitasEn(BlockPos.asLong"));
         assertTrue("textura 32×32 propia con repetición UV", render.contains("metal_animada.png"));
-        assertTrue("2.º pase aditivo con culling", render.contains("ADITIVO")
-                && render.contains("setCullState(Estados.cull())"));
+        assertTrue("pasada única con culling de vecinos y caras traseras",
+                render.contains("prismaCaraTapada")
+                        && render.contains("caraFrenteCamara")
+                        && render.contains("setCullState(Estados.cull())"));
+        assertFalse("sin segunda pasada aditiva", render.contains("ADITIVO"));
         assertFalse("sin rejilla alocada por frame", render.contains("rejilla("));
         assertFalse("sin posicionVoxel alocado por frame", render.contains("posicionVoxel"));
         assertFalse("sin boolean[] nuevo en render", render.contains("new boolean"));

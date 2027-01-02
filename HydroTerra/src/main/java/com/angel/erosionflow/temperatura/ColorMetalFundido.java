@@ -8,19 +8,19 @@ import java.util.Map;
  * H3-F14 «Brillo del metal fundido»: color del metal líquido tal como se ve
  * en pantalla al multiplicarse por la textura casi blanca molten_*_still/flow.
  *
- * <p>Usa la MISMA escala continua de H3-F12 ({@link EscalaBrilloTermico}) a la
- * temperatura actual del bloque fundido, con una mezcla pequeña del tinte base
- * del metal (cobre rosado, oro amarillo, etc.). El sólido H3-F12 se dibuja con
- * una capa emisiva de alfa 232/255 sobre su textura base, de modo que su
- * luminancia en pantalla es ~0.955 de la escala pura. Por eso el tinte líquido
- * parte en el solidus de ese mismo valor efectivo (0.955 × escala) y sube de
- * forma suave hasta superar la escala pura unos 1.4 puntos de luminancia a
- * pleno brillo (≈50 °C sobre el solidus). Así:
- * <ul>
- *   <li>al solidificar no hay salto brusco de brillo (mismo nivel en pantalla),</li>
- *   <li>el fundido a ~1,600 °C es amarillo-blanco y claramente más brillante
- *       que el sólido a 1,537 °C de día y de noche.</li>
- * </ul>
+ * <p>H3-F14 fix ronda 4: el brillo y el tinte se calculan con una única
+ * pasada de render (la antigua ganancia aditiva se integró en el tinte, así
+ * que el resultado final en pantalla se conserva con la mitad de relleno).
+ * El matiz de cada metal se obtiene desplazando el color térmico en la
+ * dirección de croma de su tinte base SIN cambiar la luminancia: así hierro,
+ * cobre y oro conservan un tinte cálido perceptible y el cobre (rosado) se
+ * distingue del oro (amarillo) de día y de noche.</p>
+ *
+ * <p>El metal sólido recién formado usa la MISMA dirección de croma y la misma
+ * luminancia de la tabla H3-F12 (conserva las cifras aprobadas sólido 1537 vs
+ * fundido 1600), de modo que al solidificar no hay salto de tono a gris: el
+ * líquido llega al solidus con ese tono y el sólido arranca exactamente con él
+ * y luego se enfría gradualmente.</p>
  */
 public final class ColorMetalFundido {
 
@@ -37,13 +37,20 @@ public final class ColorMetalFundido {
     /** Luminancia extra sobre la escala sólida a pleno brillo (0-255). */
     public static final double BRILLO_EXTRA_MAX = 1.4;
     /**
-     * Ganancia aditiva máxima (alfa 0-255) aplicada por {@code RenderMetalFundido}
-     * en una segunda pasada aditiva para sobrepasar el blanco del sólido cuando
-     * la base está muy iluminada (día). Es 0 en el solidus (continuidad).
+     * Ganancia aditiva máxima histórica (alfa 0-255). Desde la ronda 4 el
+     * renderer usa una sola pasada y el brillo ya va incluido en el tinte
+     * ({@link #argb}); la API se conserva para compatibilidad y pruebas.
      */
     public static final int ALFA_ADITIVO_MAX = 14;
     /** El azul de la pasada aditiva se atenúa para conservar el matiz amarillo-blanco. */
     public static final double ATENUACION_AZUL_ADITIVO = 0.35;
+    /**
+     * Amplitud (0-255) del desplazamiento de croma ortogonal a la luminancia
+     * que distingue cada metal sin alterar el brillo. 8 unidades bastan para
+     * separar claramente cobre (rosado) de oro (amarillo) y deja el hierro
+     * amarillo-blanco.
+     */
+    public static final double AMPLITUD_CROMA = 8.0;
 
     private static double luminancia(double r, double g, double b) {
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -63,7 +70,7 @@ public final class ColorMetalFundido {
         return x * x * (3.0 - 2.0 * x);
     }
 
-    /** Alfa 0..{@link #ALFA_ADITIVO_MAX} de la pasada aditiva del render de bloques. */
+    /** Alfa 0..{@link #ALFA_ADITIVO_MAX} de la antigua pasada aditiva (compatibilidad). */
     public static int alfaAditivo(double tempC, Material material) {
         return (int) Math.round(ALFA_ADITIVO_MAX * rampaBrilloLiquido(tempC, material));
     }
@@ -91,8 +98,9 @@ public final class ColorMetalFundido {
     }
 
     /**
-     * Fracción de color base: 0 en/bajo el solidus (idéntico al sólido) y
-     * sube linealmente hasta {@link #MEZCLA_BASE_MAX} en 150 °C por encima.
+     * Fracción de color base histórica: 0 en/bajo el solidus y sube linealmente
+     * hasta {@link #MEZCLA_BASE_MAX} a +40 °C. Se conserva la API (pruebas y
+     * documentación); el color actual usa {@link #desplazamientoCroma}.
      */
     public static double fraccionBase(double tempC, Material material) {
         if (!Double.isFinite(tempC)) return 0.0;
@@ -103,42 +111,78 @@ public final class ColorMetalFundido {
         return MEZCLA_BASE_MAX * f;
     }
 
-    /** Muestra RGBA del metal fundido a la temperatura dada. */
-    public static EscalaBrilloTermico.Muestra muestraFundida(double tempC, Material material, String materialId) {
-        EscalaBrilloTermico.Muestra inc = EscalaBrilloTermico.muestra(tempC, material);
-        if (inc.alfa() <= 0 || !Double.isFinite(tempC)) return inc;
-        double fusion = material != null ? material.fusionC() : 500.0;
-        double delta = tempC - fusion;
-        double f = fraccionBase(tempC, material);
+    /**
+     * Vector de croma (r,g,b) ortogonal a la luminancia, derivado del tinte
+     * base del metal y escalado a {@link #AMPLITUD_CROMA}. Se desvanece con la
+     * emisión (alfa/232) para no teñir metales fríos.
+     */
+    /** Buffer de trabajo por hilo: 4 salidas + 3 de croma + 1 temporal. */
+    private static final ThreadLocal<double[]> TRABAJO = ThreadLocal.withInitial(() -> new double[8]);
+
+    private static void calcular(double tempC, Material material, String materialId,
+                                 boolean liquido, double[] out) {
+        int inc = EscalaBrilloTermico.argb(tempC, material);
+        int alfa = (inc >>> 24) & 0xFF;
+        if (alfa <= 0 || !Double.isFinite(tempC)) {
+            // Sin emisión visible: conservar el RGB de la tabla (argb devuelve 0
+            // por debajo del umbral) para coherencia con muestraSolida/Fundida.
+            EscalaBrilloTermico.Muestra m = EscalaBrilloTermico.muestra(tempC, material);
+            out[0] = m.r();
+            out[1] = m.g();
+            out[2] = m.b();
+            out[3] = m.alfa();
+            return;
+        }
+        double ir = (inc >> 16) & 0xFF;
+        double ig = (inc >> 8) & 0xFF;
+        double ib = inc & 0xFF;
+        double lumInc = luminancia(ir, ig, ib);
+        // Croma ortogonal a la luminancia derivado del tinte base del metal.
         int base = tinteBase(materialId);
-        double br = (base >> 16) & 0xFF, bg = (base >> 8) & 0xFF, bb = base & 0xFF;
-        double r = inc.r() * (1.0 - f) + br * f;
-        double g = inc.g() * (1.0 - f) + bg * f;
-        double b = inc.b() * (1.0 - f) + bb * f;
-
-        // Luminancia objetivo en pantalla: en el solidus (delta<=0) coincide con
-        // el sólido efectivo (capa H3-F12 de alfa/255 sobre la base metálica);
-        // sube suavemente en 50 °C hasta escala + 1.4, siempre acotada a 255.
-        double lumInc = luminancia(inc.r(), inc.g(), inc.b());
-        double alfaSolido = inc.alfa() / 255.0;
-        double lumSolidus = alfaSolido * lumInc + (1.0 - alfaSolido) * BASE_SOLIDUS_NEUTRAL;
-        double lumPleno = Math.min(255.0, lumInc + BRILLO_EXTRA_MAX);
-        double rampa = rampaBrilloLiquido(tempC, material);
-        double objetivo = lumSolidus + (lumPleno - lumSolidus) * rampa;
-
+        double br = (base >> 16) & 0xFF;
+        double bg = (base >> 8) & 0xFF;
+        double bb = base & 0xFF;
+        double lb = luminancia(br, bg, bb);
+        double dr = br - lb, dg = bg - lb, db = bb - lb;
+        double maxPos = Math.max(dr, Math.max(dg, db));
+        double cr = 0.0, cg = 0.0, cb = 0.0;
+        if (maxPos > 1e-6) {
+            double esc = (AMPLITUD_CROMA * Math.min(1.0, Math.max(0, alfa) / 232.0)) / maxPos;
+            cr = dr * esc;
+            cg = dg * esc;
+            cb = db * esc;
+        }
+        double r, g, b, objetivo;
+        if (!liquido) {
+            // Sólido: misma luminancia de la tabla H3-F12 + croma del metal.
+            r = Math.min(255.0, ir + cr);
+            g = Math.min(255.0, ig + cg);
+            b = Math.min(255.0, ib + cb);
+            objetivo = lumInc;
+        } else {
+            // Líquido: luminancia objetivo (continua con el sólido en el
+            // solidus y sube suave hasta el brillo pleno) + croma del metal.
+            double af = alfa / 255.0;
+            double lumSolidus = af * lumInc + (1.0 - af) * BASE_SOLIDUS_NEUTRAL;
+            double lumPleno = Math.min(255.0, lumInc + BRILLO_EXTRA_MAX);
+            double rampa = rampaBrilloLiquido(tempC, material);
+            objetivo = lumSolidus + (lumPleno - lumSolidus) * rampa;
+            // Refuerzo leve de matiz al calentarse (sin cambiar la luminancia).
+            double refuerzo = 1.0 + 0.35 * rampa;
+            r = Math.min(255.0, objetivo + cr * refuerzo);
+            g = Math.min(255.0, objetivo + cg * refuerzo);
+            b = Math.min(255.0, objetivo + cb * refuerzo);
+        }
+        // Ajuste de luminancia sin asignar objetos.
         double actual = luminancia(r, g, b);
         if (actual > objetivo && actual > 0.0) {
-            // Bajar brillo sin cambiar el matiz (zona cercana al solidus).
             double k = objetivo / actual;
             r *= k;
             g *= k;
             b *= k;
         } else if (actual < objetivo) {
-            // Subir brillo: sumar de forma uniforme a los canales con margen y,
-            // cuando R/G saturan, completar por el canal restante. Conserva el
-            // matiz cálido (amarillo-blanco) sin pasar de 255 por canal.
             double deficit = objetivo - actual;
-            for (int it = 0; it < 6 && deficit > 0.01; it++) {
+            for (int it = 0; it < 8 && deficit > 0.01; it++) {
                 double peso = 0.0;
                 if (r < 255.0) peso += 0.2126;
                 if (g < 255.0) peso += 0.7152;
@@ -151,59 +195,54 @@ public final class ColorMetalFundido {
                 deficit = objetivo - luminancia(r, g, b);
             }
         }
-        return new EscalaBrilloTermico.Muestra(canal(r), canal(g), canal(b), inc.alfa());
+        out[0] = Math.max(0.0, Math.min(255.0, r));
+        out[1] = Math.max(0.0, Math.min(255.0, g));
+        out[2] = Math.max(0.0, Math.min(255.0, b));
+        out[3] = alfa;
     }
 
     /**
-     * ARGB empaquetado para render (alfa de la escala H3-F12). Ronda 1 del
-     * fix: versión sin asignaciones (no crea objetos {@code Muestra}) para el
-     * camino de render por frame.
+     * Muestra RGBA del metal fundido a la temperatura dada.
      */
-    public static int argb(double tempC, Material material, String materialId) {
-        int inc = EscalaBrilloTermico.argb(tempC, material);
-        int alfa = (inc >>> 24) & 0xFF;
-        if (alfa <= 0 || !Double.isFinite(tempC)) return inc;
-        double f = fraccionBase(tempC, material);
-        int base = tinteBase(materialId);
-        double br = (base >> 16) & 0xFF, bg = (base >> 8) & 0xFF, bb = base & 0xFF;
-        double r = ((inc >> 16) & 0xFF) * (1.0 - f) + br * f;
-        double g = ((inc >> 8) & 0xFF) * (1.0 - f) + bg * f;
-        double b = (inc & 0xFF) * (1.0 - f) + bb * f;
-
-        double lumInc = luminancia((inc >> 16) & 0xFF, (inc >> 8) & 0xFF, inc & 0xFF);
-        double alfaSolido = alfa / 255.0;
-        double lumSolidus = alfaSolido * lumInc + (1.0 - alfaSolido) * BASE_SOLIDUS_NEUTRAL;
-        double lumPleno = Math.min(255.0, lumInc + BRILLO_EXTRA_MAX);
-        double rampa = rampaBrilloLiquido(tempC, material);
-        double objetivo = lumSolidus + (lumPleno - lumSolidus) * rampa;
-
-        double actual = luminancia(r, g, b);
-        if (actual > objetivo && actual > 0.0) {
-            double k = objetivo / actual;
-            r *= k;
-            g *= k;
-            b *= k;
-        } else if (actual < objetivo) {
-            double deficit = objetivo - actual;
-            for (int it = 0; it < 6 && deficit > 0.01; it++) {
-                double peso = 0.0;
-                if (r < 255.0) peso += 0.2126;
-                if (g < 255.0) peso += 0.7152;
-                if (b < 255.0) peso += 0.0722;
-                if (peso <= 0.0) break;
-                double add = deficit / peso;
-                if (r < 255.0) r += Math.min(add, 255.0 - r);
-                if (g < 255.0) g += Math.min(add, 255.0 - g);
-                if (b < 255.0) b += Math.min(add, 255.0 - b);
-                deficit = objetivo - luminancia(r, g, b);
-            }
-        }
-        return (alfa << 24) | (canal(r) << 16) | (canal(g) << 8) | canal(b);
+    public static EscalaBrilloTermico.Muestra muestraFundida(double tempC, Material material, String materialId) {
+        double[] c = TRABAJO.get();
+        calcular(tempC, material, materialId, true, c);
+        return new EscalaBrilloTermico.Muestra(canal(c[0]), canal(c[1]), canal(c[2]), (int) c[3]);
     }
 
-    /** RGB opaco 0xRRGGBB para tintes de bloque/ítem. */
+    /** Muestra RGBA para la capa térmica de un bloque sólido/parcial (misma luminancia H3-F12). */
+    public static EscalaBrilloTermico.Muestra muestraSolida(double tempC, Material material, String materialId) {
+        double[] c = TRABAJO.get();
+        calcular(tempC, material, materialId, false, c);
+        return new EscalaBrilloTermico.Muestra(canal(c[0]), canal(c[1]), canal(c[2]), (int) c[3]);
+    }
+
+    /**
+     * ARGB empaquetado para render líquido (alfa de la escala H3-F12). sin asignaciones en el camino de render (no crea objetos {@code Muestra}
+     * por celda, usa buffer por hilo). Una sola pasada: el brillo pleno ya
+     * está integrado en el tinte.
+     */
+    public static int argb(double tempC, Material material, String materialId) {
+        double[] c = TRABAJO.get();
+        calcular(tempC, material, materialId, true, c);
+        return (canal(c[3]) << 24) | (canal(c[0]) << 16) | (canal(c[1]) << 8) | canal(c[2]);
+    }
+
+    /** ARGB empaquetado para la capa térmica de sólidos y bloques parciales. */
+    public static int argbSolido(double tempC, Material material, String materialId) {
+        double[] c = TRABAJO.get();
+        calcular(tempC, material, materialId, false, c);
+        return (canal(c[3]) << 24) | (canal(c[0]) << 16) | (canal(c[1]) << 8) | canal(c[2]);
+    }
+
+    /** RGB opaco 0xRRGGBB para tintes de bloque/ítem (líquido). */
     public static int rgb(double tempC, Material material, String materialId) {
         return muestraFundida(tempC, material, materialId).rgb();
+    }
+
+    /** RGB opaco 0xRRGGBB de la capa térmica sólida (con el croma del metal). */
+    public static int rgbSolido(double tempC, Material material, String materialId) {
+        return muestraSolida(tempC, material, materialId).rgb();
     }
 
     /** Color de alma del cucharón: solo RGB; si está vacío devuelve el interior oscuro. */

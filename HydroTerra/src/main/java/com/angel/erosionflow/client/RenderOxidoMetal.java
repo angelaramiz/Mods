@@ -132,6 +132,16 @@ public final class RenderOxidoMetal {
             int verde = (rgb >> 8) & 0xFF;
             int azul = rgb & 0xFF;
             int alfa = Math.max(1, Math.min(255, Math.round(cobertura(ox) * 255f)));
+            // H3-F14 fix ronda 4: mientras el metal sigue incandescente la
+            // costra no puede tapar el brillo térmico (el sólido recién
+            // solidificado debe conservar el tono/luminancia del líquido).
+            double tempOc = ClientCalorCache.temperatura(POS);
+            if (tempOc > 400.0) {
+                int aTerm = com.angel.erosionflow.temperatura.EscalaBrilloTermico
+                        .muestra(tempOc, material).alfa();
+                double velo = 1.0 - 0.92 * Math.min(1.0, aTerm / 232.0);
+                alfa = Math.max(1, (int) Math.round(alfa * velo));
+            }
             if (vc == null) vc = buffers.getBuffer(TIPO);
 
             float alto = 1.0f;

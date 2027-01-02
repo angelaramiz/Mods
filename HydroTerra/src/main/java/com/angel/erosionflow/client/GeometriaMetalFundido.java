@@ -111,6 +111,72 @@ public final class GeometriaMetalFundido {
     }
 
     /**
+     * H3-F14 fix ronda 4: visibilidad vertical de un vóxel suelto contra las
+     * celdas de arriba/abajo. Un vóxel de la capa superior se oculta contra la
+     * capa 0 del vecino de arriba si éste ocupa esa columna; la cara inferior
+     * solo puede tocar el techo del vecino de abajo si éste llena su capa 8
+     * (vóxel superior en la misma columna).
+     */
+    public static boolean voxelCaraVisibleVertical(int pepitas, int capa, int x, int z, int cara,
+                                                   int vecinoArriba, int vecinoAbajo) {
+        if (cara == 1) return !ocupa(vecinoArriba, 0, x, z);
+        if (cara == 0) return !ocupa(vecinoAbajo, CAPAS - 1, x, z);
+        return true;
+    }
+
+    /**
+     * H3-F14 fix ronda 4: culling completo de una cara del prisma fundido,
+     * incluyendo las caras tapa/base (antes siempre dibujadas) y los vecinos
+     * opacos (suelo, bloques sólidos). Un vecino lateral con capas completas
+     * suficientes tapa toda la cara; hasta 9 capas (81 pepitas) del vecino de
+     * abajo hacen falta para tapar la base, mientras que 1 capa (9 pepitas)
+     * del vecino de arriba ya tapa la tapa si la celda no tiene resto suelto.
+     */
+    public static boolean prismaCaraTapada(int pepitas, int cara,
+                                           int vecinoMismoNivel, boolean vecinoMismoNivelOpaco,
+                                           int vecinoArriba, boolean vecinoArribaOpaco,
+                                           int vecinoAbajo, boolean vecinoAbajoOpaco) {
+        int n = normalizar(pepitas);
+        int full = capasCompletas(n);
+        if (full <= 0) return false;
+        if (cara >= 2) {
+            if (vecinoMismoNivelOpaco) return true;
+            return capasCompletas(vecinoMismoNivel) >= full;
+        }
+        if (cara == 1) {
+            // La tapa del prisma queda a la vista si hay vóxeles sueltos encima
+            // (ellos cubren solo parte del footprint).
+            if (restoSuperior(n) > 0) return false;
+            if (vecinoArribaOpaco) return true;
+            return capasCompletas(vecinoArriba) >= 1;
+        }
+        // cara 0 (base): solo un vecino inferior lleno (9 capas) o sólido la tapa.
+        if (vecinoAbajoOpaco) return true;
+        return capasCompletas(vecinoAbajo) >= CAPAS;
+    }
+
+    /**
+     * H3-F14 fix ronda 4: descarta caras traseras respecto a la cámara antes
+     * de escribir vértices (el GPU ya las descartaría con CULL, pero así se
+     * ahorran transformación, color y ancho de banda de vértices).
+     * {@code dxCam} = camX - blockX, etc.; la cara se dibuja si la cámara está
+     * en su semieje exterior (plano de la cara incluido).
+     */
+    public static boolean caraFrenteCamara(int cara, double dxCam, double dyCam, double dzCam,
+                                           float x0, float y0, float z0,
+                                           float x1, float y1, float z1) {
+        return switch (cara) {
+            case 0 -> dyCam < y0;
+            case 1 -> dyCam > y1;
+            case 2 -> dzCam < z0;
+            case 3 -> dzCam > z1;
+            case 4 -> dxCam < x0;
+            case 5 -> dxCam > x1;
+            default -> true;
+        };
+    }
+
+    /**
      * Número exacto de quads que dibuja una celda en un pase (prisma fundido
      * + vóxeles sueltos de la capa superior, ya con culling interno y entre
      * celdas). Sirve para pruebas unitarias de geometría.

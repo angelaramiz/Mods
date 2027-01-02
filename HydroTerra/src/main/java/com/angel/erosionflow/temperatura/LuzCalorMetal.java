@@ -35,6 +35,15 @@ public final class LuzCalorMetal {
 
     private static final Map<ServerLevel, Map<Long, BlockPos>> LUCES = new WeakHashMap<>();
     private static final Map<ServerLevel, Map<Long, Integer>> NIVELES = new WeakHashMap<>();
+    /**
+     * H3-F14 fix ronda 4: luces de transición de sólidos recién solidificados.
+     * Se encienden con el mismo nivel 11 del bloque fundido en el tick de la
+     * solidificación y bajan de nivel conforme se enfría el sólido, para que
+     * la luz del piso no desaparezca de golpe.
+     */
+    private static final Map<ServerLevel, Map<Long, BlockPos>> LUCES_TRANSICION = new WeakHashMap<>();
+    private static final Map<ServerLevel, Map<Long, Integer>> NIVELES_TRANSICION = new WeakHashMap<>();
+    public static final int NIVEL_MAX_TRANSICION = 11;
     private static final Direction[] CANDIDATOS = {
             Direction.UP, Direction.DOWN, Direction.NORTH,
             Direction.SOUTH, Direction.EAST, Direction.WEST
@@ -121,6 +130,116 @@ public final class LuzCalorMetal {
         }
     }
 
+    /** Nivel de luz (0..11) del sólido caliente; 11 en el solidus, baja con el brillo. */
+    public static int nivelTransicion(double tempC, Material material) {
+        return EscalaBrilloTermico.nivelLuz(tempC, material, NIVEL_MAX_TRANSICION);
+    }
+
+    /** Registra una celda recién solidificada para su luz gradual. */
+    public static void registrarTransicion(ServerLevel sl, BlockPos pos) {
+        if (sl == null || pos == null) return;
+        LUCES_TRANSICION.computeIfAbsent(sl, k -> new HashMap<>());
+        NIVELES_TRANSICION.computeIfAbsent(sl, k -> new HashMap<>());
+        encenderTransicion(sl, pos);
+    }
+
+    /**
+     * Actualiza las luces de sólidos recién solidificados: mismo nivel que el
+     * bloque fundido (11) al solidificar y descenso gradual según
+     * {@link EscalaBrilloTermico#nivelLuz}. Se llama cada tick; solo toca las
+     * entradas registradas.
+     */
+    public static void actualizarTransicion(ServerLevel sl, long ahora) {
+        Map<Long, BlockPos> puestas = LUCES_TRANSICION.get(sl);
+        if (puestas == null || puestas.isEmpty()) return;
+        MapaCalor mapa = MapaCalor.get(sl);
+        double vel = EFConfig.velocidadTermica();
+        Map<Long, Integer> niveles = NIVELES_TRANSICION.computeIfAbsent(sl, k -> new HashMap<>());
+        java.util.Iterator<Map.Entry<Long, BlockPos>> itL = puestas.entrySet().iterator();
+        while (itL.hasNext()) {
+            Map.Entry<Long, BlockPos> e = itL.next();
+            long clave = e.getKey();
+            BlockPos metal = BlockPos.of(clave);
+            MapaCalor.Entrada dato = mapa.entradas().get(clave);
+            if (dato == null || !sl.isLoaded(metal)) {
+                retirarLuz(sl, e.getValue());
+                itL.remove();
+                niveles.remove(clave);
+                continue;
+            }
+            BlockState st = sl.getBlockState(metal);
+            String id = TemperaturaMundo.idBloque(st);
+            if (!CalorMetal.esBloqueMetal(id)) {
+                retirarLuz(sl, e.getValue());
+                itL.remove();
+                niveles.remove(clave);
+                continue;
+            }
+            Material m = materialDeBloque(id);
+            if (m == null) {
+                retirarLuz(sl, e.getValue());
+                itL.remove();
+                niveles.remove(clave);
+                continue;
+            }
+            double t = MapaCalor.temperaturaActual(dato, ahora, vel);
+            int nivel = nivelTransicion(t, m);
+            BlockPos luz = e.getValue();
+            // La fuente colocada sobre el bloque está un paso más lejos del
+            // piso que el bloque fundido original: +1 de nivel compensa esa
+            // distancia para que el piso no dé un salto al solidificar.
+            if (nivel > 0 && luz.getY() > metal.getY()) nivel = Math.min(15, nivel + 2);
+            if (nivel <= 0) {
+                retirarLuz(sl, e.getValue());
+                itL.remove();
+                niveles.remove(clave);
+                continue;
+            }
+            BlockState ls = sl.getBlockState(luz);
+            if (!(ls.getBlock() instanceof LightBlock)) {
+                itL.remove();
+                niveles.remove(clave);
+                continue;
+            }
+            Integer anterior = niveles.get(clave);
+            if (anterior != null && anterior == nivel) continue;
+            sl.setBlock(luz, Blocks.LIGHT.defaultBlockState()
+                    .setValue(LightBlock.LEVEL, Math.max(1, Math.min(15, nivel))), 2);
+            niveles.put(clave, nivel);
+        }
+    }
+
+    /** Coloca la luz inicial de una posición recién solidificada (mismo tick). */
+    public static void encenderTransicion(ServerLevel sl, BlockPos metal) {
+        if (sl == null || metal == null) return;
+        long clave = metal.asLong();
+        Map<Long, BlockPos> puestas = LUCES_TRANSICION.computeIfAbsent(sl, k -> new HashMap<>());
+        Map<Long, Integer> niveles = NIVELES_TRANSICION.computeIfAbsent(sl, k -> new HashMap<>());
+        if (puestas.containsKey(clave)) return;
+        MapaCalor.Entrada dato = MapaCalor.get(sl).entradas().get(clave);
+        if (dato == null) return;
+        String id = TemperaturaMundo.idBloque(sl.getBlockState(metal));
+        Material m = materialDeBloque(id);
+        if (m == null) return;
+        double t = MapaCalor.temperaturaActual(dato, sl.getGameTime(), EFConfig.velocidadTermica());
+        int nivel = nivelTransicion(t, m);
+        if (nivel <= 0) return;
+        BlockPos luz = buscarHueco(sl, metal, puestas);
+        if (luz == null) return;
+        if (luz.getY() > metal.getY()) nivel = Math.min(15, nivel + 2);
+        sl.setBlock(luz, Blocks.LIGHT.defaultBlockState()
+                .setValue(LightBlock.LEVEL, Math.max(1, Math.min(15, nivel))), 2);
+        puestas.put(clave, luz);
+        niveles.put(clave, nivel);
+    }
+
+    private static void apagarTransicion(ServerLevel sl) {
+        Map<Long, BlockPos> puestas = LUCES_TRANSICION.remove(sl);
+        NIVELES_TRANSICION.remove(sl);
+        if (puestas == null) return;
+        for (BlockPos p : puestas.values()) retirarLuz(sl, p);
+    }
+
     private static BlockPos buscarHueco(ServerLevel sl, BlockPos metal, Map<Long, BlockPos> puestas) {
         for (Direction dir : CANDIDATOS) {
             BlockPos cand = metal.relative(dir);
@@ -142,12 +261,32 @@ public final class LuzCalorMetal {
     public static void apagar(ServerLevel sl) {
         Map<Long, BlockPos> puestas = LUCES.remove(sl);
         NIVELES.remove(sl);
-        if (puestas == null) return;
-        for (BlockPos p : puestas.values()) retirarLuz(sl, p);
+        if (puestas != null) {
+            for (BlockPos p : puestas.values()) retirarLuz(sl, p);
+        }
+        apagarTransicion(sl);
     }
 
     public static void quitarChunk(ServerLevel sl, ChunkPos cp) {
         Map<Long, BlockPos> puestas = LUCES.get(sl);
+        // H3-F14 fix ronda 4: quitar también luces de transición del chunk.
+        Map<Long, BlockPos> trans = LUCES_TRANSICION.get(sl);
+        if (trans != null && !trans.isEmpty()) {
+            Map<Long, Integer> nivT = NIVELES_TRANSICION.get(sl);
+            java.util.Iterator<Map.Entry<Long, BlockPos>> itT = trans.entrySet().iterator();
+            while (itT.hasNext()) {
+                Map.Entry<Long, BlockPos> e = itT.next();
+                BlockPos metal = BlockPos.of(e.getKey());
+                BlockPos luz = e.getValue();
+                boolean mismoChunk = (metal.getX() >> 4) == cp.x && (metal.getZ() >> 4) == cp.z
+                        || (luz.getX() >> 4) == cp.x && (luz.getZ() >> 4) == cp.z;
+                if (mismoChunk) {
+                    retirarLuz(sl, luz);
+                    itT.remove();
+                    if (nivT != null) nivT.remove(e.getKey());
+                }
+            }
+        }
         if (puestas == null || puestas.isEmpty()) return;
         Map<Long, Integer> niveles = NIVELES.get(sl);
         Iterator<Map.Entry<Long, BlockPos>> it = puestas.entrySet().iterator();

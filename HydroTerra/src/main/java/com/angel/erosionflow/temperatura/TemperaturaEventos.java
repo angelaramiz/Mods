@@ -48,6 +48,8 @@ import java.util.WeakHashMap;
 public class TemperaturaEventos {
 
     /** Solo item entities relevantes (con temperatura o material convertible). */
+    private static final Set<ServerLevel> PENDIENTE_SYNC_SOLIDO =
+            Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>()));
     private static final Map<ServerLevel, Set<ItemEntity>> SUELTOS =
             Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<ItemEntity, Boolean> EN_AGUA =
@@ -129,7 +131,22 @@ public class TemperaturaEventos {
             LuzCalorMetal.actualizar(sl);
         }
         FundidosActivos.tick(sl, ahora);
-        if (ahora % 20L == 0L) SincronizacionCalor.enviar(sl, ahora);
+        // H3-F14 fix ronda 4: la luz de los sólidos recién formados baja
+        // gradualmente acorde con su temperatura (cada tick, solo registradas).
+        LuzCalorMetal.actualizarTransicion(sl, ahora);
+        // Si algo solidificó, el HeatSync+MetalSync sale en el tick siguiente:
+        // así el cliente ya recibió el cambio de bloque (y su caché térmica
+        // todavía tiene la temperatura líquida predicha) y no hay fotogramas
+        // vacíos ni grises en la costura líquido→sólido.
+        boolean enviarPendiente = PENDIENTE_SYNC_SOLIDO.remove(sl);
+        if (FundidosActivos.consumirSolidificacion(sl)) {
+            PENDIENTE_SYNC_SOLIDO.add(sl);
+        }
+        if (enviarPendiente) {
+            if (!sl.players().isEmpty()) SincronizacionCalor.enviar(sl, ahora);
+        } else if (ahora % 20L == 0L) {
+            SincronizacionCalor.enviar(sl, ahora);
+        }
         Set<ItemEntity> set = SUELTOS.get(sl);
         if (set == null || set.isEmpty()) return;
         if (ahora % 5L != 0L) return;

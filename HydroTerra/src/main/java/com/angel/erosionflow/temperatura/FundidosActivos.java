@@ -122,6 +122,9 @@ public final class FundidosActivos {
 
     private static final Map<ServerLevel, Registro> REGISTROS =
             Collections.synchronizedMap(new WeakHashMap<>());
+    /** Niveles donde hubo al menos una solidificación en el tick actual. */
+    private static final Set<ServerLevel> SOLIDIFICADOS =
+            Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
     private static volatile long msUltimoTick = 0;
     private static volatile long celdasProcesadas = 0;
@@ -697,6 +700,7 @@ public final class FundidosActivos {
                 quitarActiva(r, pos);
             }
         }
+        SOLIDIFICADOS.add(sl);
         if (pepitas >= MasaFundido.PEPITAS_POR_BLOQUE) {
             ResourceLocation key = new ResourceLocation(MetalFundido.idBloqueAlSolidificar(materialId));
             Block solido = ForgeRegistries.BLOCKS.getValue(key);
@@ -709,6 +713,8 @@ public final class FundidosActivos {
                 }
                 guardarOxidacionSolido(sl, pos, materialId, 1296.0, oxidacion,
                         perdida, perdidaBase);
+                // H3-F14 fix ronda 4: luz gradual del sólido recién formado.
+                LuzCalorMetal.registrarTransicion(sl, pos);
             } else {
                 sl.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                 FundicionMetal.soltarPiezas(sl, pos, materialId, pepitas);
@@ -727,6 +733,7 @@ public final class FundidosActivos {
                 }
                 guardarOxidacionSolido(sl, pos, materialId, MetalPepitas.mb(p),
                         oxidacion, perdida, perdidaBase);
+                LuzCalorMetal.registrarTransicion(sl, pos);
             } else {
                 sl.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                 FundicionMetal.soltarPiezas(sl, pos, materialId, pepitas);
@@ -756,6 +763,11 @@ public final class FundidosActivos {
     // ---------------------------------------------------------------
     // Métricas
     // ---------------------------------------------------------------
+    /** true si en el nivel hubo una solidificación desde la última consulta. */
+    public static boolean consumirSolidificacion(ServerLevel sl) {
+        return SOLIDIFICADOS.remove(sl);
+    }
+
     public static long msUltimoTick() { return msUltimoTick; }
     public static long celdasProcesadas() { return celdasProcesadas; }
     public static long ticksProcesados() { return ticksProcesados; }

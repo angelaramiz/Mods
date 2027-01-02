@@ -1,5 +1,6 @@
 package com.angel.erosionflow.client;
 
+import com.angel.erosionflow.temperatura.ModeloTermicoCliente;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 
@@ -11,9 +12,10 @@ import java.util.Map;
  * temperatura suavizada) para el render 3×3×9. Sin datos para celdas frías,
  * vacías o solidificadas.
  *
- * <p>H3-F19 fix ronda 1: mapa primitivo (sin boxeo de {@code Long}) para las
- * consultas de vecinos durante el render y una instantánea en arreglo que se
- * reconstruye solo al recibir datos; el camino por frame no asigna objetos.</p>
+ * <p>H3-F14 fix ronda 4: entre sincronizaciones (cada 20 ticks) la
+ * temperatura se predice con el mismo enfriamiento exponencial del servidor
+ * ({@link ModeloTermicoCliente}), de modo que el color y el brillo bajan de
+ * forma continua mientras el bloque sigue líquido.</p>
  */
 public final class ClientMetalCache {
     public static final class Entrada {
@@ -21,30 +23,31 @@ public final class ClientMetalCache {
         public int pepitas;
         public double objetivo;
         public double mostrada;
-        // H3-F19 fix ronda 1: caché de render reutilizada entre los dos pases
-        // y entre frames mientras el bloque y la temperatura de color no cambien.
+        public final ModeloTermicoCliente modelo = new ModeloTermicoCliente();
+        // Caché de render reutilizada entre frames mientras el bloque y la
+        // temperatura de color no cambien.
         public com.angel.erosionflow.blocks.MoltenMetalBlock bloque;
         public String materialId = "";
         public com.angel.erosionflow.materiales.Material material;
         public double colorTemp = Double.NaN;
         public int argb;
-        public int alfaAd;
-        public int addRojo;
-        public int addVerde;
-        public int addAzul;
-        public int vecinoOeste, vecinoEste, vecinoNorte, vecinoSur;
-        public long frameVisible = -1L;
+        /** Fantasma de un tick de costura: celda que dejó de llegar en MetalSync
+         * pero cuyo bloque aún puede verse como MoltenMetalBlock un fotograma. */
+        public boolean fantasma;
+        public long genSync;
 
         Entrada(long clave, int pepitas, double temp) {
             this.clave = clave;
             this.pepitas = pepitas;
             this.objetivo = temp;
             this.mostrada = temp;
+            this.modelo.solicitar(temp, ModeloTermicoCliente.tauLiquidoPorDefecto(), true);
         }
     }
 
     private static final Long2ObjectOpenHashMap<Entrada> CELDAS = new Long2ObjectOpenHashMap<>();
     private static Entrada[] instantanea = new Entrada[0];
+    private static long syncGen = 0L;
 
     private ClientMetalCache() {}
 
@@ -54,6 +57,7 @@ public final class ClientMetalCache {
 
     public static void reemplazar(Map<Long, int[]> pepitas, Map<Long, Double> temps) {
         boolean cambio = false;
+        long gen = ++syncGen;
         if ((pepitas == null || pepitas.isEmpty()) && (temps == null || temps.isEmpty())) {
             if (!CELDAS.isEmpty()) {
                 CELDAS.clear();
@@ -68,11 +72,25 @@ public final class ClientMetalCache {
             int[] p = pepitas == null ? null : pepitas.get(clave);
             Double t = temps == null ? null : temps.get(clave);
             if (p == null || p[0] <= 0 || t == null || t <= 20.5) {
-                it.remove();
-                cambio = true;
+                Entrada v = e.getValue();
+                if (!v.fantasma && v.pepitas > 0) {
+                    // Fantasma de costura: conserva la última celda un ciclo
+                    // para no dejar un fotograma vacío si MetalSync llega antes
+                    // que el cambio de bloque a sólido.
+                    v.fantasma = true;
+                    v.genSync = gen;
+                    cambio = true;
+                } else if (gen - v.genSync >= 2) {
+                    it.remove();
+                    cambio = true;
+                }
             } else {
-                e.getValue().pepitas = p[0];
-                e.getValue().objetivo = t;
+                Entrada v = e.getValue();
+                v.pepitas = p[0];
+                v.objetivo = t;
+                v.fantasma = false;
+                v.genSync = gen;
+                v.modelo.solicitar(t, ModeloTermicoCliente.tauLiquidoPorDefecto(), true);
             }
         }
         if (pepitas != null) {
@@ -83,7 +101,9 @@ public final class ClientMetalCache {
                 if (t == null || t <= 20.5) continue;
                 Entrada e = CELDAS.get(clave);
                 if (e == null) {
-                    CELDAS.put(clave, new Entrada(clave, n.getValue()[0], t));
+                    Entrada nueva = new Entrada(clave, n.getValue()[0], t);
+                    nueva.genSync = gen;
+                    CELDAS.put(clave, nueva);
                     cambio = true;
                 }
             }
@@ -91,18 +111,22 @@ public final class ClientMetalCache {
         if (cambio) reconstruirInstantanea();
     }
 
-    public static void avanzarSuavizado(double dtSeg) {
+    /**
+     * Avanza la predicción hasta el tick continuo dado y actualiza
+     * {@code mostrada}. Sin asignaciones por entrada ni por fotograma.
+     */
+    public static void avanzarSuavizado(double tickNow) {
         Entrada[] vistas = instantanea;
-        if (vistas.length == 0) return;
-        double dt = Math.max(0.0, Math.min(0.25, dtSeg));
-        if (dt <= 0.0) return;
-        double factor = 1.0 - Math.exp(-dt / 0.35);
         for (int i = 0; i < vistas.length; i++) {
             Entrada e = vistas[i];
-            double d = e.objetivo - e.mostrada;
-            if (Math.abs(d) < 0.02) e.mostrada = e.objetivo;
-            else e.mostrada += d * factor;
+            if (e.fantasma) continue;
+            e.mostrada = e.modelo.avanzarYMostrar(tickNow);
         }
+    }
+
+    /** Compatibilidad con la firma anterior basada en segundos. */
+    public static void avanzarSuavizado(double dtSeg, double tickNow) {
+        avanzarSuavizado(tickNow);
     }
 
     /** Instantánea para iterar en el render sin crear iteradores ni cajas. */
@@ -113,12 +137,13 @@ public final class ClientMetalCache {
     /** Pepitas de una celda por clave de posición, sin boxear {@code Long}. */
     public static int pepitasEn(long clave) {
         Entrada e = CELDAS.get(clave);
-        return e == null ? 0 : e.pepitas;
+        return e == null || e.fantasma ? 0 : e.pepitas;
     }
 
     public static void clear() {
         CELDAS.clear();
         instantanea = new Entrada[0];
+        syncGen = 0L;
     }
 
     public static void quitarChunk(int chunkX, int chunkZ) {

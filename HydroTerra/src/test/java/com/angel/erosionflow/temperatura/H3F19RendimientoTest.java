@@ -123,7 +123,7 @@ public class H3F19RendimientoTest extends BootstrapTest {
         assertTrue("textura animada nueva en el render", render.contains("metal_animada"));
         assertTrue("geometría 3×3×9 precomputada y fusionada",
                 render.contains("GeometriaMetalFundido") && render.contains("capasCompletas")
-                        && render.contains("prismaCaraCubierta") && render.contains("voxelCaraVisible"));
+                        && render.contains("prismaCaraTapada") && render.contains("voxelCaraVisible"));
         assertTrue("color H3-F12", render.contains("ColorMetalFundido.argb"));
         String geom = Files.readString(Paths.get("src/main/java/com/angel/erosionflow/client",
                 "GeometriaMetalFundido.java"), StandardCharsets.UTF_8);

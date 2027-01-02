@@ -7,12 +7,15 @@ import com.angel.erosionflow.materiales.Material;
 import com.angel.erosionflow.materiales.Materiales;
 import com.angel.erosionflow.materiales.TablaMateriales;
 import com.angel.erosionflow.temperatura.CalorMetal;
-import com.angel.erosionflow.temperatura.EscalaBrilloTermico;
+import com.angel.erosionflow.temperatura.ColorMetalFundido;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -48,7 +51,29 @@ public final class RenderCalorMetal {
 
     public static final ResourceLocation TEXTURA =
             new ResourceLocation(ErosionFlow.MODID, "textures/block/metal_overlay_brillo.png");
-    private static final RenderType TIPO = RenderType.entityTranslucentEmissive(TEXTURA);
+    /** H3-F14 fix ronda 4: capa emisiva realmente sin luz direccional (shader de haz). */
+    private static final class Estados extends RenderStateShard {
+        private Estados() { super("erosionflow_calor_estados", () -> {}, () -> {}); }
+        static ShaderStateShard beacon() { return RENDERTYPE_BEACON_BEAM_SHADER; }
+        static TextureStateShard textura() { return new TextureStateShard(TEXTURA, false, false); }
+        static TransparencyStateShard translucida() { return TRANSLUCENT_TRANSPARENCY; }
+        static DepthTestStateShard lequal() { return LEQUAL_DEPTH_TEST; }
+        static CullStateShard sinCull() { return NO_CULL; }
+        static WriteMaskStateShard soloColor() { return COLOR_WRITE; }
+    }
+    private static final RenderType TIPO = RenderType.create(
+            "erosionflow_calor_metal",
+            DefaultVertexFormat.BLOCK,
+            VertexFormat.Mode.QUADS,
+            256, false, true,
+            RenderType.CompositeState.builder()
+                    .setShaderState(Estados.beacon())
+                    .setTextureState(Estados.textura())
+                    .setTransparencyState(Estados.translucida())
+                    .setDepthTestState(Estados.lequal())
+                    .setCullState(Estados.sinCull())
+                    .setWriteMaskState(Estados.soloColor())
+                    .createCompositeState(false));
     private static final double DIST_MAX_SQ = 56.0 * 56.0;
     private static final float A = -0.004f;
     private static final float B = 1.004f;
@@ -84,7 +109,7 @@ public final class RenderCalorMetal {
     private static long ultimoNanos;
     private static ClientLevel nivelAnterior;
 
-    private record DatosBloque(Material material) {}
+    private record DatosBloque(Material material, String materialId) {}
 
     private RenderCalorMetal() {}
 
@@ -99,13 +124,13 @@ public final class RenderCalorMetal {
         ResourceLocation key = ForgeRegistries.BLOCKS.getKey(block);
         if (block instanceof com.angel.erosionflow.blocks.MetalParcialBlock parcial) {
             Material m = tabla.porId(parcial.materialId()).orElse(null);
-            if (m != null && m.esMetalElaborado()) datos = new DatosBloque(m);
+            if (m != null && m.esMetalElaborado()) datos = new DatosBloque(m, parcial.materialId());
         } else if (key != null) {
             String id = key.toString();
             AsociacionMaterial a = Materiales.asociacionDe(id).orElse(null);
             if (a != null && (a.forma() == FormaMaterial.BLOQUE || a.forma() == FormaMaterial.MARCO)) {
                 Material m = tabla.porId(a.materialId()).orElse(null);
-                if (m != null && m.esMetalElaborado()) datos = new DatosBloque(m);
+                if (m != null && m.esMetalElaborado()) datos = new DatosBloque(m, a.materialId());
             }
         }
         CACHE.put(block, datos);
@@ -124,9 +149,9 @@ public final class RenderCalorMetal {
         }
 
         long ahoraNanos = System.nanoTime();
-        double dt = ultimoNanos == 0L ? 0.0 : (ahoraNanos - ultimoNanos) * 1e-9;
         ultimoNanos = ahoraNanos;
-        ClientCalorCache.avanzarSuavizado(dt);
+        double tickNow = mc.level.getGameTime() + event.getPartialTick();
+        ClientCalorCache.avanzarSuavizado(tickNow);
 
         Vec3 cam = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
@@ -145,7 +170,9 @@ public final class RenderCalorMetal {
             BlockState state = mc.level.getBlockState(POS);
             DatosBloque datos = datosDe(state.getBlock());
             if (datos == null) continue;
-            int argb = EscalaBrilloTermico.argb(temp, datos.material());
+            // H3-F14 fix ronda 4: misma curva de color/croma que el líquido en el
+            // solidus (sin salto a gris al solidificar) y misma luminancia H3-F12.
+            int argb = ColorMetalFundido.argbSolido(temp, datos.material(), datos.materialId());
             int alfa = (argb >>> 24) & 0xFF;
             if (state.getBlock() instanceof com.angel.erosionflow.blocks.MetalParcialBlock && alfa > 0) {
                 // H3-F17: en la plancha/salpicadura el color caliente debe leerse nítido
@@ -170,7 +197,10 @@ public final class RenderCalorMetal {
             for (int cara = 0; cara < 6; cara++) {
                 VECINO.setWithOffset(POS, DIRS[cara]);
                 BlockState vecino = mc.level.getBlockState(VECINO);
-                if (vecino.isSolidRender(mc.level, VECINO)) continue;
+                // H3-F14 fix ronda 4: el bloque de luz técnica de la
+                // transición no debe tapar la cara emisiva del sólido.
+                if (!(vecino.getBlock() instanceof net.minecraft.world.level.block.LightBlock)
+                        && vecino.isSolidRender(mc.level, VECINO)) continue;
                 float[][] v = CARAS[cara];
                 float[] n = NORMALES[cara];
                 for (int k = 0; k < 4; k++) {
@@ -189,7 +219,8 @@ public final class RenderCalorMetal {
             dibujado = true;
         }
         if (dibujado) buffers.endBatch(TIPO);
-        // H3-F20: la costra de óxido se superpone al brillo térmico H3-F12.
+        // H3-F20: la costra de óxido se superpone al brillo térmico H3-F12
+        // (RenderOxidoMetal la atenúa mientras el metal sigue incandescente).
         RenderOxidoMetal.render(event);
     }
 
