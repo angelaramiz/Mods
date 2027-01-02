@@ -324,6 +324,23 @@ public final class Materiales {
         asociar(a, "erosionflow:malachite_ore", "copper", FormaMaterial.MENA);
         asociar(a, "erosionflow:native_copper_ore", "copper", FormaMaterial.MENA);
         asociar(a, "erosionflow:malachite_stain", "copper", FormaMaterial.MENA);
+        // H1-F6: resto de menas, piezas con grado e indicadores superficiales.
+        asociar(a, "erosionflow:malachite_fragment", "copper", FormaMaterial.MENA);
+        asociar(a, "erosionflow:native_copper_stain", "copper", FormaMaterial.MENA);
+        asociar(a, "erosionflow:native_copper_fragment", "copper", FormaMaterial.MENA);
+        String[][] nuevos = {
+                {"cassiterite", "tin"}, {"hematite", "iron"}, {"coal", "carbon"},
+                {"gold", "gold"}, {"galena", "lead"}, {"sphalerite", "zinc"},
+                {"argentite", "silver"}, {"bauxite", "aluminum"}};
+        for (String[] par : nuevos) {
+            String id = par[0], mat = par[1];
+            for (Grado g : Grado.values()) {
+                asociar(a, "erosionflow:" + id + "_" + g.id(), mat, FormaMaterial.MENA);
+            }
+            asociar(a, "erosionflow:" + id + "_ore", mat, FormaMaterial.MENA);
+            asociar(a, "erosionflow:" + id + "_stain", mat, FormaMaterial.MENA);
+            asociar(a, "erosionflow:" + id + "_fragment", mat, FormaMaterial.MENA);
+        }
         asociar(a, "erosionflow:fractured_rock", "stone", FormaMaterial.NO_METAL);
         asociar(a, "erosionflow:whetstone", "stone", FormaMaterial.NO_METAL);
         // H18-F5: marco de cobre (4 lingotes equivalentes de cobre, conduce como cobre).

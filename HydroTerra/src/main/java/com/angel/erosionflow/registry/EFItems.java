@@ -128,6 +128,32 @@ public class EFItems {
     public static final RegistryObject<Item> MALACHITE_NORMAL = dust("malachite_normal");
     public static final RegistryObject<Item> MALACHITE_RICO = dust("malachite_rico");
 
+    // H1-F6: piezas de mineral con grado para el resto de menas (bloque -> pieza).
+    public static final RegistryObject<Item> CASSITERITE_POBRE = dust("cassiterite_pobre");
+    public static final RegistryObject<Item> CASSITERITE_NORMAL = dust("cassiterite_normal");
+    public static final RegistryObject<Item> CASSITERITE_RICO = dust("cassiterite_rico");
+    public static final RegistryObject<Item> HEMATITE_POBRE = dust("hematite_pobre");
+    public static final RegistryObject<Item> HEMATITE_NORMAL = dust("hematite_normal");
+    public static final RegistryObject<Item> HEMATITE_RICO = dust("hematite_rico");
+    public static final RegistryObject<Item> COAL_POBRE = dust("coal_pobre");
+    public static final RegistryObject<Item> COAL_NORMAL = dust("coal_normal");
+    public static final RegistryObject<Item> COAL_RICO = dust("coal_rico");
+    public static final RegistryObject<Item> GOLD_POBRE = dust("gold_pobre");
+    public static final RegistryObject<Item> GOLD_NORMAL = dust("gold_normal");
+    public static final RegistryObject<Item> GOLD_RICO = dust("gold_rico");
+    public static final RegistryObject<Item> GALENA_POBRE = dust("galena_pobre");
+    public static final RegistryObject<Item> GALENA_NORMAL = dust("galena_normal");
+    public static final RegistryObject<Item> GALENA_RICO = dust("galena_rico");
+    public static final RegistryObject<Item> SPHALERITE_POBRE = dust("sphalerite_pobre");
+    public static final RegistryObject<Item> SPHALERITE_NORMAL = dust("sphalerite_normal");
+    public static final RegistryObject<Item> SPHALERITE_RICO = dust("sphalerite_rico");
+    public static final RegistryObject<Item> ARGENTITE_POBRE = dust("argentite_pobre");
+    public static final RegistryObject<Item> ARGENTITE_NORMAL = dust("argentite_normal");
+    public static final RegistryObject<Item> ARGENTITE_RICO = dust("argentite_rico");
+    public static final RegistryObject<Item> BAUXITE_POBRE = dust("bauxite_pobre");
+    public static final RegistryObject<Item> BAUXITE_NORMAL = dust("bauxite_normal");
+    public static final RegistryObject<Item> BAUXITE_RICO = dust("bauxite_rico");
+
     // H6-F4: máscara antigás (protege del aire contaminado en la cabeza).
     public static final RegistryObject<Item> MASK = ITEMS.register("mask",
             () -> new com.angel.erosionflow.items.ItemMascara(new Item.Properties().stacksTo(1)));

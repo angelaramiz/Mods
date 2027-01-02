@@ -118,6 +118,14 @@ public class EFConfig {
     public static final ForgeConfigSpec.DoubleValue BESSEMER_VAPOR_POR_TICK;
     public static final ForgeConfigSpec.IntValue BESSEMER_INTERVALO_TICKS;
 
+    // ---- H1-F6: vetas, roca anfitriona e indicadores ----
+    /** H1-F6: genera vetas agrupadas al crear chunks nuevos. */
+    public static final ForgeConfigSpec.BooleanValue VETAS_ACTIVAS;
+    /** H1-F6: elimina de los features del bioma las menas dispersas vanilla y equivalentes. */
+    public static final ForgeConfigSpec.BooleanValue ELIMINAR_MENAS_VANILLA;
+    /** H1-F6: coloca manchas y fragmentos superficiales sobre cada veta. */
+    public static final ForgeConfigSpec.BooleanValue INDICADORES_SUPERFICIE;
+
     // ---- H3-F12: brillo térmico continuo ----
     /** Luz real opcional en el mundo para metales calientes (desactivada por defecto). */
     public static final ForgeConfigSpec.BooleanValue BRILLO_LUZ_MUNDO;
@@ -278,6 +286,14 @@ public class EFConfig {
         FRACTURA_EXPOSICION_MAX = BUILDER.comment("H18-F4: distancia máxima de exposición por fuego para fractura (bloques)")
                 .defineInRange("fracturaExposicionMax", 3, 0, 8);
         BUILDER.pop();
+        BUILDER.push("geologia");
+        VETAS_ACTIVAS = BUILDER.comment("H1-F6: genera vetas agrupadas de menas al crear chunks nuevos (false = sin generación)")
+                .define("generarVetas", true);
+        ELIMINAR_MENAS_VANILLA = BUILDER.comment("H1-F6: quita los features de menas dispersas (vanilla y equivalentes) de los biomas")
+                .define("eliminarMenasVanilla", true);
+        INDICADORES_SUPERFICIE = BUILDER.comment("H1-F6: coloca manchas y fragmentos superficiales agrupados sobre las vetas")
+                .define("indicadoresSuperficie", true);
+        BUILDER.pop();
         BUILDER.push("contaminacion_efectos");
         CONTAMINACION_EFECTOS = BUILDER.comment("H6-F4: interruptor general de los efectos de contaminación")
                 .define("efectosContaminacion", true);
@@ -344,6 +360,21 @@ public class EFConfig {
         } catch (RuntimeException | LinkageError sinConfig) {
             return 0.03;
         }
+    }
+
+    /** H1-F6: ¿generar vetas agrupadas? Seguro sin config cargada (tests). */
+    public static boolean vetasActivas() {
+        try { return VETAS_ACTIVAS.get(); } catch (RuntimeException | LinkageError sinConfig) { return true; }
+    }
+
+    /** H1-F6: ¿eliminar menas dispersas de los features del bioma? Seguro sin config. */
+    public static boolean eliminarMenasVanilla() {
+        try { return ELIMINAR_MENAS_VANILLA.get(); } catch (RuntimeException | LinkageError sinConfig) { return true; }
+    }
+
+    /** H1-F6: ¿colocar indicadores superficiales? Seguro sin config. */
+    public static boolean indicadoresSuperficie() {
+        try { return INDICADORES_SUPERFICIE.get(); } catch (RuntimeException | LinkageError sinConfig) { return true; }
     }
 
     /** Multiplicador global de tiempo activo, saneado (nunca <= 0, nunca NaN). */

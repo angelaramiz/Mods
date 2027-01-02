@@ -225,6 +225,25 @@ Se autogenera `erosionflow-server.toml` al primer arranque por Forge.
 
 Implementación: `events/CommonEvents.java` (`onRegisterCommands`, `showAir`, `showRecipes`).
 
+## Geología H1-F6 (vetas agrupadas, roca anfitriona e indicadores)
+
+- Extiende la base de H18-F4 (`Rocas`, `GeneracionVetas`, `ApiVetas`, `VetasMundo`,
+  `OreCobreBlock`) a las 10 menas del catálogo: malaquita/caliza, cobre nativo/basalto,
+  casiterita/granito, hematita/pizarra, carbón/andesita, oro/diorita, galena y
+  argentita/calcita, esfalerita y bauxita/toba. El mapeo completo y la arquitectura
+  desacoplada (`PerfilTerreno`, `ProveedorRocaAnfitriona`, `ColocadorVetas`) están en
+  [docs/VETAS_H1F6.md](docs/VETAS_H1F6.md).
+- Cada veta es un cuerpo continuo y denso de 8–15 bloques (filón, lente o bolsada) con
+  grados `pobre`/`normal`/`rico` como estado del bloque (72/144/216 mB), envuelto por su
+  roca anfitriona y con indicadores superficiales agrupados (4–7 manchas + 2–4 fragmentos
+  de colores claros). Hay cobre garantizado cerca del spawn.
+- `ModificadorMenasVanilla` (`erosionflow:remove_vanilla_ores`) quita los features de
+  menas dispersas vanilla (carbón, hierro, cobre, oro, etc.) y equivalentes de los
+  biomas; configurable en `EFConfig` (`generarVetas`, `eliminarMenasVanilla`,
+  `indicadoresSuperficie`, sección `geologia`).
+- Diagnóstico: `/erosionflow geologia info|features|ubicar|contar|medir`
+  (`contar` y `medir` solo manuales, con permiso 2; nunca por tick).
+
 ## Estructura del repositorio
 
 ```text

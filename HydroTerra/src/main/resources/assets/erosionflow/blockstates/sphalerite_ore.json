@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "grado=pobre": {
+      "model": "erosionflow:block/sphalerite_ore_pobre"
+    },
+    "grado=normal": {
+      "model": "erosionflow:block/sphalerite_ore_normal"
+    },
+    "grado=rico": {
+      "model": "erosionflow:block/sphalerite_ore_rico"
+    }
+  }
+}

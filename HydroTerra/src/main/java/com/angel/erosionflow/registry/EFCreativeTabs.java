@@ -174,6 +174,45 @@ public class EFCreativeTabs {
                         output.accept(EFBlocks.MALACHITE_STAIN.get());
                         output.accept(EFBlocks.FRACTURED_ROCK.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.ROCK_NOTEBOOK.get());
+                        // H1-F6: nuevas menas, indicadores y piezas con grado.
+                        for (String id : new String[]{"cassiterite", "hematite", "coal", "gold",
+                                "galena", "sphalerite", "argentite", "bauxite"}) {
+                            output.accept(switch (id) {
+                                case "cassiterite" -> EFBlocks.CASSITERITE_ORE.get();
+                                case "hematite" -> EFBlocks.HEMATITE_ORE.get();
+                                case "coal" -> EFBlocks.COAL_ORE.get();
+                                case "gold" -> EFBlocks.GOLD_ORE.get();
+                                case "galena" -> EFBlocks.GALENA_ORE.get();
+                                case "sphalerite" -> EFBlocks.SPHALERITE_ORE.get();
+                                case "argentite" -> EFBlocks.ARGENTITE_ORE.get();
+                                default -> EFBlocks.BAUXITE_ORE.get();
+                            });
+                            output.accept(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
+                                    new net.minecraft.resources.ResourceLocation("erosionflow", id + "_pobre")));
+                            output.accept(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
+                                    new net.minecraft.resources.ResourceLocation("erosionflow", id + "_normal")));
+                            output.accept(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
+                                    new net.minecraft.resources.ResourceLocation("erosionflow", id + "_rico")));
+                        }
+                        output.accept(EFBlocks.MALACHITE_FRAGMENT.get());
+                        output.accept(EFBlocks.NATIVE_COPPER_STAIN.get());
+                        output.accept(EFBlocks.NATIVE_COPPER_FRAGMENT.get());
+                        output.accept(EFBlocks.CASSITERITE_STAIN.get());
+                        output.accept(EFBlocks.CASSITERITE_FRAGMENT.get());
+                        output.accept(EFBlocks.HEMATITE_STAIN.get());
+                        output.accept(EFBlocks.HEMATITE_FRAGMENT.get());
+                        output.accept(EFBlocks.COAL_STAIN.get());
+                        output.accept(EFBlocks.COAL_FRAGMENT.get());
+                        output.accept(EFBlocks.GOLD_STAIN.get());
+                        output.accept(EFBlocks.GOLD_FRAGMENT.get());
+                        output.accept(EFBlocks.GALENA_STAIN.get());
+                        output.accept(EFBlocks.GALENA_FRAGMENT.get());
+                        output.accept(EFBlocks.SPHALERITE_STAIN.get());
+                        output.accept(EFBlocks.SPHALERITE_FRAGMENT.get());
+                        output.accept(EFBlocks.ARGENTITE_STAIN.get());
+                        output.accept(EFBlocks.ARGENTITE_FRAGMENT.get());
+                        output.accept(EFBlocks.BAUXITE_STAIN.get());
+                        output.accept(EFBlocks.BAUXITE_FRAGMENT.get());
                         // H3-F11: canal de colada y cucharón (con metal de muestra en creativo).
                         output.accept(EFBlocks.CASTING_CHANNEL.get());
                         output.accept(com.angel.erosionflow.registry.EFItems.CASTING_LADLE.get());

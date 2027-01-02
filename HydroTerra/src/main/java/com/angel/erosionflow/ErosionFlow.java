@@ -28,6 +28,7 @@ public class ErosionFlow {
         com.angel.erosionflow.recipe.EFRecipes.TYPES.register(modBus);
         com.angel.erosionflow.recipe.EFRecipes.SERIALIZERS.register(modBus);
         com.angel.erosionflow.registry.EFMenus.MENUS.register(modBus);
+        com.angel.erosionflow.cobre.ModificadorMenasVanilla.SERIALIZADORES.register(modBus);
         net.minecraftforge.fml.ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, EFConfig.SPEC);
         com.angel.erosionflow.net.Net.init();
     }

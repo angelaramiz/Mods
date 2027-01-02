@@ -202,6 +202,42 @@ public class EFBlocks {
             () -> new Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(MapColor.EMERALD).strength(0.6F)
                     .sound(net.minecraft.world.level.block.SoundType.GRASS)));
+    // H1-F6: resto de menas con grado y sus indicadores superficiales (mancha + fragmento).
+    public static final RegistryObject<Block> CASSITERITE_ORE = registerOre("cassiterite_ore",
+            com.angel.erosionflow.cobre.Rocas.Mineral.CASITERITA, MapColor.METAL);
+    public static final RegistryObject<Block> HEMATITE_ORE = registerOre("hematite_ore",
+            com.angel.erosionflow.cobre.Rocas.Mineral.HEMATITA, MapColor.COLOR_RED);
+    public static final RegistryObject<Block> COAL_ORE = registerOre("coal_ore",
+            com.angel.erosionflow.cobre.Rocas.Mineral.CARBON, MapColor.COLOR_BLACK);
+    public static final RegistryObject<Block> GOLD_ORE = registerOre("gold_ore",
+            com.angel.erosionflow.cobre.Rocas.Mineral.ORO, MapColor.GOLD);
+    public static final RegistryObject<Block> GALENA_ORE = registerOre("galena_ore",
+            com.angel.erosionflow.cobre.Rocas.Mineral.GALENA, MapColor.COLOR_GRAY);
+    public static final RegistryObject<Block> SPHALERITE_ORE = registerOre("sphalerite_ore",
+            com.angel.erosionflow.cobre.Rocas.Mineral.ESFALERITA, MapColor.COLOR_BROWN);
+    public static final RegistryObject<Block> ARGENTITE_ORE = registerOre("argentite_ore",
+            com.angel.erosionflow.cobre.Rocas.Mineral.ARGENTITA, MapColor.QUARTZ);
+    public static final RegistryObject<Block> BAUXITE_ORE = registerOre("bauxite_ore",
+            com.angel.erosionflow.cobre.Rocas.Mineral.BAUXITA, MapColor.TERRACOTTA_WHITE);
+    public static final RegistryObject<Block> MALACHITE_FRAGMENT = registerIndicator("malachite_fragment", MapColor.EMERALD);
+    public static final RegistryObject<Block> NATIVE_COPPER_STAIN = registerIndicator("native_copper_stain", MapColor.COLOR_ORANGE);
+    public static final RegistryObject<Block> NATIVE_COPPER_FRAGMENT = registerIndicator("native_copper_fragment", MapColor.COLOR_ORANGE);
+    public static final RegistryObject<Block> CASSITERITE_STAIN = registerIndicator("cassiterite_stain", MapColor.QUARTZ);
+    public static final RegistryObject<Block> CASSITERITE_FRAGMENT = registerIndicator("cassiterite_fragment", MapColor.QUARTZ);
+    public static final RegistryObject<Block> HEMATITE_STAIN = registerIndicator("hematite_stain", MapColor.COLOR_RED);
+    public static final RegistryObject<Block> HEMATITE_FRAGMENT = registerIndicator("hematite_fragment", MapColor.COLOR_RED);
+    public static final RegistryObject<Block> COAL_STAIN = registerIndicator("coal_stain", MapColor.COLOR_LIGHT_GRAY);
+    public static final RegistryObject<Block> COAL_FRAGMENT = registerIndicator("coal_fragment", MapColor.COLOR_LIGHT_GRAY);
+    public static final RegistryObject<Block> GOLD_STAIN = registerIndicator("gold_stain", MapColor.GOLD);
+    public static final RegistryObject<Block> GOLD_FRAGMENT = registerIndicator("gold_fragment", MapColor.GOLD);
+    public static final RegistryObject<Block> GALENA_STAIN = registerIndicator("galena_stain", MapColor.COLOR_LIGHT_GRAY);
+    public static final RegistryObject<Block> GALENA_FRAGMENT = registerIndicator("galena_fragment", MapColor.COLOR_LIGHT_GRAY);
+    public static final RegistryObject<Block> SPHALERITE_STAIN = registerIndicator("sphalerite_stain", MapColor.SAND);
+    public static final RegistryObject<Block> SPHALERITE_FRAGMENT = registerIndicator("sphalerite_fragment", MapColor.SAND);
+    public static final RegistryObject<Block> ARGENTITE_STAIN = registerIndicator("argentite_stain", MapColor.QUARTZ);
+    public static final RegistryObject<Block> ARGENTITE_FRAGMENT = registerIndicator("argentite_fragment", MapColor.QUARTZ);
+    public static final RegistryObject<Block> BAUXITE_STAIN = registerIndicator("bauxite_stain", MapColor.TERRACOTTA_WHITE);
+    public static final RegistryObject<Block> BAUXITE_FRAGMENT = registerIndicator("bauxite_fragment", MapColor.TERRACOTTA_WHITE);
     public static final RegistryObject<Block> FRACTURED_ROCK = registerSimple("fractured_rock",
             () -> new Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(MapColor.STONE).strength(1.5F, 3.0F)
@@ -347,6 +383,22 @@ public class EFBlocks {
                         .requiresCorrectToolForDrops()));
         ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
         return block;
+    }
+
+    private static RegistryObject<Block> registerOre(String name,
+            com.angel.erosionflow.cobre.Rocas.Mineral mineral, MapColor color) {
+        return registerSimple(name, () -> new OreMineralBlock(
+                net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                        .mapColor(color).strength(3.0F, 3.0F)
+                        .sound(net.minecraft.world.level.block.SoundType.STONE)
+                        .requiresCorrectToolForDrops(), mineral));
+    }
+
+    private static RegistryObject<Block> registerIndicator(String name, MapColor color) {
+        return registerSimple(name, () -> new Block(
+                net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                        .mapColor(color).strength(0.6F)
+                        .sound(net.minecraft.world.level.block.SoundType.GRASS)));
     }
 
     private static RegistryObject<Block> registerSimple(String name, java.util.function.Supplier<Block> sup) {

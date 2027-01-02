@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "grado=pobre": {
+      "model": "erosionflow:block/hematite_ore_pobre"
+    },
+    "grado=normal": {
+      "model": "erosionflow:block/hematite_ore_normal"
+    },
+    "grado=rico": {
+      "model": "erosionflow:block/hematite_ore_rico"
+    }
+  }
+}

@@ -213,6 +213,7 @@ public class CommonEvents {
         com.angel.erosionflow.canales.ComandosCanales.agregar(root);
         com.angel.erosionflow.bessemer.ComandosBessemer.agregar(root);
         com.angel.erosionflow.atmos.ComandosContaminacion.agregar(root);
+        com.angel.erosionflow.cobre.ComandosGeologia.agregar(root);
         event.getDispatcher().register(root);
     }
 

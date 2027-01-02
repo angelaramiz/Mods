@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "grado=pobre": {
+      "model": "erosionflow:block/bauxite_ore_pobre"
+    },
+    "grado=normal": {
+      "model": "erosionflow:block/bauxite_ore_normal"
+    },
+    "grado=rico": {
+      "model": "erosionflow:block/bauxite_ore_rico"
+    }
+  }
+}

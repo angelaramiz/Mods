@@ -18,12 +18,12 @@ referencia a LinePipes.
 | Fuelle manual | bloque `erosionflow:bellows` de H3 + `AireForzado` | `AireForzado.enVecindad` (100 ticks configurables) | H8 permite el mismo horno hasta 1,150 °C |
 | Cerámica / moldes | `erosionflow:mold_ingot`, `mold_plate`, `mold_block` (H3) y `mold_bar` (H18-F2) | `FuenteFundido` + `MoldBlockEntity` (H3) | H7-F5 (moldes de cerámica propios) |
 | Marcos de madera / estructuras | Controlador mínimo `erosionflow:frame_controller` + API `LimitesEstructura` / `ValidadorEstructura` | Tier `MADERA` definido solo como dato de prueba; marco de cobre real en `erosionflow:copper_frame` | H2 (controlador y multibloque) y H7-F7 (marco de madera) |
-| Vetas de menas | `GeneracionVetas` propia, solo cobre (malaquita en caliza y cobre nativo en basalto) | API `Rocas` + `GeneracionVetas` + `ChunkEvent` de generación única | H1-F6 (demás menas, misma API) |
+| Vetas de menas | `GeneracionVetas` propia, cobre (malaquita en caliza y cobre nativo en basalto) y desde H1-F6 las demás menas agrupadas por distrito | API `Rocas` + `GeneracionVetas` + `ChunkEvent` de generación única | H1-F6 (ampliada: resto de menas, roca anfitriona, indicadores y sin menas vanilla dispersas; ver `docs/VETAS_H1F6.md`) |
 | Fractura por fuego | Regla mínima `FracturaFuego` (solo roca común y mena de cobre o estaño expuesta; estado fijo + vapor/humo) | `FracturaFuego.puedeFracturar` / `aplicar` | H7-F6 |
 | Desafilar / afilar | Eventos de uso real + bloque `erosionflow:whetstone` + pedernal | `FiloHerramienta` | H19 (mantenimiento general) |
 | Revestimiento del horno | Ciclos reales de calor + arcilla (`minecraft:clay_ball`) | `RevestimientoHorno` | H19 (motor de mantenimiento) |
 | Herramientas de bronce | Set mínimo de bronce solo en pestaña creativa (sin receta) | `AtributosHerramientas` / `TierCobre` / `TierBronce` | H8 (producción de bronce) |
-| Casiterita | Solo documentada en el cuaderno de rocas (granito) | `Rocas` | H8 (mena de estaño) |
+| Casiterita | Mena de estaño documentada en el cuaderno de rocas (granito); H1-F6 ya la genera en vetas agrupadas | `Rocas` + `GeneracionVetas` (H1-F6) | H8 (proceso de estaño) |
 
 ## H18-F1 — Fundición de cobre nativo y malaquita
 
@@ -196,22 +196,26 @@ referencia a LinePipes.
   distintos. Al minar sueltan 1 pieza del mismo grado: 72 / 144 / 216 mB de
   cobre equivalente (el rico rinde el triple que el pobre).
 - **Manchas verdes de malaquita** (`erosionflow:malachite_stain`): 4–7
-  bloques agrupados en la superficie, en un radio de 2 del centro de la veta,
+  bloques agrupados en la superficie, en un radio de 3 del centro de la veta,
   sustituyendo el suelo superficial (`grass_block`, `dirt`, `stone`, `sand`,
-  `gravel`, `terracotta`, `limestone`). Son un bloque normal sin tick ni
-  datos; guían hasta la veta subterránea poco profunda (a 3–5 bloques bajo la
-  superficie).
+  `gravel`, `terracotta`, `limestone`). H1-F6 añade manchas y fragmentos de
+  mena para todos los minerales, agrupados y de colores claros. Son bloques
+  normales sin tick ni datos; guían hasta la veta subterránea poco profunda (a
+  3–4 bloques bajo la superficie).
 - **Sin derrumbes**: todos los bloques de veta, roca anfitriona y manchas son
   bloques normales de Minecraft (sin `FallingBlock`, sin voxels, sin
   BlockEntity ni datos por bloque). Ninguna piedra común suelta metal: la
   piedra (`minecraft:stone`) es estéril en el cuaderno y no hay receta que
   convierta piedra común en metal.
-- **Cobre vanilla**: no se elimina ni se toca la mena de cobre vanilla
-  (`minecraft:copper_ore`, `deepslate_copper_ore`, `raw_copper`) ni su
-  fundición en horno vanilla. Ambos tipos conviven: el cobre vanilla sigue
-  siendo un atajo vanilla a lingotes de cobre; las vetas de H18 aportan
-  malaquita/cobre nativo con grado para el horno de arcilla y la cadena de la
-  Edad del Cobre, y no se generan minerales de otras menas nuevas.
+- **Cobre vanilla y menas dispersas**: H18-F4 dejaba intacta la generación
+  vanilla; desde H1-F6 los features del bioma con menas dispersas se retiran de
+  forma configurable (`eliminarMenasVanilla=true` por defecto, ver
+  `docs/VETAS_H1F6.md`). El bloque e ítem de cobre vanilla
+  (`minecraft:copper_ore`, `deepslate_copper_ore`, `raw_copper`) y su fundición
+  en horno vanilla siguen existiendo, pero no se generan de forma dispersa en
+  mundos nuevos: las vetas agrupadas de ErosionFlow (malaquita en caliza,
+  cobre nativo en basalto, casiterita en granito y el resto del mapeo H1-F6)
+  son la fuente mineral. La config permite volver atrás para comparar.
 - **Primer cobre sin herramientas de cobre**: las menas están a poca
   profundidad bajo las manchas y se pueden minar con un pico de piedra
   vanilla (`needs_stone_tool` para las menas; la caliza/basalto con pico de
@@ -228,7 +232,7 @@ referencia a LinePipes.
   misma definición `Rocas` que usa la generación de vetas:
   - **Caliza** (`erosionflow:limestone`): malaquita (pobre, normal o rica).
   - **Basalto** (`minecraft:basalt`): cobre nativo (pobre, normal o rico).
-  - **Granito** (`minecraft:granite`): casiterita (documentada; su mena completa pertenece a H8).
+  - **Granito** (`minecraft:granite`): casiterita (H1-F6 ya la genera en vetas agrupadas; su proceso metalúrgico pertenece a H8).
   - **Piedra común**: roca estéril, no contiene minerales metálicos.
   - También reconoce las propias menas (con su grado) y la mancha superficial.
 - Un bloque desconocido (p. ej. obsidiana) responde que el cuaderno no lo

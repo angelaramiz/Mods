@@ -95,14 +95,14 @@ public class EdadCobreF4Test extends BootstrapTest {
             }
         }
         assertTrue("deben generarse ambos tipos de veta de cobre", vioMalaquita && vioNativo);
-        // casiterita documentada en granito, pero H1-F6/H8 aún no la generan
+        // casiterita en granito: H1-F6 ya la genera (misma API que el cobre)
         assertTrue(Rocas.mineralesEn("minecraft:granite").contains(Rocas.Mineral.CASITERITA));
         assertEquals("minecraft:granite", Rocas.anfitrion(Rocas.Mineral.CASITERITA).orElseThrow());
-        // API mínima: solo cobre registrado por ahora
+        // API: cobre + los ocho minerales no-cobre de H1-F6
         assertTrue(ApiVetas.mineralesRegistrados().contains("cobre"));
-        assertFalse(ApiVetas.mineralesRegistrados().contains("casiterita"));
+        assertTrue(ApiVetas.mineralesRegistrados().contains("casiterita"));
         assertFalse(ApiVetas.mineralesRegistrados().contains("estaño"));
-        assertEquals(1, ApiVetas.totalProveedores());
+        assertEquals(9, ApiVetas.totalProveedores());
         assertEquals(GeneracionVetas.generarCobre(ctx(1, 1, 42L, true)),
                 ApiVetas.generar(ctx(1, 1, 42L, true)));
     }

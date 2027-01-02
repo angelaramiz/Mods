@@ -68,6 +68,15 @@ public class ItemResourceTest extends BootstrapTest {
             // H18-F1: minerales de cobre con grado.
             "native_copper_pobre", "native_copper_normal", "native_copper_rico",
             "malachite_pobre", "malachite_normal", "malachite_rico",
+            // H1-F6: piezas con grado de las demás menas.
+            "cassiterite_pobre", "cassiterite_normal", "cassiterite_rico",
+            "hematite_pobre", "hematite_normal", "hematite_rico",
+            "coal_pobre", "coal_normal", "coal_rico",
+            "gold_pobre", "gold_normal", "gold_rico",
+            "galena_pobre", "galena_normal", "galena_rico",
+            "sphalerite_pobre", "sphalerite_normal", "sphalerite_rico",
+            "argentite_pobre", "argentite_normal", "argentite_rico",
+            "bauxite_pobre", "bauxite_normal", "bauxite_rico",
             // H18-F2: barra y herramientas de cobre; set de bronce solo creativo.
             "copper_bar", "copper_pickaxe", "copper_axe", "copper_shovel", "copper_hoe",
             "copper_hammer", "bronze_pickaxe", "bronze_axe", "bronze_shovel", "bronze_hoe",

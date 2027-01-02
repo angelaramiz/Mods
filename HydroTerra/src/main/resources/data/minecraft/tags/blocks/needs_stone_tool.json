@@ -2,6 +2,14 @@
   "replace": false,
   "values": [
     "erosionflow:malachite_ore",
-    "erosionflow:native_copper_ore"
+    "erosionflow:native_copper_ore",
+    "erosionflow:cassiterite_ore",
+    "erosionflow:hematite_ore",
+    "erosionflow:coal_ore",
+    "erosionflow:gold_ore",
+    "erosionflow:galena_ore",
+    "erosionflow:sphalerite_ore",
+    "erosionflow:argentite_ore",
+    "erosionflow:bauxite_ore"
   ]
 }

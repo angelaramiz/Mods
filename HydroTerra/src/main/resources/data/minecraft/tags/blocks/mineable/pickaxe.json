@@ -34,6 +34,14 @@
     "erosionflow:metal_parcial_aluminum",
     "erosionflow:metal_parcial_bronze",
     "erosionflow:metal_parcial_brass",
-    "erosionflow:metal_parcial_steel"
+    "erosionflow:metal_parcial_steel",
+    "erosionflow:cassiterite_ore",
+    "erosionflow:hematite_ore",
+    "erosionflow:coal_ore",
+    "erosionflow:gold_ore",
+    "erosionflow:galena_ore",
+    "erosionflow:sphalerite_ore",
+    "erosionflow:argentite_ore",
+    "erosionflow:bauxite_ore"
   ]
 }
