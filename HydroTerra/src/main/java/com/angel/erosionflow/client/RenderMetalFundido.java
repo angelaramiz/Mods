@@ -29,13 +29,15 @@ import java.util.Map;
 
 /**
  * H3-F14: capa emisiva full-bright animada para los bloques de metal
- * fundido activos. Usa las texturas líquidas 32×32 (vetas claras y costra
- * oscura) del atlas de bloques, muestreadas con coordenadas de sprite y
- * teñidas por vértice con {@link ColorMetalFundido} según la temperatura
- * sincronizada en {@link ClientCalorCache}. Fullbright mediante uv2
- * {@code 0xF000F0} y el shader de bloques translúcidos (sin luz direccional),
- * con animación de UV por fotograma. Sin asignaciones por bloque y sin tocar
- * bloques fríos (solo entradas activas del caché).
+ * fundido activos. Usa las texturas líquidas 32×32 luminosas del atlas de
+ * bloques, muestreadas con coordenadas de sprite y teñidas por vértice con
+ * {@link ColorMetalFundido} según la temperatura sincronizada en
+ * {@link ClientCalorCache}. Renderiza con {@link RenderType#translucent()}
+ * (shader de bloque sin luz direccional), uv2 {@code 0xF000F0} full-bright y
+ * alfa 255 para que la textura luminosa cubra por completo el fluido oscuro
+ * subyacente (sin manchas ni base gris asomando); así brilla igual de día que
+ * de noche, con animación de UV por fotograma. Sin asignaciones por bloque y
+ * sin tocar bloques fríos (solo entradas activas del caché).
  */
 @Mod.EventBusSubscriber(modid = ErosionFlow.MODID, value = Dist.CLIENT,
         bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -45,6 +47,8 @@ public final class RenderMetalFundido {
     private static final int MAX_BLOQUES = 256;
     private static final float A = -0.004f;
     private static final float B = 1.004f;
+    /** Shader de bloque translúcido: sin luz direccional; uv2 full-bright da la emisión. */
+    private static final RenderType TIPO = RenderType.translucent();
 
     private static final Direction[] DIRS = {
             Direction.DOWN, Direction.UP, Direction.NORTH,
@@ -118,13 +122,15 @@ public final class RenderMetalFundido {
             String matId = molido.materialId();
             Material material = ClientMaterialCache.tabla().porId(matId).orElse(null);
             int argb = ColorMetalFundido.argb(temp, material, matId);
-            int alfa = (argb >>> 24) & 0xFF;
-            if (alfa == 0) continue;
+            if (((argb >>> 24) & 0xFF) == 0) continue;
+            // Opaco: la capa luminosa tapa el fluido base (su tinte de metal es
+            // más oscuro y dejaba asomar gris/manchas con el alfa < 255).
+            int alfa = 255;
             int rojo = (argb >> 16) & 0xFF;
             int verde = (argb >> 8) & 0xFF;
             int azul = argb & 0xFF;
             Sprites spr = sprites(matId);
-            if (vc == null) vc = buffers.getBuffer(RenderType.translucent());
+            if (vc == null) vc = buffers.getBuffer(TIPO);
             pose.pushPose();
             pose.translate(POS.getX() - cam.x, POS.getY() - cam.y, POS.getZ() - cam.z);
             Matrix4f matriz = pose.last().pose();
@@ -161,6 +167,6 @@ public final class RenderMetalFundido {
             alguno = true;
             dibujados++;
         }
-        if (alguno) buffers.endBatch(RenderType.translucent());
+        if (alguno) buffers.endBatch(TIPO);
     }
 }

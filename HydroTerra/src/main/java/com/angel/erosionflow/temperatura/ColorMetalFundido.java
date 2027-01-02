@@ -18,21 +18,23 @@ public final class ColorMetalFundido {
 
     /** Fracción máxima de tinte base a la temperatura inicial (recarga 150 °C). */
     public static final double MEZCLA_BASE_MAX = 0.28;
-    public static final double RECARGA_REFERENCIA = 150.0;
+    /** El tinte base se mezcla rápido en los primeros 40 °C por encima del solidus
+     * (blanco-amarillo visible ya a 1,550 °C) y es 0 exactamente en el solidus. */
+    public static final double RECARGA_REFERENCIA = 40.0;
 
     private static final Map<String, Integer> BASE = Map.ofEntries(
-            Map.entry("copper", 0xFFC4B0),     // rosado cobrizo claro
+            Map.entry("copper", 0xFFB496),     // rosado cobrizo cálido
             Map.entry("tin", 0xDCE8F0),
             Map.entry("lead", 0xAABACE),
             Map.entry("zinc", 0xC8DCE6),
             Map.entry("silver", 0xECF0F5),
-            Map.entry("gold", 0xFFE86E),       // amarillo oro
-            Map.entry("iron", 0xE6BEA8),       // hierro cálido
+            Map.entry("gold", 0xFFDF62),       // amarillo oro
+            Map.entry("iron", 0xFFD070),       // blanco-amarillo cálido
             Map.entry("aluminum", 0xD6E2EA),
-            Map.entry("bronze", 0xF0BE96),
-            Map.entry("brass", 0xFAE182),
+            Map.entry("bronze", 0xFFB878),
+            Map.entry("brass", 0xFFDC78),
             Map.entry("steel", 0xC4D8EE),      // acero azulado
-            Map.entry("pig_iron", 0xEBBE9E)
+            Map.entry("pig_iron", 0xFFC89A)
     );
 
     /** Tinte base RGB 0xRRGGBB de cada metal (para fluidos, cucharón y canales). */

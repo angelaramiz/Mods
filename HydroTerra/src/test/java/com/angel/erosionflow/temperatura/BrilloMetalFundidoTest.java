@@ -96,7 +96,7 @@ public class BrilloMetalFundidoTest extends BootstrapTest {
     }
 
     @Test
-    public void texturasLiquidas32x32ConVetasYCostraEnTodosLosMetales() throws Exception {
+    public void texturasLiquidas32x32LuminosasSinManchasOscuras() throws Exception {
         for (String id : METALES) {
             for (String sufijo : new String[]{"still", "flow"}) {
                 Path png = ASSETS.resolve("textures/block/molten_" + id + "_" + sufijo + ".png");
@@ -106,6 +106,7 @@ public class BrilloMetalFundidoTest extends BootstrapTest {
                 assertEquals(32, img.getWidth());
                 assertEquals(32, img.getHeight());
                 int min = 255, max = 0;
+                long suma = 0;
                 int distintos = 0;
                 int prev = -1;
                 for (int y = 0; y < 32; y++) {
@@ -116,15 +117,59 @@ public class BrilloMetalFundidoTest extends BootstrapTest {
                         assertEquals("gris neutro (se tiñe en juego)", r, b);
                         min = Math.min(min, r);
                         max = Math.max(max, r);
+                        suma += r;
                         if (r != prev) distintos++;
                         prev = r;
                     }
                 }
-                assertTrue(id + " " + sufijo + " tiene costra oscura (<135): " + min, min < 135);
-                assertTrue(id + " " + sufijo + " tiene vetas claras (>225): " + max, max > 225);
+                // H3-F14 fix: cuerpo 220-255, vetas 245-255, ondulaciones cálidas 175-205,
+                // SIN manchas negras (antes había costra de ~36 que se veía gris/negra).
+                assertTrue(id + " " + sufijo + " sin manchas oscuras (min>=175): " + min, min >= 175);
+                assertTrue(id + " " + sufijo + " con vetas claras (max>=245): " + max, max >= 245);
+                double media = suma / (32.0 * 32.0);
+                assertTrue(id + " " + sufijo + " base luminosa alta (media>=205): " + media, media >= 205.0);
                 assertTrue(id + " " + sufijo + " no es color plano: " + distintos, distintos >= 20);
             }
         }
+        // La capa de metal del cucharón también es luminosa y conserva su silueta.
+        BufferedImage cuc = ImageIO.read(ASSETS.resolve("textures/item/casting_ladle_molten.png").toFile());
+        int minC = 255, maxC = 0, n = 0;
+        long sumaC = 0;
+        for (int y = 0; y < 32; y++) {
+            for (int x = 0; x < 32; x++) {
+                int argb = cuc.getRGB(x, y);
+                if ((argb >>> 24) == 0) continue;
+                int r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF;
+                assertEquals(r, g);
+                assertEquals(r, b);
+                minC = Math.min(minC, r);
+                maxC = Math.max(maxC, r);
+                sumaC += r;
+                n++;
+            }
+        }
+        assertTrue("cucharón con pixeles opacos", n > 20);
+        assertTrue("cucharón sin cuerpo oscuro (min>=225): " + minC, minC >= 225);
+        assertTrue("cucharón con brillo alto (max>=245): " + maxC, maxC >= 245);
+        assertTrue("cucharón luminoso (media>=235): " + (sumaC / (double) n), sumaC / (double) n >= 235.0);
+    }
+
+    @Test
+    public void hierroFundido1600AlMenosTanBrillanteComoSolido1537() {
+        Material hierro = mat("iron");
+        var solido = EscalaBrilloTermico.muestra(1537.0, hierro);
+        for (double t : new double[]{1550, 1600, 1620}) {
+            var fundido = ColorMetalFundido.muestraFundida(t, hierro, "iron");
+            assertTrue("hierro fundido " + t + " >= solido 1537 en luminancia",
+                    lum(fundido.r(), fundido.g(), fundido.b()) >= lum(solido.r(), solido.g(), solido.b()));
+            assertTrue("hierro fundido " + t + " con alfa de emisión pleno (>=220)",
+                    fundido.alfa() >= 220);
+            assertTrue("hierro fundido " + t + " blanco-amarillo (r,g>=245, b 200-240): " + fundido,
+                    fundido.r() >= 245 && fundido.g() >= 245
+                            && fundido.b() >= 200 && fundido.b() <= 240);
+        }
+        // El cucharón devuelve color opaco (alfa 0xFF) para tapar el fondo; se comprueba
+        // en el código del cliente (ColorMetalFundidoClient.colorItem).
     }
 
     @Test
@@ -151,11 +196,27 @@ public class BrilloMetalFundidoTest extends BootstrapTest {
                 "client", "ColorMetalFundidoClient.java"), StandardCharsets.UTF_8);
         String fundidos = Files.readString(Paths.get("src", "main", "java", "com", "angel", "erosionflow",
                 "temperatura", "FundidosActivos.java"), StandardCharsets.UTF_8);
-        assertTrue(render.contains("RenderType.translucent()") && render.contains("0xF000F0"));
+        assertTrue("render emisivo full-bright",
+                render.contains("RenderType.translucent()") && render.contains("0xF000F0"));
+        assertTrue("render opaco (alfa 255) para tapar el fluido base",
+                render.contains("int alfa = 255"));
         assertTrue(render.contains("ColorMetalFundido.argb"));
         assertTrue(render.contains("_flow"));
-        assertTrue(canal.contains("ColorMetalFundido.argb") && canal.contains("RenderType.translucent()"));
-        assertTrue(colores.contains("CASTING_LADLE") && colores.contains("CucharonColada"));
+        assertTrue("canal emisivo full-bright y opaco",
+                canal.contains("ColorMetalFundido.argb")
+                        && canal.contains("RenderType.translucent()")
+                        && canal.contains("0xF000F0")
+                        && canal.contains("int alfa = 255"));
+        assertTrue("tapón caliente con brillo sólido H3-F12",
+                canal.contains("be.tapon()") && canal.contains("EscalaBrilloTermico.muestra"));
+        assertTrue("cucharón con tinte opaco",
+                colores.contains("CASTING_LADLE") && colores.contains("CucharonColada")
+                        && colores.contains("0xFF000000"));
+        assertTrue("cucharón lleno con render emisivo full-bright",
+                colores.contains("ModeloCucharonEmisivo")
+                        && colores.contains("entityTranslucentEmissive")
+                        && colores.contains("getRenderPasses")
+                        && colores.contains("CucharonColada.lleno(stack)"));
         assertTrue("sólido arranca con temperatura del fundido", fundidos.contains("tempSolido"));
         assertTrue(fundidos.contains("setTemperatura(pos, tempSolido"));
         assertEquals(0x2A2622, ColorMetalFundido.rgbCucharon(false, "", 20));
